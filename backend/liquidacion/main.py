@@ -567,10 +567,9 @@ def traer_proyeccion(id_: str):
     return descargas.estado()
 
 
-@app.get("/proyecciones/{id_}/excel")
+@app.get("/proyecciones/{id_}/pdf")
 def bajar_proyeccion(id_: str):
-    return Response(proyeccion.excel(proyeccion.proyeccion(id_)),
-                    media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    return Response(proyeccion.en_pdf(proyeccion.proyeccion(id_)), media_type="application/pdf")
 
 
 @app.post("/liquidaciones/{id_}/archivos")

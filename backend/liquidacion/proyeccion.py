@@ -12,9 +12,7 @@ import copy
 from datetime import date
 from decimal import Decimal
 
-from openpyxl import Workbook
-
-from . import almacen, borrador, calculo, credenciales, descargas, lectores
+from . import almacen, borrador, calculo, credenciales, descargas, lectores, pdf
 from .periodos import mes_anterior
 
 IVA_ARCA = ("arca", "arca_sire")
@@ -272,7 +270,7 @@ def resultado(p: dict) -> tuple[str, Decimal, str]:
 
 
 def _hoja(liq: dict, p: dict) -> borrador.Hoja:
-    """La hoja para mandarle al cliente, como la «Posición IVA» de Xubio: la misma que se ve en la vista previa y que baja en Excel."""
+    """La hoja para mandarle al cliente, como la «Posición IVA» de Xubio: la misma que se ve en la vista previa y que baja en PDF."""
     h = borrador.Hoja("Posición IVA", [17, 15, 32, 20])
     h.grilla = False
     h.poner("A5", "Posición IVA", "ytitulo", hasta="D5")
@@ -315,9 +313,7 @@ def _hoja(liq: dict, p: dict) -> borrador.Hoja:
     return h
 
 
-def excel(liq: dict, hasta: str | None = None) -> bytes:
-    """Va con los importes escritos y no con fórmulas: así se ven también desde el teléfono."""
-    libro = Workbook()
-    libro.remove(libro.active)
-    borrador.escribir(libro, _hoja(liq, calcular(liq, hasta))).page_setup.orientation = "portrait"
-    return borrador.guardar(libro)
+def en_pdf(liq: dict, hasta: str | None = None) -> bytes:
+    """El archivo que se le manda al cliente."""
+    p = calcular(liq, hasta)
+    return pdf.armar(_hoja(liq, p), f"Posición IVA {liq['cliente']} al {_dia(p['hasta'])}")

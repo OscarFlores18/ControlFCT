@@ -59,6 +59,7 @@ export class BuscarJurisdicciones {
   }
 
   protected async frenar(): Promise<void> {
+    if (!(await this.avisos.frenar('¿Frenar la búsqueda?', 'No se cambia nada del cliente. La podés hacer de nuevo cuando quieras.'))) return;
     try {
       await this.api.cancelarPadron();
     } catch (e) {

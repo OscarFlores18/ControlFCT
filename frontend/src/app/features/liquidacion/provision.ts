@@ -151,7 +151,7 @@ type Tarea = 'bajar' | 'cuentas' | 'probar' | 'subir';
               {{ bot()?.activa && bot()!.tarea === 'subir' ? 'Subiendo a Xubio…' : 'Subir a Xubio (' + aSubir().length + ')' }}</button>
             <button type="button" class="mf-btn mf-btn-suave" [disabled]="!!bot()?.activa || !aSubir().length" (click)="lanzar('probar')"
               title="Llena el asiento y no lo guarda">Probar sin guardar</button>
-            @if (bot()?.activa) { <button type="button" class="mf-btn mf-btn-suave" (click)="cancelar()">Cancelar</button> }
+            @if (bot()?.activa) { <button type="button" class="mf-btn mf-btn-suave" (click)="cancelar()">Frenar</button> }
           </div>
           @if (bot(); as p) {
             @if (p.periodo === periodo() && p.clientes.length) {
@@ -465,6 +465,7 @@ export class PantallaProvision {
   }
 
   protected async cancelar(): Promise<void> {
+    if (!(await this.avisos.frenar('¿Frenar el bot de Xubio?', 'Lo que ya terminó queda hecho. Los clientes que faltan quedan sin hacer.'))) return;
     try {
       this.bot.set(await this.api.cancelarPruebaXubio());
     } catch (e) {

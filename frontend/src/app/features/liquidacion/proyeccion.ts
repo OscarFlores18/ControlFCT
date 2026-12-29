@@ -24,7 +24,7 @@ import { Avisos, CampoImporte, guardarComo } from './core/ui';
           <div class="mf-filtros ml-auto">
             @if (d.cargado) {
               <button type="button" class="mf-btn mf-btn-suave" title="Trae de nuevo lo de Xubio y ARCA" [disabled]="ocupada()" (click)="traer()">↻ Actualizar datos</button>
-              <button type="button" class="mf-btn" [disabled]="ocupada()" (click)="bajar(d)">Descargar Excel</button>
+              <button type="button" class="mf-btn" [disabled]="ocupada()" (click)="bajar(d)">Descargar PDF</button>
             }
           </div>
         </div>
@@ -250,12 +250,13 @@ export class PantallaProyeccion {
     });
   }
 
-  protected frenar(): Promise<void> {
+  protected async frenar(): Promise<void> {
+    if (!(await this.avisos.frenar('¿Frenar los bots?', 'Lo que ya trajeron queda cargado. Lo que falta lo podés traer después con «Actualizar datos».'))) return;
     return this.hacer(async () => this.descarga.set(await this.api.cancelarDescarga()));
   }
 
   protected bajar(d: Proyeccion): Promise<void> {
-    return this.hacer(async () => guardarComo(await this.api.proyeccionExcel(d.id), `Proyección IVA ${d.cliente} al ${d.hasta.split('-').reverse().join('-')}.xlsx`));
+    return this.hacer(async () => guardarComo(await this.api.proyeccionPdf(d.id), `Proyección IVA ${d.cliente} al ${d.hasta.split('-').reverse().join('-')}.pdf`));
   }
 
   private seguir(): void {

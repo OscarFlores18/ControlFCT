@@ -99,7 +99,7 @@ type Lote = 'percepciones' | 'retenciones';
               <strong>SIFERE Web</strong>
               <span class="mf-sub">Van al borrador del mes, sin presentarlo.</span>
               @if (bot()?.activa) {
-                <button type="button" class="mf-btn mf-btn-suave mf-btn-chico ml-auto" (click)="cancelar()">Cancelar</button>
+                <button type="button" class="mf-btn mf-btn-suave mf-btn-chico ml-auto" (click)="cancelar()">Frenar</button>
               } @else {
                 <button type="button" class="mf-btn mf-btn-suave mf-btn-chico ml-auto" [disabled]="!listo(c)" (click)="sifere(c, 'probar')">Probar sin importar</button>
                 <button type="button" class="mf-btn mf-btn-chico" [disabled]="!listo(c)" (click)="sifere(c, 'importar')">Importar en SIFERE</button>
@@ -225,6 +225,7 @@ export class PantallaDeducciones {
   }
 
   protected async cancelar(): Promise<void> {
+    if (!(await this.avisos.frenar('¿Frenar el bot de SIFERE?', 'Si ya importó algún lote, queda en el borrador de SIFERE: revisalo ahí. No se presenta nada.'))) return;
     try {
       this.bot.set(await this.api.cancelarSifere());
     } catch (e) {

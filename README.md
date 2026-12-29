@@ -38,7 +38,7 @@ La clave de conciliación es `LETRA-PTOVTA-NUMERO` (ej. `A-00012-00000123`).
 
 ## Liquidación de IVA e IIBB
 
-La pestaña **Liquidación** es la app «Liquidación IVA e IIBB» (1.3.7), ahora adentro de Control de
+La pestaña **Liquidación** es la app «Liquidación IVA e IIBB», ahora adentro de Control de
 Facturas: Liquidaciones, Proyecciones de IVA, Provisión de IIBB, Deducciones ARCA y sus clientes.
 
 - Código aparte: `backend/liquidacion`, `frontend/src/app/features/liquidacion` y

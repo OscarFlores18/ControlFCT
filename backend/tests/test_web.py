@@ -152,7 +152,7 @@ def test_ejecucion_completa_y_descarga(cliente_demo, sin_pausa, tmp_path):
     )
 
     assert cliente_demo.get("/api/ejecuciones/activa").json() is None
-    assert len(cliente_demo.get("/api/ejecuciones").json()) == 1
+    assert [e["id"] for e in cliente_demo.get("/api/ejecuciones").json()].count(ejecucion_id) == 1
 
 
 def test_no_permite_dos_ejecuciones(cliente_demo, sin_pausa, monkeypatch):

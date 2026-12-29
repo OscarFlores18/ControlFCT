@@ -48,7 +48,7 @@ export class Api {
   cambiarProyeccion = (id: string, datos: Partial<Pick<Proyeccion, 'hasta' | 'saldo_tecnico' | 'saldo_libre'>>) =>
     this.pedir(this.http.put<Proyeccion>(`${API}/proyecciones/${id}`, datos));
   traerProyeccion = (id: string) => this.pedir(this.http.post<Descarga>(`${API}/proyecciones/${id}/traer`, {}));
-  proyeccionExcel = (id: string) => this.pedir(this.http.get(`${API}/proyecciones/${id}/excel`, { responseType: 'blob' }));
+  proyeccionPdf = (id: string) => this.pedir(this.http.get(`${API}/proyecciones/${id}/pdf`, { responseType: 'blob' }));
   borrarProyeccion = (id: string) => this.pedir(this.http.delete<void>(`${API}/proyecciones/${id}`));
   cargar = (id: string, archivos: File[]) =>
     this.pedir(this.http.post<Liquidacion>(`${API}/liquidaciones/${id}/archivos`, formulario('archivos', archivos)));

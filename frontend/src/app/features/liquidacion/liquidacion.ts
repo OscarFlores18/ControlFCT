@@ -265,7 +265,8 @@ export class PantallaLiquidacion {
     });
   }
 
-  protected cancelarDescarga(): Promise<void> {
+  protected async cancelarDescarga(): Promise<void> {
+    if (!(await this.avisos.frenar('¿Frenar los bots?', 'Lo que ya bajaron queda cargado. Lo que falta lo podés bajar después.'))) return;
     return this.hacer(async () => this.descarga.set(await this.api.cancelarDescarga()));
   }
 

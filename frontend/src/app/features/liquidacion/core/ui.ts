@@ -73,13 +73,18 @@ export class Avisos {
     });
   }
 
-  confirmar(titleText: string, text: string, boton: string): Promise<boolean> {
-    const peligro = /^(Borrar|Descartar|Cortar)/.test(boton);
+  /** Antes de frenar un bot. */
+  frenar(que: string, detalle: string): Promise<boolean> {
+    return this.confirmar(que, detalle, 'Frenar', 'Que siga');
+  }
+
+  confirmar(titleText: string, text: string, boton: string, volver = 'Cancelar'): Promise<boolean> {
+    const peligro = /^(Borrar|Descartar|Cortar|Frenar)/.test(boton);
     return new Promise((resolver) => this.agregar({
       clave: '', corto: false,
       abrir: async () => {
         const r = await Swal.fire({
-          ...BOTONES, icon: peligro ? 'warning' : 'question', titleText, text, confirmButtonText: boton, showCancelButton: true, cancelButtonText: 'Cancelar', focusCancel: true,
+          ...BOTONES, icon: peligro ? 'warning' : 'question', titleText, text, confirmButtonText: boton, showCancelButton: true, cancelButtonText: volver, focusCancel: true,
           customClass: { popup: 'lq-swal', confirmButton: peligro ? 'mf-btn mf-btn-rojo' : 'mf-btn', cancelButton: 'mf-btn mf-btn-suave' },
         });
         resolver(r.isConfirmed);

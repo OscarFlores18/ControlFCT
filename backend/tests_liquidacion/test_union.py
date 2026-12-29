@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from backend import liquidacion
 from backend.app.core import config
 from backend.app.main import create_app
-from backend.liquidacion import almacen, deducciones_sifere, descargas, provision_xubio
+from backend.liquidacion import almacen, deducciones_sifere, descargas, padron, provision_xubio
 
 from . import test_jurisdicciones as j, test_proyeccion as p
 
@@ -87,8 +87,7 @@ def test_proyeccion_provision_y_deducciones(web):
     url = f"{RAIZ}/proyecciones/{x['id']}"
     r = _bien(web.put(url, json={"hasta": "2026-11-10"})).json()
     assert p.renglon(r, "IVA Saldo del impuesto a favor de la ARCA") == 196149.25
-    hoja = openpyxl.load_workbook(io.BytesIO(_bien(web.get(f"{url}/excel")).content)).active
-    assert any(f[0].value == "Tiene que pagar de IVA" and f[2].value == 196149.25 for f in hoja.iter_rows())
+    assert "Tiene que pagar de IVA $ 196.149,25" in p.leer_pdf(_bien(web.get(f"{url}/pdf")).content)[1]
     assert [y["id"] for y in _bien(web.get(f"{RAIZ}/proyecciones")).json()] == [x["id"]]
     _bien(web.get(f"{RAIZ}/provision", params={"periodo": "2026-11"}))
     _bien(web.get(f"{RAIZ}/deducciones", params={"periodo": "2026-11"}))
@@ -112,11 +111,11 @@ def test_las_dos_listas_de_clientes_no_se_mezclan(monkeypatch, tmp_path):
 
 def test_no_se_actualiza_con_un_bot_trabajando_y_al_cerrar_se_frenan(monkeypatch):
     frenados = []
-    for bot in (descargas, provision_xubio, deducciones_sifere):
+    for bot in (descargas, provision_xubio, deducciones_sifere, padron):
         assert not liquidacion.ocupada()
         with monkeypatch.context() as m:
             m.setitem(bot._estado, "activa", True)
             assert liquidacion.ocupada()
         monkeypatch.setattr(bot, "cancelar", lambda b=bot: frenados.append(b))
     liquidacion.detener()
-    assert len(frenados) == 3
+    assert len(frenados) == 4

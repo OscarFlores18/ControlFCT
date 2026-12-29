@@ -43,6 +43,6 @@ def ocupada() -> bool:
 
 
 def _bots():
-    from . import deducciones_sifere, descargas, provision_xubio
+    from . import deducciones_sifere, descargas, padron, provision_xubio
 
-    return descargas, provision_xubio, deducciones_sifere
+    return descargas, provision_xubio, deducciones_sifere, padron

@@ -3,6 +3,7 @@
 import io
 
 import openpyxl
+import pypdfium2
 import pytest
 from fastapi.testclient import TestClient
 
@@ -68,6 +69,12 @@ def test_ofrece_el_saldo_del_mes_anterior():
     assert previo["periodo"] == "2026-10" and previo["saldo_libre"] > 0 and not previo["completo"]
 
 
+def leer_pdf(contenido):
+    """(cuántas hojas, todo el texto seguido)"""
+    d = pypdfium2.PdfDocument(contenido)
+    return len(d), " ".join(" ".join(h.get_textpage().get_text_range() for h in d).split())
+
+
 def abrir(liq):
     r = api.post("/proyecciones", json={"cliente_id": liq["cliente_id"], "periodo": liq["periodo"]})
     assert r.status_code == 200, r.text
@@ -83,13 +90,15 @@ def test_va_aparte_de_la_liquidacion():
         assert api.put(url, json={"hasta": dia}).status_code == 400
     p = api.put(url, json={"hasta": "2026-11-10", "saldo_libre": 0}).json()
     assert (p["hasta"], p["saldo_libre"], p["saldo_tecnico"]) == ("2026-11-10", 0, 150.25) and renglon(p, "IVA Saldo del impuesto a favor de la ARCA") == 198650
-    h = openpyxl.load_workbook(io.BytesIO(api.get(f"{url}/excel").content)).active
-    assert ("IVA Saldo del impuesto a favor de la ARCA", 198650) in [(f[0].value, f[3].value) for f in h.iter_rows(max_col=4)]
+    r = api.get(f"{url}/pdf")
+    assert r.headers["content-type"] == "application/pdf" and api.get(f"{url}/excel").status_code == 404
+    hojas, texto = leer_pdf(r.content)
+    assert hojas == 1 and "IVA Saldo del impuesto a favor de la ARCA 198.650,00" in texto
     # Al pie, destacado, si paga o le queda a favor.
-    assert [(f[2].value, f[2].font.b, f[2].font.color.rgb) for f in h.iter_rows() if f[0].value == "Tiene que pagar de IVA"] == [(198650, True, "00B42318")]
+    assert "Tiene que pagar de IVA $ 198.650,00" in texto
     # La vista previa es esa misma hoja.
-    previa = {c["ref"]: c["v"] for f in p["hoja"]["filas"] for c in f if c.get("ref")}
-    assert previa and all((v or None) == (h[ref].value or None) for ref, v in previa.items())
+    previa = [c["v"] for f in p["hoja"]["filas"] for c in f if isinstance(c.get("v"), str)]
+    assert previa and all(" ".join(v.split()) in texto for v in previa)
     # En el historial sale con el día de los datos; el mes liquidado no se tocó y sigue siendo uno solo.
     (x,) = [y for y in api.get("/proyecciones").json() if y["id"] == p["id"]]
     assert x["cargada"] and (x["hasta"], x["a_pagar"], x["a_favor"]) == ("2026-11-10", 198650, 0)
@@ -189,7 +198,7 @@ def test_los_saldos_de_xubio_no_pisan_otros_mejores():
     assert diciembre["iva"]["saldo_libre"] == 0 and [s["origen"] for s in proyeccion.calcular(diciembre)["saldos"]] == ["liquidacion", "xubio"]
 
 
-def test_solo_el_bot_de_la_proyeccion_trabaja_a_la_vista(monkeypatch):
+def test_todos_los_bots_trabajan_ocultos(monkeypatch):
     from backend.liquidacion import descargas
 
     vistos = []
@@ -198,7 +207,7 @@ def test_solo_el_bot_de_la_proyeccion_trabaja_a_la_vista(monkeypatch):
     liq = crear()
     for id_ in (abrir(liq)["id"], liq["id"]):
         descargas._un_sitio("xubio", almacen.liquidacion(id_), almacen.cliente(liq["cliente_id"]))
-    assert vistos == [True, False]
+    assert vistos == [False, False]
 
 
 def test_no_se_puede_elegir_un_dia_que_todavia_no_llego(monkeypatch):
@@ -296,10 +305,11 @@ def test_la_proyeccion_usa_el_saldo_de_arca_y_muestra_la_compensacion():
     r = api.get(url).json()
     assert (r["saldo_tecnico"], r["saldo_libre"], r["saldo_de"]) == (0, 3999.5, "arca") and r["arca"]["compensado"] == 1100.5
     assert renglon(r, "IVA Saldo a Favor de Libre Disponibilidad del Período Anterior") == -3999.5
-    hoja = {f[0].value: f[3].value for f in openpyxl.load_workbook(io.BytesIO(api.get(f"{url}/excel").content)).active.iter_rows(max_col=4)}
-    assert (hoja["Saldo a favor (Portal IVA)"], hoja["Se le restó (lo que debía de meses anteriores)"], hoja["Saldo a favor final (Cuentas Tributarias)"]) == (5100, -1100.5, 3999.5)
+    texto = leer_pdf(api.get(f"{url}/pdf").content)[1]
+    for renglon_ in ("Saldo a favor (Portal IVA) 5.100,00", "Se le restó (lo que debía de meses anteriores) -1.100,50", "Saldo a favor final (Cuentas Tributarias) 3.999,50"):
+        assert renglon_ in texto
     frases = ["Tenía $ 5.100,00 a favor, pero se usaron $ 1.100,50 para compensar deudas anteriores.", "Le quedan $ 3.999,50 a favor."]
-    assert r["arca"]["explicacion"] == frases and set(frases) <= set(hoja)
+    assert r["arca"]["explicacion"] == frases and all(f in texto for f in frases)
     almacen.aplicar_iva_arca(p, {**datos, "disponible": 0.0, "compensado": 5100.0})
     assert proyeccion.calcular(p)["arca"]["explicacion"][1] == "No le queda saldo a favor."
     # Sin poder mirar Cuentas Tributarias va lo declarado; lo escrito a mano le gana; el de otro mes no se usa.

@@ -196,7 +196,7 @@ def _atajo_https() -> Iterator[str]:
         servidor.server_close()
 
 
-# Los bots trabajan con Chrome oculto, sin ventana, menos el de la proyección (descargas.py). Si un sitio pide algo a una persona, se vuelve a correr a la vista.
+# Los bots trabajan con Chrome oculto, sin ventana. Si un sitio pide algo a una persona, se vuelve a correr a la vista.
 # Para verlos trabajar siempre: LIQUIDACION_BOT_VISIBLE=1.
 _VISIBLE = os.environ.get("LIQUIDACION_BOT_VISIBLE") == "1"
 
