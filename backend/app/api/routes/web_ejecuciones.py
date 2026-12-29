@@ -339,7 +339,7 @@ def csv_xubio_ejecucion(ejecucion_id: str, indice: int, body: CsvXubioRequest) -
     import os
 
     from ...auditor.csv_arca import clave_fila, filas_de_tabla
-    from ...auditor.csv_original import CsvArcaIlegible, claves_de_faltantes, filtrar_csv_arca, zip_como_arca
+    from ...auditor.csv_original import CsvArcaIlegible, claves_de_faltantes, filtrar_csv_arca, unir_partes, zip_como_arca
 
     op = body.operacion
     try:
@@ -354,15 +354,16 @@ def csv_xubio_ejecucion(ejecucion_id: str, indice: int, body: CsvXubioRequest) -
     cliente = ej.clientes[indice].nombre
     periodo = datos_del_nombre(aux)[1] if aux else None
     item: dict = {"cliente": cliente, "periodo": periodo, "archivos": [r.name for r in rutas], "partidas": {}, "filas": {}, "zips": {}, "excel": None, "avisos": [], "error": None}
-    if len(rutas) > 1:
-        item["error"] = (
-            f"ARCA entregó el CSV de {op} en {len(rutas)} partes (el período se pidió en tramos). "
-            "Subilas a Xubio a mano desde la carpeta del control: " + ", ".join(r.name for r in rutas)
-        )
-        return {"resultados": [item]}
     ruta = rutas[0]
     try:
         contenido = ruta.read_bytes()
+        if len(rutas) > 1:
+            # Más de unos 500 comprobantes: ARCA lo entregó en tramos. Va uno solo, con
+            # las líneas de todos sin tocar, dentro del .zip del primero.
+            contenido = zip_como_arca(contenido, unir_partes([r.read_bytes() for r in rutas]))
+            if contenido is None:
+                raise ValueError("no es el .zip de siempre: volvé a correr el control")
+            item["avisos"].append(f"{op}: ARCA lo entregó en {len(rutas)} partes; se unieron en un solo archivo.")
         nombre = importacion_srv.nombre_original(ruta.name, contenido)
         with zipfile.ZipFile(io.BytesIO(contenido)) as z:
             (csv_adentro,) = [n for n in z.namelist() if n.lower().endswith(".csv")]

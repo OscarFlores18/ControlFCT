@@ -3,8 +3,10 @@
 Reglas del bot:
 - No escribe en consola ni en GUI: reporta con `log(mensaje)`.
 - No devuelve `None`: devuelve un `BotResult` con los archivos generados.
-- Si AFIP no entrega un rango, segmenta fechas automáticamente.
-- Si ni a 15 días hay datos, falla con `TimeoutDescarga` (error tipado).
+- Con más de unos 500 comprobantes ARCA no ofrece «Excel»: el período se parte a la
+  mitad las veces que haga falta (hasta un día) y las partes se unen en un solo Excel.
+- Si se corta a mitad de camino, el reintento sigue desde el último tramo bajado.
+- Si ni un solo día se puede bajar, falla con `TimeoutDescarga` (error tipado).
 - Nunca deja el navegador abierto: el `finally` cierra el browser.
 
 Orquestación de sesión (para no loguearse dos veces por cliente):
@@ -24,8 +26,10 @@ sin cerrar el navegador. Es el mismo enfoque que usa `retenciones-app`.
 
 import os
 import re
+import shutil
 import time
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 import openpyxl
@@ -129,6 +133,20 @@ class FiltroNoDisponible(TimeoutDescarga):
 
     Quien abre el servicio puede cerrarlo, volver a abrirlo y reintentar una vez.
     """
+
+
+@dataclass
+class _Avance:
+    """Hasta dónde llegó una descarga en tramos: si ARCA se corta, se retoma desde acá."""
+
+    desde: str
+    hasta: str
+    partes: str  # carpeta de los archivos parciales
+    hubo_corte: bool = False
+    excels: list[str] = field(default_factory=list)
+    csvs: list[str] = field(default_factory=list)
+    # Lo que exporta ARCA con «CSV» (un .zip), guardado tal cual: es lo que se sube a Xubio.
+    originales: list[str] = field(default_factory=list)
 
 
 def formatear_mes_anio(fecha_str):
@@ -285,6 +303,8 @@ class SesionArca:
         self._portal: Page | None = None
         self._login_ts = 0.0
         self._ultimo_ping = 0.0
+        # Descargas sin terminar, por (carpeta, tipo, desde, hasta).
+        self._avances: dict[tuple[str, str, str, str], _Avance] = {}
 
     # -- ciclo de vida -----------------------------------------------------
     def abrir(self) -> "SesionArca":
@@ -306,6 +326,9 @@ class SesionArca:
         return self
 
     def cerrar(self) -> None:
+        for avance in self._avances.values():
+            shutil.rmtree(avance.partes, ignore_errors=True)
+        self._avances.clear()
         try:
             if self._browser is not None:
                 self._browser.close()
@@ -811,7 +834,11 @@ class SesionArca:
         bajar_excel: bool = True,
         bajar_csv: bool = False,
     ) -> BotResult:
-        """Descarga un tipo de comprobante dentro de una sesión ya abierta."""
+        """Descarga un tipo de comprobante dentro de una sesión ya abierta.
+
+        Si falla a mitad de un período pedido en tramos, volver a llamarla con los
+        mismos datos (en esta sesión) sigue desde el último tramo que bajó.
+        """
         resultado = BotResult()
         os.makedirs(directorio_guardado, exist_ok=True)
 
@@ -834,25 +861,32 @@ class SesionArca:
 
         # ARCA no acepta fechas futuras: si el mes no terminó, hasta hoy.
         fecha_hasta = limitar_a_hoy(fecha_hasta)
-        fecha_desde_actual = fecha_desde
-        fecha_hasta_actual = fecha_hasta
-        excels_parciales: list[str] = []
-        csv_parciales: list[str] = []
-        # Lo que exporta ARCA con «CSV» (un .zip), guardado tal cual: es lo que se sube a Xubio.
-        originales_csv: list[str] = []
+        clave_avance = (os.path.abspath(directorio_guardado), tipo_comprobante, fecha_desde, fecha_hasta)
+        av = self._avances.get(clave_avance)
+        if av is None:
+            # Las partes van en una subcarpeta: hasta no unirlas no son archivos del control.
+            carpeta_partes = os.path.join(directorio_guardado, f"_partes {tipo_comprobante}")
+            shutil.rmtree(carpeta_partes, ignore_errors=True)
+            av = self._avances[clave_avance] = _Avance(fecha_desde, fecha_hasta, carpeta_partes)
+        elif av.excels or av.csvs:
+            self.log(
+                f"      [INFO]: Se sigue desde el {av.desde}: ya hay "
+                f"{len(av.excels) or len(av.csvs)} parte(s) bajada(s)."
+            )
+        os.makedirs(av.partes, exist_ok=True)
         primer_vuelta = True
         reintentos_periodo = 0
+        reintento_por_lento = False
         # Después de achicar un tramo, los que siguen no arrancan por todo lo que
-        # falta: hasta el doble de días del último que bajó.
-        hubo_corte = False
+        # falta: hasta el doble de días del último que bajó (`av.hubo_corte`).
 
-        while datetime.strptime(fecha_desde_actual, "%d/%m/%Y") <= datetime.strptime(
+        while datetime.strptime(av.desde, "%d/%m/%Y") <= datetime.strptime(
             fecha_hasta, "%d/%m/%Y"
         ):
             if not primer_vuelta:
                 servicio.wait_for_selector("#fechaEmision", timeout=config.PLAYWRIGHT_ESPERA_MS)
             primer_vuelta = False
-            rango_fechas = f"{fecha_desde_actual} - {fecha_hasta_actual}"
+            rango_fechas = f"{av.desde} - {av.hasta}"
             self.log(f"   -> Solicitando periodo en ARCA: {rango_fechas}")
 
             caja_fecha = servicio.locator("#fechaEmision")
@@ -881,14 +915,14 @@ class SesionArca:
                     with servicio.expect_download(timeout=config.PLAYWRIGHT_DESCARGA_MS) as download_info:
                         boton_csv.click()
                     download = download_info.value
-                    nombre_temporal = f"Parcial_{len(csv_parciales)+1}_{download.suggested_filename}"
-                    ruta_parcial = os.path.join(directorio_guardado, nombre_temporal)
+                    nombre_temporal = f"Parcial_{len(av.csvs)+1}_{download.suggested_filename}"
+                    ruta_parcial = os.path.join(av.partes, nombre_temporal)
                     download.save_as(ruta_parcial)
-                    csv_parciales.append(ruta_parcial)
+                    av.csvs.append(ruta_parcial)
 
-                    fecha_desde_actual = sumar_un_dia(fecha_hasta_actual)
-                    fecha_hasta_actual = fecha_hasta
-                    if datetime.strptime(fecha_desde_actual, "%d/%m/%Y") > datetime.strptime(
+                    av.desde = sumar_un_dia(av.hasta)
+                    av.hasta = fecha_hasta
+                    if datetime.strptime(av.desde, "%d/%m/%Y") > datetime.strptime(
                         fecha_hasta, "%d/%m/%Y"
                     ):
                         break
@@ -907,19 +941,19 @@ class SesionArca:
                 continue
 
             try:
-                boton_excel = self._esperar_excel(servicio, _dias(fecha_desde_actual, fecha_hasta_actual))
+                boton_excel = self._esperar_excel(servicio, _dias(av.desde, av.hasta))
 
                 with servicio.expect_download(timeout=config.PLAYWRIGHT_DESCARGA_MS) as download_info:
                     boton_excel.click()
                 download = download_info.value
-                nombre_temp_excel = f"ParcialExcel_{len(excels_parciales)+1}_{download.suggested_filename}"
-                ruta_parcial_excel = os.path.join(directorio_guardado, nombre_temp_excel)
+                nombre_temp_excel = f"ParcialExcel_{len(av.excels)+1}_{download.suggested_filename}"
+                ruta_parcial_excel = os.path.join(av.partes, nombre_temp_excel)
                 download.save_as(ruta_parcial_excel)
 
                 # ¿ARCA buscó el período pedido? Si el filtro no se aplicó, trae
                 # su rango por defecto (el mes en curso): se descarta y se busca
                 # de nuevo, sin avanzar.
-                fuera = fechas_fuera_de_rango(ruta_parcial_excel, fecha_desde_actual, fecha_hasta_actual)
+                fuera = fechas_fuera_de_rango(ruta_parcial_excel, av.desde, av.hasta)
                 if fuera:
                     try:
                         os.remove(ruta_parcial_excel)
@@ -943,7 +977,6 @@ class SesionArca:
                     servicio.wait_for_timeout(1500)
                     continue
                 reintentos_periodo = 0
-                excels_parciales.append(ruta_parcial_excel)
 
                 if bajar_csv:
                     # El CSV es para «Subir a Xubio»: si no baja, el control sigue
@@ -957,9 +990,9 @@ class SesionArca:
                                 boton_csv.click()
                             download_c = download_info_csv.value
                             # Con el nombre y el contenido que puso ARCA: Xubio no acepta otro.
-                            ruta_original = _ruta_libre(directorio_guardado, download_c.suggested_filename)
+                            ruta_original = _ruta_libre(av.partes, download_c.suggested_filename)
                             download_c.save_as(ruta_original)
-                            originales_csv.append(ruta_original)
+                            av.originales.append(ruta_original)
                         else:
                             self.log("      [AVISO]: ARCA no mostró el botón «CSV»: no se bajó el CSV para Xubio.")
                     except Exception as exc:
@@ -967,13 +1000,20 @@ class SesionArca:
                             raise SesionVencida("ARCA pidió volver a iniciar sesión durante la descarga.") from exc
                         self.log(f"      [AVISO]: No se pudo bajar el CSV de ARCA (para Xubio): {exc}")
 
-                dias_ok = _dias(fecha_desde_actual, fecha_hasta_actual)
-                fecha_desde_actual = sumar_un_dia(fecha_hasta_actual)
-                fecha_hasta_actual = fecha_hasta
-                if hubo_corte and _dias(fecha_desde_actual, fecha_hasta) > dias_ok * 2:
-                    fecha_hasta_actual = _hasta_con_dias(fecha_desde_actual, dias_ok * 2)
+                # Recién acá cuenta como bajado: si se cortó antes, el tramo se pide de nuevo.
+                av.excels.append(ruta_parcial_excel)
+                dias_ok = _dias(av.desde, av.hasta)
+                if av.hubo_corte:
+                    self.log(
+                        f"      [OK]: Parte {len(av.excels)}: {av.desde} al {av.hasta} "
+                        f"({contar_comprobantes(ruta_parcial_excel)} comprobante(s))"
+                    )
+                av.desde = sumar_un_dia(av.hasta)
+                av.hasta = fecha_hasta
+                if av.hubo_corte and _dias(av.desde, fecha_hasta) > dias_ok * 2:
+                    av.hasta = _hasta_con_dias(av.desde, dias_ok * 2)
 
-                if datetime.strptime(fecha_desde_actual, "%d/%m/%Y") > datetime.strptime(
+                if datetime.strptime(av.desde, "%d/%m/%Y") > datetime.strptime(
                     fecha_hasta, "%d/%m/%Y"
                 ):
                     break
@@ -989,14 +1029,24 @@ class SesionArca:
                         "ARCA pidió volver a iniciar sesión durante la descarga."
                     ) from exc
 
-                dias_rango = _dias(fecha_desde_actual, fecha_hasta_actual)
-                hubo_corte = True
+                dias_rango = _dias(av.desde, av.hasta)
+                pasa_el_limite = isinstance(exc, DemasiadosComprobantes)
+
+                # Ni siquiera aparecieron los resultados: ARCA está lento, no es el
+                # límite. Se pide una vez más lo mismo antes de achicar.
+                if not pasa_el_limite and not reintento_por_lento:
+                    reintento_por_lento = True
+                    self.log("      [AVISO]: ARCA no mostró los resultados a tiempo. Se vuelve a pedir el mismo período...")
+                    servicio.click('a[href="#tabConsulta"]')
+                    servicio.wait_for_timeout(1000)
+                    continue
+                av.hubo_corte = True
 
                 # Se pide en tramos cada vez más cortos, hasta un solo día.
                 if dias_rango > 1:
                     causa = (
                         "son más de unos 500 comprobantes"
-                        if isinstance(exc, DemasiadosComprobantes)
+                        if pasa_el_limite
                         else "son muchos comprobantes o está lento"
                     )
                     self.log(
@@ -1004,29 +1054,35 @@ class SesionArca:
                         "Se pide en un tramo más corto..."
                     )
                 if 15 < dias_rango <= 31:
-                    fecha_hasta_actual = _hasta_con_dias(fecha_desde_actual, 15)
+                    av.hasta = _hasta_con_dias(av.desde, 15)
                 elif dias_rango > 1:
-                    fecha_hasta_actual = _hasta_con_dias(fecha_desde_actual, (dias_rango + 1) // 2)
+                    av.hasta = _hasta_con_dias(av.desde, (dias_rango + 1) // 2)
+                elif pasa_el_limite:
+                    raise DemasiadosComprobantes(
+                        f"El {av.desde} tiene más comprobantes {tipo_comprobante} de los que ARCA deja bajar en "
+                        "Excel (unos 500) y no se puede pedir menos de un día. Bajá ese día a mano desde ARCA.",
+                        detalle={"tipo": tipo_comprobante, "desde": av.desde, "hasta": av.hasta},
+                    ) from exc
                 else:
                     raise TimeoutDescarga(
-                        f"ARCA no entregó los comprobantes {tipo_comprobante} del {fecha_desde_actual}, ni "
+                        f"ARCA no entregó los comprobantes {tipo_comprobante} del {av.desde}, ni "
                         "pidiendo ese día solo. Puede estar caído o lento: volvé a correr el control en unos minutos.",
                         detalle={
                             "tipo": tipo_comprobante,
-                            "desde": fecha_desde_actual,
-                            "hasta": fecha_hasta_actual,
+                            "desde": av.desde,
+                            "hasta": av.hasta,
                         },
                     )
 
-                if datetime.strptime(fecha_hasta_actual, "%d/%m/%Y") < datetime.strptime(
-                    fecha_desde_actual, "%d/%m/%Y"
+                if datetime.strptime(av.hasta, "%d/%m/%Y") < datetime.strptime(
+                    av.desde, "%d/%m/%Y"
                 ):
                     raise BotError(
                         "Fallo en reducción matemática de fechas.",
                         detalle={
                             "tipo": tipo_comprobante,
-                            "desde": fecha_desde_actual,
-                            "hasta": fecha_hasta_actual,
+                            "desde": av.desde,
+                            "hasta": av.hasta,
                         },
                     )
 
@@ -1038,13 +1094,15 @@ class SesionArca:
         mes_anio_hasta = formatear_mes_anio(fecha_hasta)
         cliente_limpio = limpiar_nombre(nombre_cliente)
 
-        if bajar_excel and excels_parciales:
+        if bajar_excel and av.excels:
             nombre_archivo_final = (
                 f"Mis comprobantes - {tipo_comprobante} - {cliente_limpio} - "
                 f"{mes_anio_desde} al {mes_anio_hasta}.xlsx"
             )
-            ruta_final, cantidad = consolidar_excel(excels_parciales, directorio_guardado, nombre_archivo_final)
+            ruta_final, cantidad = consolidar_excel(av.excels, directorio_guardado, nombre_archivo_final)
             nombre_archivo_final = os.path.basename(ruta_final)
+            if len(av.excels) > 1:
+                self.log(f"      [INFO]: Se unieron {len(av.excels)} partes en un solo Excel.")
             resultado.archivos.append(ruta_final)
             if cantidad:
                 self.log(
@@ -1060,15 +1118,18 @@ class SesionArca:
                     "movimientos, volvé a correr el control."
                 )
 
-        if originales_csv:
-            resultado.archivos.extend(originales_csv)
-            if len(originales_csv) > 1:
+        if av.originales:
+            for parte in av.originales:
+                destino = _ruta_libre(directorio_guardado, os.path.basename(parte))
+                os.replace(parte, destino)
+                resultado.archivos.append(destino)
+            if len(av.originales) > 1:
                 self.log(
-                    f"      [AVISO]: ARCA entregó el CSV {tipo_comprobante} en {len(originales_csv)} partes "
-                    "(el período se pidió en tramos): para Xubio hay que subir cada una."
+                    f"      [INFO]: ARCA entregó el CSV {tipo_comprobante} en {len(av.originales)} partes: "
+                    "«Subir a Xubio» las une."
                 )
 
-        if bajar_csv and csv_parciales:
+        if bajar_csv and av.csvs:
             nombre_csv_final = (
                 f"Mis comprobantes - {tipo_comprobante} - {cliente_limpio} - "
                 f"{mes_anio_desde} al {mes_anio_hasta}.csv"
@@ -1079,7 +1140,7 @@ class SesionArca:
             from ..auditor.csv_original import unir_partes
 
             partes = []
-            for archivo_f in csv_parciales:
+            for archivo_f in av.csvs:
                 with open(archivo_f, "rb") as f_in:
                     partes.append(f_in.read())
             with open(ruta_final_csv, "wb") as master_csv:
@@ -1090,12 +1151,8 @@ class SesionArca:
             resultado.sin_datos = True
             self.log(f"      [INFO]: ARCA no devolvió comprobantes ({tipo_comprobante}).")
 
-        for archivo_temp in excels_parciales + csv_parciales:
-            try:
-                if os.path.exists(archivo_temp):
-                    os.remove(archivo_temp)
-            except Exception:
-                pass
+        shutil.rmtree(av.partes, ignore_errors=True)
+        self._avances.pop(clave_avance, None)
 
         servicio.wait_for_timeout(1500)
         return resultado

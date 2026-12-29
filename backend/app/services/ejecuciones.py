@@ -41,7 +41,7 @@ from ..auditor import procesar_cruce
 from ..auditor.auxiliar_blanco import PREFIJO as PREFIJO_AUXILIAR
 from ..auditor.auxiliar_blanco import crear_auxiliar, nombre_auxiliar
 from ..auditor.corregir_libro import LibroIlegible, corregir_libro
-from ..bots.arca import FiltroNoDisponible
+from ..bots.arca import DemasiadosComprobantes, FiltroNoDisponible
 from ..bots.sesiones import GestorSesiones
 from ..core import base_datos, config
 from ..core.controles import (
@@ -1023,6 +1023,7 @@ _NO_SE_REINTENTA = (
     ConfigInvalida,
     ConsentimientoRevocado,
     EmpresaNoEncontrada,
+    DemasiadosComprobantes,
     Cancelado,
 )
 
@@ -1864,7 +1865,8 @@ def originales_arca_de(ej: Ejecucion, indice: int, operacion: str) -> list[Path]
             "control para subirlo a Xubio.",
             404,
         )
-    return [ruta_archivo(ej, indice, n) for n in nombres]
+    # En el orden en que se bajaron: por nombre, «… (2).zip» queda antes que el primero.
+    return sorted((ruta_archivo(ej, indice, n) for n in nombres), key=lambda r: (r.stat().st_mtime_ns, len(r.name)))
 
 
 def aplicar_cambios(ej: Ejecucion, cambios: list[dict]) -> dict:

@@ -151,6 +151,20 @@ def test_endpoint_con_archivo_entero_lo_sube_sin_tocar(entorno, tmp_path, monkey
     assert base64.b64decode(item["zips"]["Compras"]["contenido"]) == original  # byte por byte
 
 
+def test_endpoint_une_las_partes_de_un_periodo_en_tramos(entorno, tmp_path):
+    client, _ = entorno
+    ej, carpeta = _ejecucion(tmp_path)
+    (carpeta / ZIP_ARCA).write_bytes(_zip_arca(_csv(_fila(9), _fila(10))))
+    (carpeta / ZIP_ARCA.replace(".zip", " (2).zip")).write_bytes(_zip_arca(_csv(_fila(11))))
+    ej.clientes[0].archivos = srv.listar_archivos(carpeta)
+    r = client.post(f"/api/ejecuciones/{ej.id}/clientes/0/csv-xubio", json={"operacion": "Compras"})
+    item = r.json()["resultados"][0]
+    assert item["error"] is None and item["partidas"] == {"Compras": 2}
+    assert any("en 2 partes" in a for a in item["avisos"])
+    _, csv_nuevo = _csv_del_zip(base64.b64decode(item["zips"]["Compras"]["contenido"]))
+    assert csv_nuevo == _csv(_fila(10), _fila(11))
+
+
 def test_endpoint_sin_csv_pide_volver_a_correr(entorno, tmp_path):
     client, _ = entorno
     ej, _ = _ejecucion(tmp_path, con_csv=False)

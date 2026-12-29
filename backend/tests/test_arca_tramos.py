@@ -10,8 +10,8 @@ import pandas as pd
 import pytest
 from openpyxl import Workbook
 
-from backend.app.bots.arca import SesionArca
-from backend.app.core.errors import TimeoutDescarga
+from backend.app.bots.arca import BOTON_EXCEL, DemasiadosComprobantes, SesionArca
+from backend.app.core.errors import SesionVencida, TimeoutDescarga
 
 
 class _Servicio:
@@ -21,6 +21,7 @@ class _Servicio:
 
     def __init__(self, por_dia: dict[str, int], tope: int = 500) -> None:
         self.por_dia, self.tope, self.rango = por_dia, tope, ""
+        self.lento = 0  # cuántas búsquedas no muestran ni los resultados
         self.first = self
         self.value = self
         self.suggested_filename = "Mis Comprobantes Emitidos.xlsx"
@@ -44,7 +45,10 @@ class _Servicio:
         return "<html></html>"
 
     def wait_for_selector(self, selector: str, **_):
-        if "excel" in selector and sum(self.por_dia.get(d, 0) for d in self._dias()) > self.tope:
+        if self.lento > 0 and "excel" in selector:
+            self.lento -= 1
+            raise RuntimeError("Timeout 30000ms exceeded")
+        if selector == BOTON_EXCEL and sum(self.por_dia.get(d, 0) for d in self._dias()) > self.tope:
             raise RuntimeError("Timeout 30000ms exceeded")
         return self
 
@@ -92,11 +96,49 @@ def test_sigue_partiendo_por_debajo_de_15_dias(monkeypatch, tmp_path: Path):
     assert [f.name for f in tmp_path.iterdir()] == [Path(resultado.archivos[0]).name]
 
 
-def test_si_no_entrega_ni_un_dia_corta_con_un_error_claro(monkeypatch, tmp_path: Path):
+def test_un_solo_dia_que_pasa_el_limite_corta_con_un_error_claro(monkeypatch, tmp_path: Path):
     sesion, pedidos = _sesion(monkeypatch)
-    with pytest.raises(TimeoutDescarga, match="del 01/04/2026, ni pidiendo ese día solo"):
+    with pytest.raises(DemasiadosComprobantes, match="El 01/04/2026 tiene más comprobantes Emitidos"):
         sesion.descargar(_Servicio({"01/04/2026": 1}, tope=0), "Emitidos", "01/04/2026", "30/04/2026", "C", str(tmp_path))
     assert pedidos[-1] == "01/04/2026 - 01/04/2026" and len(pedidos) == 6
+
+
+def test_arca_lento_no_se_confunde_con_el_limite(monkeypatch, tmp_path: Path):
+    """Con 32 comprobantes y ARCA lento se achicaba hasta un día y fallaba."""
+    sesion, pedidos = _sesion(monkeypatch)
+    servicio = _Servicio({"01/04/2026": 32})
+    servicio.lento = 1
+    sesion.descargar(servicio, "Emitidos", "01/04/2026", "30/04/2026", "C", str(tmp_path))
+    assert pedidos == ["01/04/2026 - 30/04/2026"] * 2
+
+    servicio.lento = 99
+    with pytest.raises(TimeoutDescarga, match="ni pidiendo ese día solo"):
+        sesion.descargar(servicio, "Emitidos", "01/04/2026", "30/04/2026", "C", str(tmp_path))
+
+
+def test_si_se_corta_a_mitad_sigue_desde_el_ultimo_tramo(monkeypatch, tmp_path: Path):
+    sesion, pedidos = _sesion(monkeypatch)
+    por_dia = {f"{d:02d}/04/2026": 30 for d in range(1, 31)}
+    servicio = _Servicio(por_dia)
+    escribir = sesion._escribir_rango
+
+    def se_vence(pagina, caja, rango):
+        if rango.startswith("16/04"):
+            monkeypatch.setattr(sesion, "_escribir_rango", escribir)
+            raise SesionVencida("venció")
+        escribir(pagina, caja, rango)
+
+    monkeypatch.setattr(sesion, "_escribir_rango", se_vence)
+    pedir = lambda: sesion.descargar(servicio, "Emitidos", "01/04/2026", "30/04/2026", "C", str(tmp_path))  # noqa: E731
+    with pytest.raises(SesionVencida):
+        pedir()
+    assert not [f for f in tmp_path.iterdir() if f.is_file()]  # las partes no se ven como archivos del control
+
+    resultado = pedir()
+    assert pedidos == ["01/04/2026 - 30/04/2026", "01/04/2026 - 15/04/2026", "16/04/2026 - 30/04/2026"]
+    tabla = pd.read_excel(resultado.archivos[0], skiprows=1)
+    assert tabla["Fecha"].value_counts().to_dict() == por_dia
+    assert [f.name for f in tmp_path.iterdir()] == [Path(resultado.archivos[0]).name]
 
 
 def test_un_anio_con_muchos_comprobantes_no_vuelve_a_pedir_todo_lo_que_falta(monkeypatch, tmp_path: Path):
