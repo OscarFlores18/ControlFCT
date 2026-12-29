@@ -1,13 +1,22 @@
+<<<<<<< HEAD
 import { importeAr } from '../../core/formato';
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { descargarBlob } from '../../core/descargar';
 import { ArchivoLeido, ComprobanteExtraido, ResultadoConversion, mensajeDeError } from '../../core/models';
+<<<<<<< HEAD
 import { ApiService, detalleDeCarga, preguntaRepetir } from '../../core/services/api.service';
 import { ClientesStore } from '../../core/services/clientes.store';
 import { PerspectivaService } from '../../core/services/perspectiva.service';
 import { SesionService } from '../../core/services/sesion.service';
+=======
+import { ApiService } from '../../core/services/api.service';
+import { ClientesStore } from '../../core/services/clientes.store';
+import { PerspectivaService } from '../../core/services/perspectiva.service';
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 import { AlertasService } from '../../core/ui/alertas.service';
 import { Alerta } from '../../core/ui/alerta';
 import { Ayuda } from '../../core/ui/ayuda';
@@ -68,9 +77,12 @@ interface ArchivoElegido {
     .fx-res-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 14px; font-size: 1rem; }
     .fx-op-titulo { margin: 10px 0 6px; font-size: .82rem; font-weight: 700; color: var(--color-tenue); }
     .fx-op-titulo:first-of-type { margin-top: 0; }
+<<<<<<< HEAD
     .fx-guardar { display: grid; gap: 6px; margin: 0 0 12px; padding: 0; border: 0; }
     .fx-guardar label { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
     .fx-guardar input { margin-top: 4px; accent-color: var(--color-acento); }
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     .fx-subir-lista { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
     .fx-cargando { display: flex; align-items: center; gap: 10px; padding: 40px 0; justify-content: center; color: var(--color-tenue); font-weight: 600; }
     .fx-pasos { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; gap: 22px; }
@@ -189,8 +201,13 @@ interface ArchivoElegido {
     <section class="mf-panel" aria-labelledby="t-resultado" data-tour="resultado">
       <div class="fx-cab-der">
         <div class="min-w-0 flex-1">
+<<<<<<< HEAD
           <h2 id="t-resultado" class="m-0 text-lg font-bold"><span class="mf-paso-num" aria-hidden="true">2</span>Subilos a Xubio<app-ayuda texto="La app carga los comprobantes por la API de Xubio y te dice cómo le fue a cada uno." /></h2>
           <p class="mf-sub m-0 mt-1">La app los carga en Xubio por vos, o descargás el archivo para importarlo a mano.</p>
+=======
+          <h2 id="t-resultado" class="m-0 text-lg font-bold"><span class="mf-paso-num" aria-hidden="true">2</span>Subilos a Xubio<app-ayuda texto="«Subir a Xubio» abre Xubio en esta PC, carga el archivo en «Importar desde Mis Comprobantes (ARCA)» y frena antes de «Importar»: lo revisás y lo apretás vos." /></h2>
+          <p class="mf-sub m-0 mt-1">El bot los carga en Xubio por vos, o descargás el archivo para importarlo a mano.</p>
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         </div>
         @if (precarga(); as p) {
           <a class="mf-btn mf-btn-suave mf-btn-chico" [routerLink]="['/ejecuciones', p.ejecucionId]" title="Volvé al control para tildar o destildar comprobantes">← Cambiar cuáles van</a>
@@ -283,12 +300,16 @@ interface ArchivoElegido {
                   <li class="fx-paso">
                     <span class="fx-num" aria-hidden="true">3</span>
                     <div class="min-w-0">
+<<<<<<< HEAD
                       <h3>Subilos<app-ayuda texto="Usa la credencial de la API de Xubio cargada en Clientes: no hace falta tener Xubio abierto. Los que ya están en Xubio no se repiten." /></h3>
                       <fieldset class="fx-guardar" [disabled]="!!cargandoXubio()">
                         <legend class="sr-only">Qué hacer con el archivo</legend>
                         <label><input type="radio" [name]="'guardar-' + i" [checked]="!guardarArchivo()" (change)="guardarArchivo.set(false)" /><span><strong>Subir y borrar el archivo</strong><span class="mf-tenue block text-sm">Se usa solo para la subida y se borra al terminar.</span></span></label>
                         <label><input type="radio" [name]="'guardar-' + i" [checked]="guardarArchivo()" (change)="guardarArchivo.set(true)" /><span><strong>Subir y guardar el archivo</strong><span class="mf-tenue block text-sm">Además, te queda descargado en tu computadora.</span></span></label>
                       </fieldset>
+=======
+                      <h3>Subilos<app-ayuda texto="Se abre Xubio en esta PC, el bot carga el archivo en «Importar desde Mis Comprobantes (ARCA)» y frena antes de «Importar». La ventana de Chrome queda abierta para que lo revises y aprietes «Importar»." /></h3>
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
                       <div class="fx-subir-lista">
                         @for (op of operacionesConZip(r); track op) {
                           @let clave = i + '-' + op;
@@ -298,7 +319,11 @@ interface ArchivoElegido {
                               @if (anotados()[clave]) {
                                 <span class="mf-tenue text-sm">Anotado en el historial. <a class="mf-btn-link" [routerLink]="['/ejecuciones', p.ejecucionId]">Volver al control</a></span>
                               } @else {
+<<<<<<< HEAD
                                 <button type="button" class="mf-btn mf-btn-suave mf-btn-chico" (click)="anotarSubido(p, op, clave, 'manual')" [disabled]="!perspectiva.canEdit()" title="Lo anota en el historial de ese mes">Marcar como subido</button>
+=======
+                                <button type="button" class="mf-btn mf-btn-suave mf-btn-chico" (click)="anotarSubido(p, op, clave, 'manual')" [disabled]="!perspectiva.canEdit()" title="Lo anota en el historial de ese mes">Ya apreté «Importar»</button>
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
                               }
                             }
                           } @else {
@@ -312,6 +337,7 @@ interface ArchivoElegido {
                             </button>
                           }
                           @if (estadoXubio()[clave]; as est) {
+<<<<<<< HEAD
                             <div role="status">
                               <p class="m-0 text-sm" [style.color]="est.ok ? 'var(--color-ok-texto)' : 'var(--color-error)'">{{ est.texto }}</p>
                               @if (est.detalle?.length) {
@@ -323,6 +349,12 @@ interface ArchivoElegido {
                           }
                         }
                         <span class="mf-tenue text-sm">Se cargan por la API de Xubio y, lo que ella no acepta, con el bot. Los que ya están no se repiten.</span>
+=======
+                            <p class="m-0 text-sm" [style.color]="est.ok ? 'var(--color-ok-texto)' : 'var(--color-error)'">{{ est.texto }}</p>
+                          }
+                        }
+                        <span class="mf-tenue text-sm">El bot carga el archivo en Xubio y frena antes de «Importar»: lo apretás vos.</span>
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
                       </div>
                     </div>
                   </li>
@@ -372,7 +404,10 @@ export class ConvertirPantalla {
   protected readonly clientes = inject(ClientesStore);
   /** Empleado: convierte y descarga, pero «Cargar en Xubio» queda bloqueado. */
   protected readonly perspectiva = inject(PerspectivaService);
+<<<<<<< HEAD
   protected readonly sesion = inject(SesionService);
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
   protected readonly elegidos = signal<ArchivoElegido[]>([]);
   protected readonly encima = signal(false);
@@ -386,9 +421,13 @@ export class ConvertirPantalla {
   protected readonly cargados = signal<Record<string, true>>({});
   /** Los que ya quedaron como subidos en el historial del control. */
   protected readonly anotados = signal<Record<string, true>>({});
+<<<<<<< HEAD
   /** «Subir y guardar»: además de subirlo, el navegador lo descarga. Si no, no queda copia. */
   protected readonly guardarArchivo = signal(false);
   protected readonly estadoXubio = signal<Record<string, { ok: boolean; texto: string; detalle?: string[] }>>({});
+=======
+  protected readonly estadoXubio = signal<Record<string, { ok: boolean; texto: string }>>({});
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   /** «⬆ Subir a Xubio» desde un control: lo tildado ahí, ya convertido en el paso 2. */
   protected readonly precarga = signal<Precarga | null>(null);
   /** Lo que acepta el paso 1: los AUX del control y comprobantes sueltos. */
@@ -451,7 +490,11 @@ export class ConvertirPantalla {
     return (r.filas?.[op] ?? []).map((f) => ({
       ...f,
       tipo: abreviarTipo(f.tipo),
+<<<<<<< HEAD
       total: typeof f.total === 'number' ? importeAr(f.total) : f.total,
+=======
+      total: typeof f.total === 'number' ? f.total.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : f.total,
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     }));
   }
 
@@ -490,13 +533,18 @@ export class ConvertirPantalla {
     }
   }
 
+<<<<<<< HEAD
   /** Carga los comprobantes en Xubio por su API y muestra cómo le fue a cada uno. */
+=======
+  /** El bot carga el archivo en «Importar desde Mis Comprobantes (ARCA)», aprieta «Importar» y avisa lo que dijo Xubio. */
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   protected async cargarEnXubio(r: ResultadoConversion, i: number, op: 'Ventas' | 'Compras'): Promise<void> {
     if (!this.perspectiva.canEdit()) return;
     const empresa = this.empresaDe(r, i);
     const zip = r.zips[op];
     const clave = `${i}-${op}`;
     if (!zip || !empresa || this.cargandoXubio() || this.cargados()[clave]) return;
+<<<<<<< HEAD
     const guardar = this.guardarArchivo();
     const seguir = await this.alertas.confirmar(
       `Subir ${op} a Xubio`,
@@ -514,6 +562,22 @@ export class ConvertirPantalla {
     if (guardar) this.bajar(zip, 'application/zip');
     this.cargandoXubio.set(clave);
     const anotar = (resultado: 'importado' | 'revisar') =>
+=======
+    // El bot carga el archivo y frena antes de «Importar»: lo aprieta la persona en Xubio.
+    const seguir = await this.alertas.confirmar(
+      `Cargar ${op} en Xubio`,
+      `Se va a cargar el archivo con ${r.partidas[op]} ${r.partidas[op] === 1 ? 'comprobante' : 'comprobantes'} de ${op} en la empresa «${empresa}».`,
+      'Cargar en Xubio',
+      [
+        'El bot abre Xubio en esta PC y carga el archivo en «Importar desde Mis Comprobantes (ARCA)».',
+        'Frena antes de «Importar»: revisalo en la ventana de Chrome y apretalo vos.',
+        'Si ya los importaste, no lo hagas de nuevo (quedarían repetidos).',
+      ],
+    );
+    if (!seguir) return;
+    this.cargandoXubio.set(clave);
+    const anotar = (resultado: 'importado' | 'cargado' | 'revisar') =>
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
       this.subidas.anotar({ empresa, operacion: op, comprobantes: r.partidas[op] ?? 0, periodo: r.periodo ?? '', resultado });
     this.estadoXubio.update((m) => {
       const { [clave]: _, ...resto } = m;
@@ -521,6 +585,7 @@ export class ConvertirPantalla {
     });
     try {
       // El .zip de esta operación; si vino del control, el de ARCA tal cual.
+<<<<<<< HEAD
       const subir = (repetir = false) => this.api.cargarEnXubio(empresa, op, zip.contenido, zip.original ? { nombre: zip.nombre } : undefined, repetir);
       let res = await subir();
       const repetidos = preguntaRepetir(res);
@@ -532,10 +597,28 @@ export class ConvertirPantalla {
       if (res.importado === true) {
         this.cargados.update((m) => ({ ...m, [clave]: true }));
         this.toast.ok('Cargado en Xubio', `${op} · ${empresa}: ${res.mensaje}`);
+=======
+      const res = await this.api.cargarEnXubio(empresa, op, zip.contenido, zip.original ? { nombre: zip.nombre } : undefined);
+      const dijo = res.mensaje ? ` Xubio: «${res.mensaje}».` : '';
+      if (res.frenado) {
+        // Freno: el archivo quedó cargado y «Importar» lo aprieta la persona. No se
+        // ofrece volver a cargarlo, para no duplicar si ya lo importó.
+        const ok = res.boton_importar_habilitado;
+        if (ok) this.cargados.update((m) => ({ ...m, [clave]: true }));
+        if (ok) anotar('cargado');
+        this.estadoXubio.update((m) => ({ ...m, [clave]: { ok, texto: `${op}: ${res.mensaje}` } }));
+        if (ok) this.toast.info('Archivo cargado en Xubio', `${op} · ${empresa}: revisalo y apretá «Importar» en Chrome.`);
+        else this.toast.aviso('Revisá en Xubio', `${op}: Xubio no habilitó «Importar».`);
+      } else if (res.importado === true) {
+        this.cargados.update((m) => ({ ...m, [clave]: true }));
+        this.estadoXubio.update((m) => ({ ...m, [clave]: { ok: true, texto: `${op} importado en Xubio (${empresa}).${dijo}` } }));
+        this.toast.ok('Importado en Xubio', `${op} · ${empresa}`);
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         anotar('importado');
         const p = this.precargaDe(r);
         if (p) void this.anotarSubido(p, op, clave, 'xubio');
       } else if (res.importado === null) {
+<<<<<<< HEAD
         // El botón queda: volver a subir manda solo lo que no entró.
         this.toast.aviso('Revisá lo que no entró', `${op}: ${res.mensaje}`);
         anotar('revisar');
@@ -544,6 +627,28 @@ export class ConvertirPantalla {
       }
     } catch (err) {
       this.estadoXubio.update((m) => ({ ...m, [clave]: { ok: false, texto: mensajeDeError(err, 'No se pudo usar Xubio.') } }));
+=======
+        // Se apretó «Importar» pero no se reconoció la respuesta: no se ofrece repetir
+        // sin mirar, porque podría duplicar los comprobantes.
+        this.cargados.update((m) => ({ ...m, [clave]: true }));
+        this.estadoXubio.update((m) => ({
+          ...m,
+          [clave]: { ok: false, texto: `${op}: se apretó «Importar» pero no se pudo confirmar el resultado.${dijo} Fijate en Xubio (la ventana de Chrome quedó abierta) antes de volver a subirlo.` },
+        }));
+        this.toast.aviso('Revisá en Xubio', `No se pudo confirmar si ${op} se importó.`);
+        anotar('revisar');
+      } else if (!res.boton_importar_habilitado) {
+        this.estadoXubio.update((m) => ({
+          ...m,
+          [clave]: { ok: false, texto: `${op}: Xubio no habilitó «Importar» con este archivo. Revisá la ventana de Chrome.` },
+        }));
+      } else {
+        this.estadoXubio.update((m) => ({ ...m, [clave]: { ok: false, texto: `${op}: Xubio no lo importó.${dijo} Revisá la ventana de Chrome.` } }));
+        this.toast.error('Xubio no lo importó', res.mensaje || op);
+      }
+    } catch (err) {
+      this.estadoXubio.update((m) => ({ ...m, [clave]: { ok: false, texto: mensajeDeError(err, 'No se pudo abrir Xubio.') } }));
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     } finally {
       this.cargandoXubio.set(null);
     }

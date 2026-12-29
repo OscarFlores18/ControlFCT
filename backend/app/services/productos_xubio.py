@@ -1,8 +1,14 @@
 """Los productos/servicios, proveedores y percepciones de Xubio de cada empresa,
 para el Conversor y la revisión previa del .xls.
 
+<<<<<<< HEAD
 Se traen por la API de Xubio y quedan en el maestro del cliente, por su CUIT
 (services/maestros_xubio.py → data/xubio_maestros.json), para no pedirlos cada vez.
+=======
+El bot los trae (sin abrir ningún comprobante: los pide al mismo selector que usa
+el formulario) y quedan en el maestro del cliente, por su CUIT
+(services/maestros_xubio.py → data/xubio_maestros.json), para no abrir Xubio cada vez.
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 """
 
 from __future__ import annotations
@@ -11,10 +17,17 @@ import logging
 import threading
 from datetime import datetime
 
+<<<<<<< HEAD
 from ..core.errors import BotError
 from ..core.storage import ClientesRepository, CredencialesXubioRepository
 from .credenciales import ServicioCredenciales
 from .importacion_xubio import ErrorImportacion, mensaje_de_xubio
+=======
+from ..core.storage import ClientesRepository, CredencialesXubioRepository
+from . import ejecuciones as ejecuciones_srv
+from .credenciales import ServicioCredenciales
+from .importacion_xubio import ErrorImportacion
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 from .maestros_xubio import XubioMaestrosService, como_listas, desde_bot
 
 logger = logging.getLogger(__name__)
@@ -34,17 +47,46 @@ def traer(
     credenciales: CredencialesXubioRepository,
     log=logger.info,
 ) -> dict:
+<<<<<<< HEAD
     """Pide a la API de Xubio las listas de la empresa del cliente."""
+=======
+    """Abre Xubio (oculto), entra a la empresa del cliente y trae sus maestros."""
+    from ..bots.xubio import SesionXubio
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     if cliente not in clientes.listar_publico():
         raise ErrorImportacion(f"«{cliente}» no está en Clientes.", 404)
     if not (cuit := maestros.cuit_del_cliente(cliente, clientes)):
         raise ErrorImportacion(f"«{cliente}» no tiene CUIT en Clientes: cargalo para guardar sus datos de Xubio.", 422)
+<<<<<<< HEAD
     if not _bloqueo.acquire(blocking=False):
         raise ErrorImportacion("Ya se están trayendo los productos de Xubio: esperá un momento.", 409)
     try:
         datos = ServicioCredenciales(clientes, credenciales).sesion_xubio(cliente, log).listas()
     except BotError as exc:
         raise ErrorImportacion(f"No se pudieron traer los productos de Xubio: {mensaje_de_xubio(exc)}", 502) from exc
+=======
+    if ejecuciones_srv.activa() is not None:
+        raise ErrorImportacion("Hay un control en curso: esperá a que termine para usar Xubio.", 409)
+    cred = ServicioCredenciales(clientes, credenciales).xubio()
+    if not _bloqueo.acquire(blocking=False):
+        raise ErrorImportacion("Ya se están trayendo los productos de Xubio: esperá un momento.", 409)
+    try:
+        with SesionXubio(cred.usuario, cred.clave, log=log, visible=False) as sesion:
+            sesion.cambiar_empresa(cliente)
+            datos = {op: sesion.productos(op) for op in ("Compras", "Ventas")}
+            # Para la revisión previa del .xls; si fallan, quedan vacías (no frenan los productos).
+            for clave, traer_lista in (("Proveedores", sesion.proveedores), ("Percepciones", sesion.percepciones)):
+                try:
+                    datos[clave] = traer_lista()
+                except Exception as exc:
+                    log(f"No se pudo traer {clave.lower()} de Xubio: {exc}")
+                    datos[clave] = []
+    except ErrorImportacion:
+        raise
+    except Exception as exc:
+        raise ErrorImportacion(f"No se pudieron traer los productos de Xubio: {str(exc)[:300] or type(exc).__name__}", 502) from exc
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     finally:
         _bloqueo.release()
     datos["actualizado"] = datetime.now().isoformat(timespec="seconds")
@@ -54,6 +96,7 @@ def traer(
     nuevo.proveedores = nuevo.proveedores or anterior.proveedores
     nuevo.percepciones = nuevo.percepciones or anterior.percepciones
     return como_listas(maestros.guardar(cuit, nuevo))
+<<<<<<< HEAD
 
 
 def probar(cliente: str, clientes: ClientesRepository, credenciales: CredencialesXubioRepository) -> str:
@@ -64,3 +107,5 @@ def probar(cliente: str, clientes: ClientesRepository, credenciales: Credenciale
         return sesion.verificar_empresa()
     except BotError as exc:
         raise ErrorImportacion(mensaje_de_xubio(exc), 502) from exc
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf

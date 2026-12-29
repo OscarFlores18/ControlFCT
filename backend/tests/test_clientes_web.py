@@ -10,14 +10,23 @@ from backend.app.core.crypto import descifrar
 ARCA = {"cuit_login": "20-23510216-2", "clave": "secreta", "cuit_representado": "30-71080988-3"}
 
 
+<<<<<<< HEAD
 def test_cliente_nuevo_avisa_que_falta_la_credencial_de_xubio(entorno):
+=======
+def test_cliente_sin_direccion_de_xubio_queda_completo(entorno):
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     client, _ = entorno
     r = client.post("/api/clientes", json={"nombre": "Nuevo SA", "arca": ARCA})
 
     assert r.status_code == 201, r.text
     datos = r.json()
+<<<<<<< HEAD
     assert datos["faltantes"] == ["Credencial de la API de Xubio"]
     assert datos["xubio"] == {"client_id": "", "tiene_secreto": False}
+=======
+    assert datos["faltantes"] == []
+    assert "xubio" not in datos
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 
 def test_editar_conserva_la_direccion_vieja_de_xubio(entorno):
@@ -33,7 +42,11 @@ def test_editar_conserva_la_direccion_vieja_de_xubio(entorno):
 
     assert r.status_code == 200, r.text
     guardado = json.loads(config.CONFIG_PATH.read_text(encoding="utf-8"))["clientes"]["Viejo SA"]
+<<<<<<< HEAD
     assert guardado["xubio"]["url"] == "https://xubio.com/NXV/viejo"
+=======
+    assert guardado["xubio"] == {"url": "https://xubio.com/NXV/viejo"}
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     # La clave fiscal sigue siendo la misma (cifrada o no en disco, según la migración).
     assert descifrar(guardado["arca"]["clave"]) == "x"
 

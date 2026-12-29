@@ -341,12 +341,21 @@ def test_para_xubio_sin_cae_avisa():
 
 
 def test_endpoint_prepara_el_zip_sin_abrir_xubio(entorno, monkeypatch):
+<<<<<<< HEAD
     """/a-excel/xubio/preparar arma el .zip y no llama a Xubio."""
     import base64
 
     from backend.app.xubio_api import ClienteXubio
 
     monkeypatch.setattr(ClienteXubio, "__init__", lambda *a, **k: pytest.fail("no tenía que llamar a Xubio"))
+=======
+    """/a-excel/xubio/preparar arma el .zip y no toca el bot."""
+    import base64
+
+    from backend.app.bots import xubio as bot
+
+    monkeypatch.setattr(bot, "importar_arca", lambda *a, **k: pytest.fail("no tenía que abrir Xubio"))
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     client, _ = entorno
     lectura = a_excel.Lectura(tipo="comprobante", encabezado={
         "emisor": "X SA", "emisor_cuit": "30500010912", "tipo": "1 - Factura A", "numero": "00001-00000010",

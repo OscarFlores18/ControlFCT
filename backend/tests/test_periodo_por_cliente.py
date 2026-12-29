@@ -28,6 +28,15 @@ class _Gestor:
 
         return _Arca()
 
+<<<<<<< HEAD
+=======
+    def xubio(self, usuario, password):
+        raise AssertionError("no se pidió Xubio")
+
+    def descartar_xubio(self):
+        pass
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     def cerrar(self):
         pass
 

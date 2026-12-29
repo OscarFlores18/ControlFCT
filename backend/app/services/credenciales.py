@@ -1,13 +1,21 @@
 """Servicio interno de descifrado de credenciales.
 
 Este es el **único** punto del backend que descifra ``arca.clave`` y
+<<<<<<< HEAD
 ``xubio.secret_id``. Los datos viven cifrados en disco (ver ``core.storage``) y solo
+=======
+``xubio.pass``. Los datos viven cifrados en disco (ver ``core.storage``) y solo
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 se abren en memoria cuando un bot autorizado los necesita.
 
 Reglas de diseño:
 
 - ``backend/app/api`` no importa este módulo: la API solo ve las vistas
+<<<<<<< HEAD
   públicas de ``core.storage`` (``tiene_clave`` / ``tiene_secreto``).
+=======
+  públicas de ``core.storage`` (``tiene_clave`` / ``tiene_pass``).
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 - Los secretos descifrados son :class:`core.secreto.Secreto` (bytes bloqueados
   en RAM y borrables), nunca ``str`` sueltos; su ``repr`` es ``***``.
 - **Just-In-Time**: los bots no reciben la contraseña al arrancar, reciben una
@@ -21,7 +29,10 @@ Reglas de diseño:
 
 from __future__ import annotations
 
+<<<<<<< HEAD
 import hashlib
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 import threading
 import time
 from collections.abc import Callable
@@ -94,11 +105,19 @@ class CredencialesArca:
 
 
 @dataclass(frozen=True)
+<<<<<<< HEAD
 class CredencialXubio:
     """La credencial de la API de Xubio de un cliente, sin el secreto."""
 
     client_id: str = ""
     cuit: str = ""
+=======
+class CredencialesXubio:
+    """Credenciales del operador de Xubio listas para usarse (solo en memoria)."""
+
+    usuario: str = ""
+    clave: Secreto | str = field(default="", repr=False)
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 
 class FuenteCredencial:
@@ -129,6 +148,7 @@ class ProveedorCredenciales(Protocol):
 
     def arca(self, cliente: str) -> CredencialesArca: ...
 
+<<<<<<< HEAD
     def sesion_xubio(self, cliente: str, log: Callable[[str], None]): ...
 
 
@@ -136,6 +156,15 @@ def _olvidar_permisos() -> None:
     from ..xubio_api.tokens import compartidos
 
     compartidos.olvidar()
+=======
+    def xubio(
+        self,
+        usuario: str | None = None,
+        clave: str | None = None,
+        *,
+        recordar: bool = False,
+    ) -> CredencialesXubio: ...
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 
 class ServicioCredenciales:
@@ -202,6 +231,7 @@ class ServicioCredenciales:
             cuit_representado=str(arca.get("cuit_representado") or "").strip(),
         )
 
+<<<<<<< HEAD
     def datos_xubio(self, cliente: str) -> CredencialXubio:
         """Client ID y CUIT de la empresa, **sin** descifrar el secreto.
 
@@ -222,10 +252,22 @@ class ServicioCredenciales:
 
     def secreto_xubio(self, cliente: str, *, consentimiento: Consentimiento | None = None) -> Secreto:
         """El Secret ID de la API de Xubio del cliente, recién descifrado."""
+=======
+    def xubio(
+        self,
+        usuario: str | None = None,
+        clave: str | Secreto | None = None,
+        *,
+        recordar: bool = False,
+        consentimiento: Consentimiento | None = None,
+    ) -> CredencialesXubio:
+        """Prioriza lo que manda el pedido; si no, usa lo guardado (cifrado)."""
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         if consentimiento is not None:
             try:
                 consentimiento.verificar()
             except ConsentimientoRevocado:
+<<<<<<< HEAD
                 self._auditar("xubio", consentimiento, cliente, "rechazado")
                 raise
         xubio = (self._clientes.obtener_cifrado(cliente) or {}).get("xubio") or {}
@@ -265,6 +307,29 @@ class ServicioCredenciales:
         from ..bots.xubio import SesionXubio as BotXubio
 
         return BotXubio(guardadas["user"], FuenteCredencial(clave), log=log)
+=======
+                self._auditar("xubio", consentimiento, resultado="rechazado")
+                raise
+        guardadas = self._xubio.obtener_cifrado()
+        usuario_final = (usuario or "").strip() or guardadas["user"]
+        del_pedido = Secreto.de(clave.strip() if isinstance(clave, str) else clave)
+        if del_pedido:
+            clave_final = del_pedido.copia()
+        else:
+            clave_final = descifrar_secreto(
+                guardadas["pass"], credencial="contraseña de Xubio"
+            )
+        if not usuario_final or not clave_final:
+            raise ConfigInvalida(
+                "Faltan las credenciales de Xubio: enviá 'xubio_user' y 'xubio_pass' "
+                "en el job o guardalas en el backend."
+            )
+        if recordar:
+            with clave_final.revelar() as texto:
+                self._xubio.guardar(usuario_final, texto, True)
+        self._auditar("xubio", consentimiento)
+        return CredencialesXubio(usuario=usuario_final, clave=clave_final)
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
     # -- fuentes JIT -------------------------------------------------------------
     def fuente_arca(self, cliente: str, consentimiento: Consentimiento) -> FuenteCredencial:
@@ -272,13 +337,43 @@ class ServicioCredenciales:
             lambda: Secreto.de(self.arca(cliente, consentimiento=consentimiento).clave)
         )
 
+<<<<<<< HEAD
+=======
+    def fuente_xubio(
+        self, clave_pedido: Secreto | None, consentimiento: Consentimiento
+    ) -> FuenteCredencial:
+        """Si la contraseña vino en el pedido se guarda solo en un Secreto que
+        se borra al cerrar la fuente; si no, se descifra la guardada cada vez."""
+        pedido = Secreto.de(clave_pedido) if clave_pedido else None
+
+        def obtener() -> Secreto:
+            cred = self.xubio(clave=pedido, consentimiento=consentimiento)
+            return Secreto.de(cred.clave)
+
+        def cerrar() -> None:
+            if pedido is not None:
+                pedido.borrar()
+
+        return FuenteCredencial(obtener, cerrar)
+
+    def hay_clave_xubio_guardada(self) -> bool:
+        return bool(self._xubio.obtener_cifrado()["pass"])
+
+    def usuario_xubio_guardado(self) -> str:
+        return self._xubio.obtener_cifrado()["user"]
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     # -- botón de pánico ------------------------------------------------------------
     def borrar_todo(self, usuario: str) -> dict[str, int]:
         """Borrado físico e inmediato de todas las credenciales y sus DEK."""
         revocar_consentimientos()
         arca = self._clientes.borrar_claves()
+<<<<<<< HEAD
         xubio = self._clientes.borrar_claves(seccion="xubio") + int(self._xubio.borrar())
         _olvidar_permisos()
+=======
+        xubio = int(self._xubio.borrar())
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         auditoria.registrar(
             "borrado_credenciales",
             usuario=usuario,
@@ -301,8 +396,12 @@ class ServicioCredenciales:
 
     def borrar_xubio(self, usuario: str) -> int:
         revocar_consentimientos()
+<<<<<<< HEAD
         borradas = self._clientes.borrar_claves(seccion="xubio") + int(self._xubio.borrar())
         _olvidar_permisos()
+=======
+        borradas = int(self._xubio.borrar())
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         auditoria.registrar(
             "borrado_credenciales",
             usuario=usuario,

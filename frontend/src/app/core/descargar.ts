@@ -62,8 +62,11 @@ export function descargarBlob(nombre: string, blob: Blob): void {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
+<<<<<<< HEAD
   // En la app de escritorio avisa la ventana cuando terminó de guardar (desktop.py). En el
   // navegador no hay quién avise: sin esto el panel de la última descarga no salía nunca.
   const w = window as unknown as { pywebview?: unknown; __descargaTerminada?: (nombre: string, ruta: string, ok: boolean, tamano: number) => void };
   if (!w.pywebview) w.__descargaTerminada?.(nombre, '', true, blob.size);
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 }

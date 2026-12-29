@@ -1,16 +1,28 @@
+<<<<<<< HEAD
 import { Component, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { periodoLegible, tamanoLegible } from '../../core/fechas';
 import { Advertencia, ArchivoGenerado, ClienteEjecucion, Corregido, FilaFaltanteExcel, PasoEjecucion, Subido, estaActiva, mensajeDeError } from '../../core/models';
 import { cantidadAr, importeAr, pesosAr } from '../../core/formato';
 import { descargarBlob, guardarEnCarpeta, nombreCarpeta, puedeElegirCarpeta } from '../../core/descargar';
+=======
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { periodoLegible, periodoLegibleDe, tamanoLegible } from '../../core/fechas';
+import { Advertencia, ArchivoGenerado, ClienteEjecucion, Corregido, FilaFaltanteExcel, PasoEjecucion, ResumenEjecucion, Subido, estaActiva, mensajeDeError } from '../../core/models';
+import { descargarBlob, guardarEnCarpeta, nombreCarpeta, puedeElegirCarpeta } from '../../core/descargar';
+import { escribirTexto, leerTexto } from '../../core/almacen';
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 import { Reintento, reintentoDe } from '../../core/reintento';
 import { ApiService } from '../../core/services/api.service';
 import { EjecucionStore } from '../../core/services/ejecucion.store';
 import { PerspectivaService } from '../../core/services/perspectiva.service';
 import { auxDe } from '../../core/services/subida-xubio.service';
 import { Alerta } from '../../core/ui/alerta';
+<<<<<<< HEAD
 import { Encabezado } from '../../core/ui/encabezado';
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 import { AlertasService } from '../../core/ui/alertas.service';
 import { ToastService } from '../../core/ui/toast';
 import { VistaArchivo, VistaDeArchivo } from '../../core/ui/vista-archivo';
@@ -19,8 +31,11 @@ import {
   FaltantesDelExcel,
   HojasExcel,
   FilaFaltante,
+<<<<<<< HEAD
   MailArmado,
   asuntoDe,
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   CambioPar,
   cambiosDisponibles,
   claveExcel,
@@ -30,17 +45,25 @@ import {
   faltantesParaCargar,
   filasDelExcel,
   destildarLiquidaciones,
+<<<<<<< HEAD
   avisarBorrador,
   avisoMail,
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   mostrarVentanaDeErrores,
   registroDeHallazgos,
 } from './ventana-errores';
 import { CorreccionElegida, elegirParaAplicar, estaIncluida, excluidasDe, guardarPrecarga, incluir, paraAplicar } from './seleccion';
+<<<<<<< HEAD
 import { GRUPOS, Tarea, aCorregir, tareasDe } from './tareas';
 import { sinXubio } from './sin-xubio';
 import { HistorialControles } from './historial-controles';
 import { HistorialLista } from './historial-lista';
 import { BorradorGmail } from './borrador-gmail';
+=======
+import { GRUPOS, Tarea, tareasDe } from './tareas';
+import { HistorialPorMes, normalizarBusqueda } from './historial-por-mes';
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 import { RegistroControl } from './registro-control';
 import { ClientesStore } from '../../core/services/clientes.store';
 import { ETIQUETA_ARCHIVO, Etapa, EstadoEtapa, INSIGNIA_CLIENTE, INSIGNIA_EJECUCION, Insignia, TEXTO_ETAPA, avanceDe, etapasDe } from './ejecucion.reglas';
@@ -85,6 +108,11 @@ function problemasDe(pasos: readonly PasoEjecucion[]): Problema[] {
     }));
 }
 
+<<<<<<< HEAD
+=======
+const CLAVE_VISTA_HISTORIAL = 'cf-historial-vista';
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 /**
  * El monitoreo de un control: estado global, un acordeón por cliente con su
  * línea de tiempo (ARCA -> Xubio -> Auditoría).
@@ -96,7 +124,11 @@ function problemasDe(pasos: readonly PasoEjecucion[]): Problema[] {
  */
 @Component({
   selector: 'app-ejecucion',
+<<<<<<< HEAD
   imports: [RouterLink, Alerta, VistaArchivo, Encabezado, HistorialControles, HistorialLista, RegistroControl, BorradorGmail],
+=======
+  imports: [RouterLink, Alerta, VistaArchivo, HistorialPorMes, RegistroControl],
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   templateUrl: './ejecucion.html',
 })
 export class EjecucionPantalla {
@@ -192,20 +224,41 @@ export class EjecucionPantalla {
     return p ? `Control de ${periodoLegible(p.desde, p.hasta)}` : '';
   });
 
+<<<<<<< HEAD
   /** «Iniciado el 17/11/26 18:05 · Ventas y Compras · 3 clientes» (con uno solo, su nombre). */
+=======
+  /** «Iniciado el 17/11/26 18:05 · Ventas y Compras · 3 clientes · 43 comprobantes controlados». */
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   protected readonly bajada = computed(() => {
     const e = this.ej();
     if (!e) return '';
     const ops = [e.parametros.ventas && 'Ventas', e.parametros.compras && 'Compras'].filter(Boolean).join(' y ');
+<<<<<<< HEAD
     return [
       `Iniciado el ${this.fechaCorta(e.creada)}`,
       ops,
       e.detalle_clientes.length === 1 ? e.detalle_clientes[0].nombre : `${e.clientes} clientes`,
+=======
+    const n = this.comprobantesControlados();
+    return [
+      `Iniciado el ${this.fechaCorta(e.creada)}`,
+      ops,
+      `${e.clientes} ${e.clientes === 1 ? 'cliente' : 'clientes'}`,
+      n && `${n} ${n === 1 ? 'comprobante controlado' : 'comprobantes controlados'}`,
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     ]
       .filter(Boolean)
       .join(' · ');
   });
 
+<<<<<<< HEAD
+=======
+  /** Comprobantes de ARCA que pasaron por el control (todas las operaciones de todos los clientes). */
+  protected readonly comprobantesControlados = computed(() => (this.ej()?.resumenes ?? []).reduce((n, r) => n + r.arca, 0));
+
+  protected readonly periodoLegibleDe = periodoLegibleDe;
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   // --- Qué hay que hacer: los hallazgos como tareas para tildar --------------------------
 
   /** Los hallazgos y, si la hoja del Excel tiene faltantes sin hallazgo, uno armado desde la hoja. */
@@ -231,6 +284,7 @@ export class EjecucionPantalla {
   protected readonly pendientes = computed(() => this.tareas().length);
   protected readonly gruposTareas = computed(() => {
     const visibles = this.tareasVista();
+<<<<<<< HEAD
     const textos = visibles.every((t) => this.esPropio(t.cliente)) ? (t: string) => sinXubio(t.replace(/ en Xubio/g, ' en el sistema del cliente')) : (t: string) => t;
     return GRUPOS.map((g) => ({ ...g, titulo: textos(g.titulo), ayuda: textos(g.ayuda), tareas: visibles.filter((t) => t.grupo === g.id) })).filter((g) => g.tareas.length);
   });
@@ -275,6 +329,17 @@ export class EjecucionPantalla {
   protected alternarLista(clave: string, abierta: boolean): void {
     this.listas.update((m) => new Map(m).set(clave, abierta));
   }
+=======
+    let desde = 0;
+    return GRUPOS.map((g) => ({ ...g, tareas: visibles.filter((t) => t.grupo === g.id) }))
+      .filter((g) => g.tareas.length)
+      .map((g) => {
+        const conNumero = { ...g, desde };  // el número de orden sigue de un grupo al otro
+        desde += g.tareas.length;
+        return conNumero;
+      });
+  });
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   /** Para el filtro: los clientes que tienen tareas. */
   protected readonly clientesConTareas = computed(() => [...new Set(this.tareas().map((t) => t.cliente))]);
 
@@ -480,11 +545,14 @@ export class EjecucionPantalla {
     return estaIncluida(this.ej()?.id, a.cliente, a.operacion ?? '', f.clave);
   }
 
+<<<<<<< HEAD
   /** Liquidaciones de bancos sin extracto en Xubio: arrancan destildadas (se carga el extracto). */
   protected sinExtracto(a: Advertencia): number {
     return (a.comprobantes as { motivo?: string }[]).filter((c) => c.motivo === 'liquidacion_sin_extracto').length;
   }
 
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   protected tildadas(a: Advertencia, filas: readonly FilaFaltante[]): number {
     return filas.filter((f) => this.incluida(a, f)).length;
   }
@@ -567,16 +635,21 @@ export class EjecucionPantalla {
     document.getElementById('t-ejecucion')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
+<<<<<<< HEAD
   /** Se borró desde el historial el control que se estaba mirando: se pasa al último. */
   protected irAlUltimo(): void {
     void this.router.navigate(['/ejecuciones'], { replaceUrl: true });
   }
 
   // --- Reintentar ----------------------------------------------------------
+=======
+  // --- Reintentar e historial ----------------------------------------------------------
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
   /** Terminado y con clientes que fallaron o no llegaron a correr: se pueden reintentar. */
   protected readonly reintento = computed(() => {
     const e = this.ej();
+<<<<<<< HEAD
     return e && !this.activa() && e.estado !== 'frenada' ? reintentoDe(e) : null;
   });
 
@@ -612,6 +685,11 @@ export class EjecucionPantalla {
     }
   }
 
+=======
+    return e && !this.activa() ? reintentoDe(e) : null;
+  });
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   /** Abre Nuevo control con esos clientes, el mismo período y las mismas operaciones. */
   protected reintentar(): void {
     if (!this.perspectiva.canEdit()) return;
@@ -622,11 +700,70 @@ export class EjecucionPantalla {
   private readonly formatoFecha = new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
 
   /** «17/11/26 18:05». */
+<<<<<<< HEAD
+=======
+  /** Saca un control del historial. Los Excel y las carpetas del cliente quedan. */
+  protected async borrarDelHistorial(h: ResumenEjecucion): Promise<void> {
+    const periodo = this.periodoLegibleDe(h.periodo);
+    const ok = await this.alertas.confirmarAccionPeligrosa(
+      '¿Borrar este control del historial?',
+      `${periodo.charAt(0).toUpperCase() + periodo.slice(1)} ·${this.fechaCorta(h.creada)} · ${h.clientes} ${h.clientes === 1 ? 'cliente' : 'clientes'}. Solo se saca de esta lista: los Excel que generó quedan en las carpetas del cliente.`,
+      'Sí, borrar',
+    );
+    if (!ok) return;
+    const mirando = this.ej()?.id === h.id;
+    try {
+      await this.store.eliminar(h.id);
+      this.toast.ok('Borrado', 'El control se sacó del historial.');
+      if (mirando) void this.router.navigate(['/ejecuciones'], { replaceUrl: true });
+    } catch (e) {
+      this.toast.error('No se pudo borrar', mensajeDeError(e));
+    }
+  }
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   protected fechaCorta(iso: string): string {
     const d = new Date(iso);
     return isNaN(d.getTime()) ? iso : this.formatoFecha.format(d).replace(',', '');
   }
 
+<<<<<<< HEAD
+=======
+  /** La etiqueta de cada control en el historial: cómo terminó, en pocas palabras. */
+  protected textoResultado(h: ResumenEjecucion): string {
+    if (h.estado === 'en_curso') return 'En curso…';
+    if (h.estado === 'esperando') return 'Esperando tu respuesta';
+    if (h.estado === 'cancelada') return 'Cancelado';
+    if (h.estado === 'error') return 'Se cortó';
+    const t = h.totales;
+    const partes = [t.con_errores && `${t.con_errores} con errores`, t.ok && `${t.ok} OK`, t.pendientes && `${t.pendientes} sin hacer`].filter(Boolean);
+    return partes.join(' · ') || '—';
+  }
+
+  protected claseResultado(h: ResumenEjecucion): string {
+    if (h.estado === 'en_curso' || h.estado === 'esperando') return 'ej-hist-res-curso';
+    if (h.estado === 'cancelada') return 'ej-hist-res-gris';
+    if (h.estado === 'error') return 'ej-hist-res-error';
+    return h.totales.con_errores > 0 ? 'ej-hist-res-mal' : 'ej-hist-res-ok';
+  }
+
+  /** El resultado en la tarjeta del historial: con un solo cliente, sin el «1». */
+  protected resultadoCorto(h: ResumenEjecucion): string {
+    const t = h.totales;
+    if (h.estado !== 'finalizada' || (h.nombres?.length || h.clientes) !== 1) return textoCorto(this.textoResultado(h));
+    if (t.con_errores) return 'Con errores';
+    if (t.pendientes) return 'Sin hacer';
+    return t.ok ? '✓ OK' : '—';
+  }
+
+  /** El cliente del control (lo que se busca a ojo); con varios, el primero y cuántos más. */
+  protected clienteHist(h: ResumenEjecucion): string {
+    const nombres = h.nombres ?? [];
+    if (!nombres.length) return h.clientes ? `${h.clientes} ${h.clientes === 1 ? 'cliente' : 'clientes'}` : 'Sin clientes';
+    return nombres.length === 1 ? nombres[0] : `${nombres[0]} y ${nombres.length - 1} más`;
+  }
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   // --- Reloj (cuenta regresiva de la pausa entre clientes) ---------------------------
 
   /** Avanza una vez por segundo solo mientras el control está activo. */
@@ -657,7 +794,11 @@ export class EjecucionPantalla {
         indice,
         nombre: c.nombre,
         insignia: INSIGNIA_CLIENTE[c.estado],
+<<<<<<< HEAD
         etapas: etapasDe(c.pasos, this.esPropio(c.nombre), this.activa()),
+=======
+        etapas: etapasDe(c.pasos, this.esPropio(c.nombre)),
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         avance: avanceDe(this.pasosVisibles(c)),
         pasoActual: c.pasos.find((p) => p.estado === 'en_curso')?.etiqueta ?? null,
         conError: c.estado === 'con_errores',
@@ -686,6 +827,53 @@ export class EjecucionPantalla {
     );
   });
 
+<<<<<<< HEAD
+=======
+  // --- Historial: por mes y cliente, o por día con los clientes de cada control ---------
+
+  protected readonly vistaHistorial = signal<'mes' | 'dia'>(leerTexto('local', CLAVE_VISTA_HISTORIAL) === 'dia' ? 'dia' : 'mes');
+  protected readonly nombresClientes = computed(() => this.clientesStore.lista().map((c) => c.nombre));
+
+  protected verHistorial(vista: 'mes' | 'dia'): void {
+    this.vistaHistorial.set(vista);
+    escribirTexto('local', CLAVE_VISTA_HISTORIAL, vista);
+  }
+
+  protected readonly busqueda = signal('');
+
+  protected readonly historialAgrupado = computed(() => {
+    const q = normalizarBusqueda(this.busqueda());
+    const grupos: { dia: string; items: ResumenEjecucion[] }[] = [];
+    for (const h of this.store.historial()) {
+      if (q && !normalizarBusqueda([...(h.nombres ?? []), periodoLegibleDe(h.periodo)].join(' ')).includes(q)) continue;
+      const dia = diaDe(h.creada);
+      const ultimo = grupos.at(-1);
+      if (ultimo?.dia === dia) ultimo.items.push(h);
+      else grupos.push({ dia, items: [h] });
+    }
+    return grupos;
+  });
+
+  /**
+   * El historial es de EJECUCIONES: el título es el período del control
+   * («Septiembre 2026»), no uno de sus clientes. Los clientes van abajo, todos, en chico.
+   */
+  protected tituloHist(h: ResumenEjecucion): string {
+    const p = periodoLegibleDe(h.periodo);
+    return p.charAt(0).toUpperCase() + p.slice(1);
+  }
+
+  /** Los clientes del control, separados por coma (la línea se corta con «…»; el título del ítem los tiene todos). */
+  protected clientesHist(h: ResumenEjecucion): string {
+    return (h.nombres ?? []).join(', ');
+  }
+
+  protected horaDe(iso: string): string {
+    const d = new Date(iso);
+    return isNaN(d.getTime()) ? '' : d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
+  }
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   // --- Pausa entre clientes ----------------------------------------------------------
 
   protected readonly segundosPausa = computed(() => {
@@ -698,12 +886,18 @@ export class EjecucionPantalla {
 
   /**
    * Mails de los clientes, período y cuenta de Gmail para «Consultar al
+<<<<<<< HEAD
    * cliente». Gmail redacta con la cuenta del estudio que haya quedado guardada
    * (`authuser`); sin ninguna, con la que esté abierta.
+=======
+   * cliente». La cuenta es el usuario de Xubio con el que se corrió el control
+   * (la de la empresa): Gmail redacta con ella (`authuser`).
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
    */
   private contextoVentana(): ContextoVentana {
     const emails: Record<string, string> = {};
     for (const c of this.clientesStore.lista()) if (c.email) emails[c.nombre] = c.email;
+<<<<<<< HEAD
     // Los controles de antes de la API de Xubio la traen en los parámetros.
     const cuenta = this.ej()?.parametros?.xubio_usuario?.trim() || this.cuentaXubio();
     // Backend en esta PC: aprieta Ctrl+V en Gmail por nosotros.
@@ -770,6 +964,16 @@ export class EjecucionPantalla {
       }
       throw e;
     }
+=======
+    // Controles viejos sin usuario en los parámetros: el de Xubio guardado en Ajustes.
+    const cuenta = this.ej()?.parametros?.xubio_usuario?.trim() || this.cuentaXubio();
+    // Backend en esta PC: aprieta Ctrl+V en Gmail por nosotros.
+    const pegarEnGmail = this.enEstaPc() ? () => this.api.pegarMail() : undefined;
+    return { emails, periodo: this.ej()?.periodo ?? '', cuenta, pegarEnGmail, descargarExcelFaltantes: (c, op) => this.descargarExcelFaltantes(c, op),
+      descargarHallazgos: (c) => this.descargarHallazgos(c),
+      libroPropio: this.esPropio,
+    };
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   }
 
   /** «Descargar hallazgos»: los avisos del control en un Excel, como registro. */
@@ -785,11 +989,19 @@ export class EjecucionPantalla {
 
   /** «Pedir que las carguen»: baja el Excel de las partidas de ARCA no encontradas para adjuntarlo. */
   private async descargarExcelFaltantes(cliente: string, operacion: string | null): Promise<void> {
+<<<<<<< HEAD
     const { nombre, contenido } = await this.excelFaltantes(cliente, operacion);
+=======
+    const e = this.ej();
+    const indice = e?.detalle_clientes.findIndex((c) => c.nombre === cliente) ?? -1;
+    if (!e || indice < 0) throw new Error('Cliente no encontrado');
+    const { nombre, contenido } = await this.api.faltantesExcel(e.id, indice, operacion);
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     const bytes = Uint8Array.from(atob(contenido), (c) => c.charCodeAt(0));
     descargarBlob(nombre, new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
   }
 
+<<<<<<< HEAD
   private excelFaltantes(cliente: string, operacion: string | null): Promise<{ nombre: string; contenido: string }> {
     const e = this.ej();
     const indice = e?.detalle_clientes.findIndex((c) => c.nombre === cliente) ?? -1;
@@ -799,6 +1011,10 @@ export class EjecucionPantalla {
 
   /** Usuario de Xubio guardado en Ajustes (la cuenta de la empresa), de respaldo para `authuser`. */
   protected readonly cuentaXubio = signal('');
+=======
+  /** Usuario de Xubio guardado en Ajustes (la cuenta de la empresa), de respaldo para `authuser`. */
+  private readonly cuentaXubio = signal('');
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   /** El backend corre en esta PC (puede apretar teclas en Gmail). */
   private readonly enEstaPc = signal(false);
 
@@ -821,8 +1037,12 @@ export class EjecucionPantalla {
   }
 
   protected async verErrores(): Promise<void> {
+<<<<<<< HEAD
     // Sin saber si Gmail está conectado, los mails se abrirían para redactar.
     await Promise.all([this.asegurarHojas(), this.borradorGmail().estado() ? undefined : this.borradorGmail().cargar()]);
+=======
+    await this.asegurarHojas();
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     const a = this.ej()?.advertencias;
     if (a?.length || this.hojas().sinLibro.size || this.hojas().sinArca.size)
       void mostrarVentanaDeErrores(a ?? [], this.ej()?.resumenes ?? [], this.perspectiva.canEdit(), this.todoPropio() ? undefined : this.alSubir, this.ej()?.id, this.hojas(), this.aplicarDesdeVentana, this.contextoVentana(), this.filtroCliente() ?? undefined);
@@ -879,7 +1099,10 @@ export class EjecucionPantalla {
   private async abrir(id: string | undefined): Promise<void> {
     this.carpetasPlegadas.set(new Set());
     this.pestana.set(null);
+<<<<<<< HEAD
     this.listas.set(new Map());
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     this.eleccionCliente.set(undefined);
     this.errorDescarga.set(null);
     if (id) {
@@ -903,8 +1126,13 @@ export class EjecucionPantalla {
   protected async detener(): Promise<void> {
     if (!this.perspectiva.canEdit()) return;
     const ok = await this.alertas.confirmarAccionPeligrosa(
+<<<<<<< HEAD
       '¿Cancelar el control?',
       'El paso que se está haciendo termina igual y los clientes que faltan quedan sin hacer. Para seguirlo más tarde, usá «Frenar».',
+=======
+      '¿Detener el bot?',
+      'El paso que se está haciendo termina igual; después se frena y los clientes que faltan quedan sin hacer.',
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     );
     if (ok) await this.cancelar();
   }
@@ -958,7 +1186,11 @@ export class EjecucionPantalla {
   }
 
   protected sePuedeVer(nombre: string): boolean {
+<<<<<<< HEAD
     return /\.(xlsx|xlsm|xls|csv|txt|zip)$/i.test(nombre);
+=======
+    return /\.(xlsx|xlsm|xls|csv|txt)$/i.test(nombre);
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   }
 
   /**
@@ -1030,9 +1262,32 @@ export class EjecucionPantalla {
   }
 }
 
+<<<<<<< HEAD
 const ORDEN_ARCHIVO: Record<string, number> = { auditoria: 0, auxiliar_blanco: 1, arca: 2, xubio: 3, otro: 4 };
 
 
+=======
+const ORDEN_ARCHIVO: Record<string, number> = { auditoria: 0, arca: 1, xubio: 2, otro: 3 };
+
+
+const DIA_SEMANA = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: '2-digit', month: '2-digit' });
+
+/** «Esperando tu respuesta» no entra al lado del cliente: en la tarjeta va más corto. */
+function textoCorto(texto: string): string {
+  return texto === 'Esperando tu respuesta' ? 'Esperando' : texto;
+}
+
+/** «Hoy», «Ayer» o «lunes 17/11»: el encabezado de cada día del historial. */
+function diaDe(iso: string): string {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  const dias = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 86_400_000);
+  if (dias === 0) return 'Hoy';
+  if (dias === 1) return 'Ayer';
+  return DIA_SEMANA.format(d).replace(',', '');
+}
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 /** Qué campo corrige cada tipo de error (para encontrar los pares de una tarea). */
 const TIPO_CAMPO: Partial<Record<Advertencia['tipo'], string>> = {
   letra_distinta: 'letra',
@@ -1042,10 +1297,18 @@ const TIPO_CAMPO: Partial<Record<Advertencia['tipo'], string>> = {
 };
 
 const NOMBRE_CAMPO: Record<string, string> = { letra: 'Letra', tipo: 'Tipo', importe: 'Importe', cuit: 'CUIT' };
+<<<<<<< HEAD
 
 /** Un cambio ya aplicado en el Excel: «Letra · A-0002-00000006 → C-0002-00000006». */
 function textoArreglo(x: Corregido['cambios'][number]): { comprobante: string; campo: string; antes: string; despues: string } {
   const valor = (v: unknown) => (x.campo === 'importe' && typeof v === 'number' ? pesosAr(v) : v === null || v === undefined || v === '' ? '—' : String(v));
+=======
+const PESOS = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' });
+
+/** Un cambio ya aplicado en el Excel: «Letra · A-0002-00000006 → C-0002-00000006». */
+function textoArreglo(x: Corregido['cambios'][number]): { comprobante: string; campo: string; antes: string; despues: string } {
+  const valor = (v: unknown) => (x.campo === 'importe' && typeof v === 'number' ? PESOS.format(v) : v === null || v === undefined || v === '' ? '—' : String(v));
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   return {
     comprobante: x.comprobante || `${x.pv}-${x.numero}`,
     campo: NOMBRE_CAMPO[x.campo] ?? x.campo,
@@ -1057,7 +1320,11 @@ function textoArreglo(x: Corregido['cambios'][number]): { comprobante: string; c
 /** Lo ya corregido en el Excel: falta hacerlo también en Xubio. */
 function correccionesHechas(c: Corregido | undefined): CorreccionElegida[] {
   return (c?.cambios ?? []).map((x) => {
+<<<<<<< HEAD
     const valor = x.campo === 'importe' && typeof x.valor_arca === 'number' ? pesosAr(x.valor_arca) : String(x.valor_arca);
+=======
+    const valor = x.campo === 'importe' && typeof x.valor_arca === 'number' ? PESOS.format(x.valor_arca) : String(x.valor_arca);
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     return {
       comprobante: x.comprobante || `${x.pv}-${x.numero}`,
       razon: '',

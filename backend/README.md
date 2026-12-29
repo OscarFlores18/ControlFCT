@@ -1,7 +1,11 @@
 # Backend - Control de Facturas
 
 Motor de automatización migrado de la app de escritorio a un servicio HTTP.
+<<<<<<< HEAD
 No tiene GUI: expone una API y ejecuta los controles en un único hilo de trabajo.
+=======
+No tiene GUI: expone una API y ejecuta los bots en un único hilo de trabajo.
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 ```
 backend/
@@ -10,6 +14,10 @@ backend/
 │   │   ├── deps.py              # repositorios y JobManager desde app.state
 │   │   ├── router.py
 │   │   └── routes/
+<<<<<<< HEAD
+=======
+│   │       ├── clientes.py      # credenciales del operador de Xubio
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 │   │       ├── health.py
 │   │       ├── jobs.py          # crear/consultar/cancelar/descargar
 │   │       └── web.py           # contrato del frontend (clientes, ajustes, ejecuciones)
@@ -17,6 +25,7 @@ backend/
 │   │   └── cruce_fo.py          # cruce ARCA <-> Xubio (FO 04-01)
 │   ├── bots/
 │   │   ├── arca.py              # "Mis Comprobantes" + sesión con keep-alive
+<<<<<<< HEAD
 │   │   ├── xubio.py             # importa en Xubio lo que la API no acepta (xubio_common: ingreso)
 │   │   └── sesiones.py          # GestorSesiones: una sesión por credencial y job
 │   ├── xubio_api/
@@ -29,6 +38,12 @@ backend/
 │   │   └── carga.py             # crea los comprobantes sin repetir los que ya están
 │   ├── core/
 │   │   ├── base_xubio.py        # tablas: tokens, lotes, excepciones y eventos
+=======
+│   │   ├── sesiones.py          # GestorSesiones: una sesión por credencial y job
+│   │   ├── xubio.py             # Libro IVA Ventas/Compras
+│   │   └── xubio_common.py      # login y cambio de empresa
+│   ├── core/
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 │   │   ├── config.py            # rutas y CORS por variables de entorno
 │   │   ├── errors.py            # errores tipados
 │   │   ├── logging.py           # logging + JobLog
@@ -79,7 +94,11 @@ Se usa `uvicorn` base (sin `[standard]`): no hace falta compilar nada y
 | `MODULONUEVO_PAUSA_S` | `15` | pausa entre clientes |
 | `MODULONUEVO_ARCA_PING_MIN` | `9` | cada cuántos minutos se consulta ARCA (keep-alive) |
 | `MODULONUEVO_ARCA_RENOVAR_MIN` | `50` | a los cuántos minutos se renueva el login de ARCA |
+<<<<<<< HEAD
 | `MODULONUEVO_HEADLESS` | `1` | los bots corren sin ventana; `0` muestra Chrome |
+=======
+| `MODULONUEVO_HEADLESS` | `1` | los bots corren sin ventana; `0` muestra Chrome («Cargar en Xubio» siempre lo muestra) |
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 | `MODULONUEVO_VIEWPORT` | `1366x768` | resolución fija de la página de los bots |
 | `MODULONUEVO_CHROME_CHANNEL` | `chrome` | canal de Chromium; vacío = Chromium de Playwright |
 | `MODULONUEVO_BASIC_AUTH` | vacío | `usuario:clave` para proteger un despliegue público |
@@ -97,10 +116,15 @@ primera vez que se lee.
 | `GET/POST` | `/api/clientes` | listar / crear (la clave fiscal nunca se devuelve) |
 | `GET/PUT/DELETE` | `/api/clientes/{nombre}` | detalle / editar / eliminar (conserva claves extra: AGIP, ARBA...) |
 | `POST` | `/api/clientes/{nombre}/renombrar` | renombrar |
+<<<<<<< HEAD
 | `POST` | `/api/clientes/{nombre}/xubio/probar` | probar la credencial de la API de Xubio |
 | `GET` | `/api/ajustes` | carpeta de salida y pausa |
 | `PUT/DELETE` | `/api/ajustes/xubio` | guardar / borrar el usuario de Xubio del bot de excepciones |
 | `GET` | `/api/xubio/lotes`, `/api/xubio/lotes/{id}` | cargas a Xubio con su resumen / qué pasó con cada comprobante |
+=======
+| `GET` | `/api/ajustes` | carpeta de salida, pausa y credencial de Xubio |
+| `DELETE` | `/api/ajustes/xubio` | olvidar la credencial de Xubio |
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 | `GET/POST` | `/api/ejecuciones` | historial / iniciar un control (contrato del frontend) |
 | `GET` | `/api/ejecuciones/activa` | ejecución en curso (o `null`) |
 | `GET` | `/api/ejecuciones/{id}` | detalle, pasos, archivos y log (`?log_desde=N`) |
@@ -109,6 +133,11 @@ primera vez que se lee.
 | `GET` | `/api/ejecuciones/{id}/clientes/{i}/archivos/{nombre}` | descargar un archivo |
 | `GET` | `/api/yo` | identidad local (`X-Usuario-*`) |
 | `POST` | `/api/sesion/entrar` | canje del pase de ContadorWeb |
+<<<<<<< HEAD
+=======
+| `GET` | `/api/xubio/credenciales` | usuario, `recordar` y `tiene_pass` (nunca la clave) |
+| `PUT` | `/api/xubio/credenciales` | guardar usuario/clave |
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 | `POST` | `/api/jobs` | encolar un control de facturas |
 | `GET` | `/api/jobs` | listar jobs (resumen) |
 | `GET` | `/api/jobs/{id}` | detalle con logs y archivos |
@@ -128,13 +157,23 @@ primera vez que se lee.
   "ventas": true,
   "compras": false,
   "pasos": ["arca", "xubio", "auditoria"],
+<<<<<<< HEAD
   "carpeta_salida": null
+=======
+  "carpeta_salida": null,
+  "xubio_user": "usuario@ejemplo.com",
+  "xubio_pass": "opcional-si-ya-esta-guardada"
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 }
 ```
 
 - `pasos` acepta `arca`, `xubio`, `auditoria`. Si se omite, corren los tres.
 - `carpeta_salida` es opcional; si no se manda, se usa `MODULONUEVO_OUTPUT_DIR`.
+<<<<<<< HEAD
 - La credencial de Xubio sale de cada cliente (`xubio.client_id` y `xubio.secret_id`).
+=======
+- `xubio_pass` nunca se devuelve en las respuestas.
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 ### Estados del job
 
@@ -170,8 +209,12 @@ python -m pytest
 ```
 
 Cubren rutas, storage, modelos, API (con un job simulado) y el auditor con
+<<<<<<< HEAD
 Excel sintéticos de ARCA y Xubio. Los tests **no** abren Chrome ni
 llaman a Xubio: usan un servidor falso (`tests/xubio_falso.py`).
+=======
+Excel sintéticos de ARCA y Xubio. Los tests **no** abren Chrome.
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 ## Pendientes para producción
 
@@ -179,5 +222,10 @@ llaman a Xubio: usan un servidor falso (`tests/xubio_falso.py`).
   `127.0.0.1`; si se publica, hay que agregar auth y HTTPS.
 - **Persistencia de jobs**: el historial está en memoria. Se puede volcar a
   SQLite/JSON sin tocar la API.
+<<<<<<< HEAD
 - **Selectores**: siguen dentro del bot. Si ARCA cambia el HTML, conviene moverlos a
   un módulo de selectores.
+=======
+- **Selectores**: siguen dentro de cada bot. Si ARCA/Xubio cambian el HTML,
+  conviene moverlos a un módulo de selectores por bot.
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf

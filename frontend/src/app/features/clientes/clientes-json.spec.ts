@@ -23,6 +23,7 @@ describe('Clientes pegados como JSON', () => {
     expect(leerClientesJson(JSON.stringify([{ nombre: 'A', arca: datos }, { nombre: 'B', arca: datos }]))).toHaveLength(2);
   });
 
+<<<<<<< HEAD
   it('la credencial de Xubio y el CUIT, con el formato del config.json o todo junto', () => {
     const xubio = { client_id: 'abc', secret_id: 'xyz' };
     const arca = { cuit_login: '', clave: '', cuit_representado: '30222222223' };
@@ -32,6 +33,8 @@ describe('Clientes pegados como JSON', () => {
     expect(() => leerClientesJson(JSON.stringify({ Acme: { client_id: 'abc' } }))).toThrow('van los dos');
   });
 
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   it('lo que no se puede leer avisa', () => {
     expect(() => leerClientesJson('')).toThrow('Pegá el JSON');
     expect(() => leerClientesJson('hola')).toThrow('no es un JSON válido');

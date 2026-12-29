@@ -36,7 +36,11 @@ export class App {
 
   /** El backend corre en esta PC (app de escritorio o local), no en un servidor. */
   protected readonly enEstaPc = signal(true);
+<<<<<<< HEAD
   /** El bot de ARCA necesita Google Chrome y no está instalado donde corre el backend. */
+=======
+  /** Los bots necesitan Google Chrome y no está instalado donde corre el backend. */
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   protected readonly faltaChrome = signal(false);
   /** «1.1.0» y cuándo se armó ese instalador: para no confundir versiones. */
   protected readonly version = signal('');

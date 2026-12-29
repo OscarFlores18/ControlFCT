@@ -26,7 +26,10 @@ HOJA = "Resumen"
 FORMATO_IMPORTE = '_-* #,##0.00_-;\\-* #,##0.00_-;_-* "-"??_-;_-@_-'
 NARANJA = PatternFill(start_color="FCE4D6", end_color="FCE4D6", fill_type="solid")
 AMARILLO = PatternFill(start_color="FFFF00", end_color="FFFF00", fill_type="solid")
+<<<<<<< HEAD
 ROJO_NC = Font(color="C00000")
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 
 def titulo_arca_no_en_libro(operacion: str) -> str:
@@ -122,6 +125,7 @@ def _filas_arca(df_arca: pd.DataFrame, columnas: list[str]) -> list[list]:
         signo = -1 if i_tipo is not None and _es_nota_credito(fila[i_tipo]) else 1
         tc = _num(fila[i_tc]) if i_tc is not None else 1.0
         tc = tc if tc > 1 else 1.0
+<<<<<<< HEAD
         # ARCA informa las notas de crédito en positivo: se dan vuelta enteras. En una
         # factura cada importe va con su signo (el no gravado puede restar).
         total = _num(fila[i_tot[-1]]) if i_tot else 0.0
@@ -130,6 +134,11 @@ def _filas_arca(df_arca: pd.DataFrame, columnas: list[str]) -> list[list]:
         for i in i_tot:
             if fila[i] is not None:
                 fila[i] = _celda(round(_num(fila[i]) * tc * signo, 2))
+=======
+        for i in i_tot:
+            if fila[i] is not None:
+                fila[i] = _celda(round(abs(_num(fila[i])) * tc * signo, 2))
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         filas.append(fila)
     return filas
 
@@ -154,8 +163,12 @@ def _filas_libro(df_libro: pd.DataFrame, columnas: list[str]) -> list[list]:
         tipo = str(r.get("Tipo", "") or "")
         if "extracto" in tipo.lower():
             continue
+<<<<<<< HEAD
         # La nota de crédito puede venir ya en negativo: no se invierte dos veces.
         signo = -1 if _es_nota_credito(tipo) and _num(r.get("Total")) > 0 else 1
+=======
+        signo = -1 if _es_nota_credito(tipo) else 1
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         valores = (
             suma(lambda k: k.startswith("neto gravado")),
             suma(lambda k: "exent" in k or "no gravado" in k),
@@ -178,7 +191,11 @@ def _filas_libro(df_libro: pd.DataFrame, columnas: list[str]) -> list[list]:
             fila[i_den] = _celda(r.get("Proveedor", r.get("Cliente")))
         for i, v in zip(i_tot, valores):
             if i is not None and v:
+<<<<<<< HEAD
                 fila[i] = round(v * signo, 2)
+=======
+                fila[i] = round(abs(v) * signo, 2)
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         filas.append(fila)
     return filas
 
@@ -216,18 +233,24 @@ def agregar_hoja_resumen(
             celda.font = negrita
             celda.fill = AMARILLO if c in i_tot else relleno
 
+<<<<<<< HEAD
     i_tipo = _col_exacta(columnas, "tipo")
 
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     def renglones(filas: list[list], relleno) -> None:
         for fila in filas:
             ws.append(fila)
             if relleno is not None:
                 for celda in ws[ws.max_row]:
                     celda.fill = relleno
+<<<<<<< HEAD
             # Notas de crédito: letra roja, como en «Mis Comprobantes» (ya restan).
             if i_tipo is not None and _es_nota_credito(fila[i_tipo]):
                 for celda in ws[ws.max_row]:
                     celda.font = ROJO_NC
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
             for c in i_tot:
                 ws.cell(ws.max_row, c).fill = AMARILLO
 

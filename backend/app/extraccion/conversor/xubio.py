@@ -1,5 +1,9 @@
 """Paso 4 (salida a Xubio): la `Lectura` revisada → un `Comprobante` → el .zip de
+<<<<<<< HEAD
 «Importar desde Mis Comprobantes (ARCA)» que después se sube a Xubio por su API.
+=======
+«Importar desde Mis Comprobantes (ARCA)» que carga el bot de Xubio.
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 Solo arma el archivo: no abre Xubio. Usa lo mismo que «Subir a Xubio»
 (`servicio.preparar`), así el paso del bot no cambia.

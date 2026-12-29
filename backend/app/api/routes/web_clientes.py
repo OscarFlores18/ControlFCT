@@ -8,9 +8,15 @@ from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from ...core import acceso_clientes, config
+<<<<<<< HEAD
 from ...core.storage import ClientesRepository, CredencialesXubioRepository
 from ...services import precarga as precarga_srv
 from ..deps import exigir_acceso_clientes, get_clientes, get_credenciales_xubio
+=======
+from ...core.storage import ClientesRepository
+from ...services import precarga as precarga_srv
+from ..deps import exigir_acceso_clientes, get_clientes
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 router = APIRouter(tags=["web"])
 
@@ -26,6 +32,7 @@ class DatosArca(BaseModel):
     cuit_representado: str = ""
 
 
+<<<<<<< HEAD
 class DatosXubio(BaseModel):
     """La credencial de la API de Xubio («App Cliente»): entra a una sola empresa."""
 
@@ -33,12 +40,17 @@ class DatosXubio(BaseModel):
     secret_id: str = Field(default="", max_length=500)
 
 
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 class ClienteEntrada(BaseModel):
     model_config = ConfigDict(extra="allow")
 
     nombre: str = ""
     arca: DatosArca = Field(default_factory=DatosArca)
+<<<<<<< HEAD
     xubio: DatosXubio = Field(default_factory=DatosXubio)
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 
 class RenombrarCliente(BaseModel):
@@ -58,16 +70,24 @@ def _faltantes(datos: dict) -> list[str]:
         falta.append("Clave fiscal")
     if not str(arca.get("cuit_representado") or "").strip():
         falta.append("CUIT representado")
+<<<<<<< HEAD
     xubio = datos.get("xubio") or {}
     if not datos.get("libro_propio") and not (xubio.get("client_id") and xubio.get("tiene_secreto")):
         falta.append("Credencial de la API de Xubio")
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     return falta
 
 
 def _publico(nombre: str, datos: dict) -> dict:
+<<<<<<< HEAD
     """Lo que ve el front: nunca la clave fiscal ni el secreto de Xubio, solo si están."""
     arca = datos.get("arca") or {}
     xubio = datos.get("xubio") or {}
+=======
+    """Lo que ve el front: nunca la clave fiscal, solo el indicador."""
+    arca = datos.get("arca") or {}
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     salida = {
         "nombre": nombre,
         "arca": {
@@ -75,10 +95,13 @@ def _publico(nombre: str, datos: dict) -> dict:
             "cuit_representado": str(arca.get("cuit_representado") or "").strip(),
             "tiene_clave": bool(arca.get("tiene_clave")),
         },
+<<<<<<< HEAD
         "xubio": {
             "client_id": str(xubio.get("client_id") or "").strip(),
             "tiene_secreto": bool(xubio.get("tiene_secreto")),
         },
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         "faltantes": _faltantes(datos),
     }
     # Se conservan claves extra (AGIP, ARBA, categoría...) para la app de escritorio.
@@ -101,6 +124,7 @@ def _combinar(previo: dict, body: ClienteEntrada) -> dict:
         # Una clave vacía al editar deja la que había (lo resuelve el repositorio).
         "clave": (body.arca.clave or "").strip(),
     }
+<<<<<<< HEAD
     # Si hay una dirección vieja en config.json (app de escritorio, DRLiqui) queda como está.
     xubio_previo = {k: v for k, v in (previo.get("xubio") or {}).items() if k != "tiene_secreto"}
     xubio = {
@@ -109,12 +133,22 @@ def _combinar(previo: dict, body: ClienteEntrada) -> dict:
         # Vacío deja el que había (lo resuelve el repositorio).
         "secret_id": body.xubio.secret_id.strip(),
     }
+=======
+    # Xubio no necesita datos por cliente: la empresa se elige por el nombre. Si hay
+    # una dirección vieja en config.json (app de escritorio, DRLiqui) se deja como está.
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     datos = dict(previo)
     datos.pop("nombre", None)
     datos.pop("faltantes", None)
     datos["arca"] = arca
+<<<<<<< HEAD
     datos["xubio"] = xubio
     datos.update(body.model_extra or {})
+=======
+    for clave, valor in (body.model_extra or {}).items():
+        if clave != "xubio":
+            datos[clave] = valor
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     return datos
 
 
@@ -265,6 +299,7 @@ def renombrar_cliente(
     return _publico(nuevo, repo.obtener_publico(nuevo) or {})
 
 
+<<<<<<< HEAD
 @router.post("/clientes/{nombre}/xubio/probar", dependencies=[Depends(exigir_acceso_clientes)])
 def probar_xubio(
     nombre: str,
@@ -283,6 +318,8 @@ def probar_xubio(
         raise HTTPException(status_code=exc.status, detail={"mensaje": exc.mensaje}) from exc
 
 
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 @router.delete(
     "/clientes/{nombre}",
     status_code=status.HTTP_204_NO_CONTENT,

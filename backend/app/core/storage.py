@@ -1,7 +1,12 @@
 """Persistencia en JSON.
 
+<<<<<<< HEAD
 Las credenciales (``arca.clave`` y ``xubio.secret_id`` de cada cliente en
 ``config.json``) se guardan **cifradas** con :mod:`core.crypto`
+=======
+Las credenciales (``arca.clave`` en ``config.json`` y ``pass`` en
+``xubio_credenciales.json``) se guardan **cifradas** con :mod:`core.crypto`
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 (cifrado de sobre: AES-256-GCM con una DEK por credencial, envuelta por la
 KEK del KMS). La KEK nunca se escribe en estos archivos.
 
@@ -20,7 +25,10 @@ from __future__ import annotations
 
 import json
 import threading
+<<<<<<< HEAD
 import time
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -56,6 +64,7 @@ class JsonStore:
             temporal.write_text(
                 json.dumps(data, indent=4, ensure_ascii=False), encoding="utf-8"
             )
+<<<<<<< HEAD
             # En Windows, un antivirus u OneDrive puede tener tomado el archivo un instante.
             for espera in (0.02, 0.05, 0.1, 0.2, 0.4, 0.8):
                 try:
@@ -75,6 +84,15 @@ def _cifrar_cliente(
 ) -> dict[str, Any]:
     """Cifra los secretos (``arca.clave``, ``xubio.secret_id``) antes de escribir y
     conserva los anteriores si vienen vacíos."""
+=======
+            temporal.replace(self.path)
+
+
+def _cifrar_cliente(
+    datos: dict[str, Any], existente: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """Cifra ``arca.clave`` antes de escribir y conserva la anterior si viene vacía."""
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     guardados = dict(datos)
     arca = dict(guardados.get("arca") or {})
     clave = str(arca.get("clave") or "")
@@ -85,6 +103,7 @@ def _cifrar_cliente(
         if previa:
             arca["clave"] = str(previa)
     guardados["arca"] = arca
+<<<<<<< HEAD
     xubio = dict(guardados.get("xubio") or {})
     xubio.pop("tiene_secreto", None)
     secreto = str(xubio.pop("secret_id", "") or "")
@@ -96,19 +115,28 @@ def _cifrar_cliente(
         xubio["secret_id"] = str(previo["secret_id"])
     if xubio:
         guardados["xubio"] = xubio
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     return guardados
 
 
 def _vista_publica(datos: dict[str, Any], nombre: str = "") -> dict[str, Any]:
+<<<<<<< HEAD
     """Copia sin secretos: en su lugar van los indicadores ``tiene_clave`` y ``tiene_secreto``."""
+=======
+    """Copia sin secretos: reemplaza ``clave`` por el indicador ``tiene_clave``."""
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     salida = dict(datos)
     arca = dict(salida.get("arca") or {})
     tenia_clave = bool(str(arca.pop("clave", "") or "").strip())
     arca["tiene_clave"] = tenia_clave
     salida["arca"] = arca
+<<<<<<< HEAD
     xubio = dict(salida.get("xubio") or {})
     xubio["tiene_secreto"] = bool(str(xubio.pop("secret_id", "") or "").strip())
     salida["xubio"] = xubio
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     # Sin Xubio: el Libro IVA se carga a mano en Nuevo control.
     salida["libro_propio"] = usa_libro_propio(nombre, arca.get("cuit_representado", ""))
     return salida
@@ -206,7 +234,11 @@ class ClientesRepository:
             return True
 
     def transformar_secretos(self, funcion: Callable[[str], str]) -> int:
+<<<<<<< HEAD
         """Aplica ``funcion`` a cada secreto guardado. Devuelve cuántos cambiaron.
+=======
+        """Aplica ``funcion`` a cada ``arca.clave`` guardada. Devuelve cuántas cambiaron.
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
         Lo usan la migración (texto plano / v1 -> v2) y la rotación de la KEK.
         """
@@ -216,6 +248,7 @@ class ClientesRepository:
             for datos in data["clientes"].values():
                 if not isinstance(datos, dict):
                     continue
+<<<<<<< HEAD
                 for seccion, campo in _SECRETOS:
                     grupo = datos.get(seccion)
                     valor = str(grupo.get(campo) or "") if isinstance(grupo, dict) else ""
@@ -225,6 +258,18 @@ class ClientesRepository:
                     if nuevo != valor:
                         grupo[campo] = nuevo
                         cambios += 1
+=======
+                arca = datos.get("arca")
+                if not isinstance(arca, dict):
+                    continue
+                clave = str(arca.get("clave") or "")
+                if not clave:
+                    continue
+                nueva = funcion(clave)
+                if nueva != clave:
+                    arca["clave"] = nueva
+                    cambios += 1
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
             if cambios:
                 self.store.write(data)
             return cambios
@@ -233,9 +278,14 @@ class ClientesRepository:
         """Pasa a ``enc:v2`` las claves en texto plano o en ``enc:v1``."""
         return self.transformar_secretos(migrar_valor)
 
+<<<<<<< HEAD
     def borrar_claves(self, nombre: str | None = None, seccion: str = "arca") -> int:
         """Borrado físico de la clave de ARCA (o, con ``seccion="xubio"``, del secreto
         de la API de Xubio) y su DEK, de uno o de todos.
+=======
+    def borrar_claves(self, nombre: str | None = None) -> int:
+        """Borrado físico de la clave de ARCA (y su DEK) de uno o de todos.
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
         Se reescribe el JSON sin el campo: no queda marca de "borrado", el
         valor cifrado y su DEK envuelta desaparecen del archivo.
@@ -246,8 +296,13 @@ class ClientesRepository:
             for clave_cliente, datos in data["clientes"].items():
                 if nombre is not None and clave_cliente != nombre:
                     continue
+<<<<<<< HEAD
                 grupo = datos.get(seccion) if isinstance(datos, dict) else None
                 if isinstance(grupo, dict) and grupo.pop(dict(_SECRETOS)[seccion], None):
+=======
+                arca = datos.get("arca") if isinstance(datos, dict) else None
+                if isinstance(arca, dict) and arca.pop("clave", None):
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
                     borradas += 1
             if borradas:
                 self.store.write(data)
@@ -255,10 +310,14 @@ class ClientesRepository:
 
 
 class CredencialesXubioRepository:
+<<<<<<< HEAD
     """El usuario y la contraseña de Xubio del bot (xubio_credenciales.json).
 
     Todo va por la API, con la credencial de cada cliente. Esto lo usa solo el bot que
     importa lo que la API no acepta (ver ``services.carga_hibrida``).
+=======
+    """Credenciales del operador de Xubio (xubio_credenciales.json).
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
     ``obtener`` devuelve la vista pública (sin contraseña). El único que puede
     leer la contraseña cifrada es ``ServicioCredenciales``, vía

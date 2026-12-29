@@ -86,6 +86,7 @@ def test_obtener_publico_no_trae_la_clave(repo: ClientesRepository):
     assert publico["arca"]["tiene_clave"] is True
     # Internamente sigue disponible (cifrada) para el servicio de descifrado.
     assert descifrar(repo.obtener_cifrado("Acme")["arca"]["clave"]) == "secreta"
+<<<<<<< HEAD
 
 
 def test_reintenta_si_el_archivo_esta_tomado_un_momento(tmp_path, monkeypatch):
@@ -106,3 +107,5 @@ def test_reintenta_si_el_archivo_esta_tomado_un_momento(tmp_path, monkeypatch):
     store.write({"a": 1})
     assert store.read() == {"a": 1}
     assert len(intentos) == 3
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf

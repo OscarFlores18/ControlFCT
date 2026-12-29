@@ -74,6 +74,27 @@ def test_conserva_claves_extra(entorno):
     assert datos["agip"] == {"numero": "123"}
 
 
+<<<<<<< HEAD
+=======
+def test_credenciales_no_devuelven_password(entorno):
+    client, _ = entorno
+
+    respuesta = client.put(
+        "/api/xubio/credenciales",
+        json={"user": "operador", "pass": "super-secreta", "recordar": True},
+    )
+    assert respuesta.status_code == 200
+    assert respuesta.json() == {
+        "user": "operador",
+        "recordar": True,
+        "tiene_pass": True,
+    }
+
+    guardadas = client.get("/api/xubio/credenciales").json()
+    assert "super-secreta" not in str(guardadas)
+
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 def test_job_con_cliente_inexistente_da_400(entorno):
     client, _ = entorno
     respuesta = client.post("/api/jobs", json=_job_valido(clientes=["NoExiste"]))

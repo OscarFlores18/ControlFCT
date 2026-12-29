@@ -45,9 +45,12 @@
             <span class="cf-tab-badge !bg-red-600" title="No se pudo leer: entrá para ver por qué">No se leyó</span>
           }
         </a>
+<<<<<<< HEAD
         @if (enEstaPc()) {
           <a routerLink="/liquidacion" routerLinkActive="activo" ariaCurrentWhenActive="page" class="cf-tab">Liquidación</a>
         }
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         <a routerLink="/clientes" routerLinkActive="activo" ariaCurrentWhenActive="page" class="cf-tab">
           Clientes
           @if (clientes.lista().length) {
@@ -89,7 +92,11 @@
     @if (faltaChrome()) {
       <div class="mf-aviso mf-aviso-error mx-auto mt-4 w-full max-w-3xl" role="alert">
         <strong>Falta Google Chrome.</strong>
+<<<<<<< HEAD
         <p>El bot entra a ARCA con Google Chrome y {{ enEstaPc() ? 'esta PC' : 'el servidor' }} no lo tiene instalado. Instalalo desde google.com/chrome y volvé a abrir la app.</p>
+=======
+        <p>Los bots entran a ARCA y Xubio con Google Chrome y {{ enEstaPc() ? 'esta PC' : 'el servidor' }} no lo tiene instalado. Instalalo desde google.com/chrome y volvé a abrir la app.</p>
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
       </div>
     }
     <router-outlet />

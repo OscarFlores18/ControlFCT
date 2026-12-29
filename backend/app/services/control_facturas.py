@@ -21,7 +21,11 @@ from pathlib import Path
 from typing import Any
 
 from ..auditor import procesar_cruce
+<<<<<<< HEAD
 from ..bots import extraer_arca
+=======
+from ..bots import extraer_arca, extraer_xubio
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 from ..bots.sesiones import GestorSesiones
 from ..core.controles import nueva_carpeta_control
 from ..core.errors import BotError, Cancelado, ConfigInvalida, SesionVencida
@@ -137,6 +141,11 @@ def ejecutar_control_facturas(
     *,
     request: JobRequest,
     clientes: Mapping[str, Mapping[str, Any]],
+<<<<<<< HEAD
+=======
+    xubio_user: str,
+    xubio_pass: str,
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     base_salida: Path,
     log: Log,
     cancelado: CanceladoFn = lambda: False,
@@ -151,12 +160,20 @@ def ejecutar_control_facturas(
     usuario.
 
     `credenciales`, cuando se pasa, es el servicio interno que descifra la
+<<<<<<< HEAD
     clave de ARCA y la credencial de la API de Xubio en el momento de usarlas (el
     paso de Xubio lo necesita). Si no se pasa, para ARCA se mantiene el
     comportamiento histórico de leer `clientes[...]["arca"]["clave"]` (tests y
     app de escritorio).
 
     Si se pasa `sesiones`, se reutilizan las sesiones de ARCA del job (un
+=======
+    clave de ARCA en el momento de usarla. Si no se pasa, se mantiene el
+    comportamiento histórico de leer `clientes[...]["arca"]["clave"]` (tests y
+    app de escritorio).
+
+    Si se pasa `sesiones`, se reutilizan las sesiones de ARCA/Xubio del job (un
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     solo login por credencial).
     """
     resultado = JobResult()
@@ -211,6 +228,10 @@ def ejecutar_control_facturas(
             cuit_repres = datos_arca.get("cuit_representado", "")
         else:
             cuit_login = clave_arca = cuit_repres = ""
+<<<<<<< HEAD
+=======
+        url_xubio = (datos.get("xubio", {}) or {}).get("url", "")
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
         carpeta_final, _ = nueva_carpeta_control(
             carpeta_cliente(base_salida, cliente, mes, anio)
@@ -272,6 +293,7 @@ def ejecutar_control_facturas(
             if cancelado():
                 raise Cancelado(f"Cancelado antes de descargar Xubio de '{cliente}'.")
             try:
+<<<<<<< HEAD
                 if credenciales is None:
                     raise ConfigInvalida("Falta el servicio de credenciales para usar la API de Xubio.")
                 res = credenciales.sesion_xubio(cliente, log).descargar(
@@ -282,6 +304,32 @@ def ejecutar_control_facturas(
                     request.compras,
                     str(carpeta_final),
                 )
+=======
+                if sesiones is None:
+                    res = extraer_xubio(
+                        xubio_user,
+                        xubio_pass,
+                        cliente,
+                        url_xubio,
+                        request.fecha_desde,
+                        request.fecha_hasta,
+                        request.ventas,
+                        request.compras,
+                        str(carpeta_final),
+                        log=log,
+                    )
+                else:
+                    sesion_xubio = sesiones.xubio(xubio_user, xubio_pass)
+                    sesion_xubio.cambiar_empresa(cliente)
+                    res = sesion_xubio.descargar(
+                        cliente,
+                        request.fecha_desde,
+                        request.fecha_hasta,
+                        request.ventas,
+                        request.compras,
+                        str(carpeta_final),
+                    )
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
                 _agregar_archivos(resultado, res.archivos)
                 if res.sin_datos:
                     _sin_datos(cliente, "xubio", resultado)
@@ -298,6 +346,12 @@ def ejecutar_control_facturas(
             except Exception as exc:
                 log(f" [ERROR] XUBIO: {exc}")
                 resultado.errores.append(_error(exc, cliente, "xubio"))
+<<<<<<< HEAD
+=======
+                if sesiones is not None:
+                    # La sesión quedó rota: el próximo cliente vuelve a entrar.
+                    sesiones.descartar_xubio()
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
         # -- 3. Auditoría --------------------------------------------------
         if "auditoria" in pasos:

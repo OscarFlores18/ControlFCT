@@ -65,16 +65,24 @@ function tablaRegistro(e: Advertencia): { columnas: string[]; filas: CeldaRegist
   }
   const conOrigen = new Set(filas.map((f) => f.origen)).size > 1;
   const conNota = filas.some((f) => f.nota);
+<<<<<<< HEAD
   const conIva = e.tipo === 'iva_distinto';
   return {
     columnas: [...(conOrigen ? ['Origen'] : []), 'Fecha', 'Tipo', 'Comprobante', 'CUIT', 'Razón social', ...(conNota ? ['Observación'] : []), ...(conIva ? ['IVA'] : []), 'Total'],
+=======
+  return {
+    columnas: [...(conOrigen ? ['Origen'] : []), 'Fecha', 'Tipo', 'Comprobante', 'CUIT', 'Razón social', ...(conNota ? ['Observación'] : []), 'Total'],
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     filas: filas.map((f) => {
       const d = normalizar(f.celdas);
       return [
         ...(conOrigen ? [f.origen] : []),
         texto(d.Fecha), abreviarTipo(texto(d.Tipo)), texto(d.Comprobante), cuit(d.CUIT), texto(d['Razón social']),
         ...(conNota ? [f.nota] : []),
+<<<<<<< HEAD
         ...(conIva ? [numeroORaya(d.IVA)] : []),
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         numeroORaya(d.Total),
       ];
     }),

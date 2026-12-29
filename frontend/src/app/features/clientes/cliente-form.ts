@@ -2,6 +2,7 @@ import { Component, ElementRef, effect, inject, input, model, output, signal, un
 import { NgTemplateOutlet } from '@angular/common';
 import { cuitValida, formatearCuit } from '../../core/cuit.pipe';
 import { Cliente, ClienteEntrada, mensajeDeError } from '../../core/models';
+<<<<<<< HEAD
 import { ApiService } from '../../core/services/api.service';
 import { ClientesStore } from '../../core/services/clientes.store';
 import { Alerta } from '../../core/ui/alerta';
@@ -22,16 +23,40 @@ import { Icono } from '../../core/ui/icono';
     @if (enPanel()) {
       @if (abierto()) {
         <section class="cl-card cl-form-panel" aria-labelledby="t-cliente-form">
+=======
+import { ClientesStore } from '../../core/services/clientes.store';
+import { Alerta } from '../../core/ui/alerta';
+import { Ayuda } from '../../core/ui/ayuda';
+import { ConfirmModal } from '../../core/ui/confirm-modal';
+
+/**
+ * Alta y edición de un cliente. En pantallas anchas va en el panel de la derecha
+ * (`enPanel`), al lado de la lista; en las chicas, en un <dialog>. La clave
+ * fiscal no viaja al navegador: al editar, dejarla vacía mantiene la guardada.
+ */
+@Component({
+  selector: 'app-cliente-form',
+  imports: [Alerta, ConfirmModal, NgTemplateOutlet, Ayuda],
+  template: `
+    @if (enPanel()) {
+      @if (abierto()) {
+        <section class="mf-panel cl-form-panel" aria-labelledby="t-cliente-form">
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
           <ng-container *ngTemplateOutlet="contenido" />
         </section>
       }
     } @else {
+<<<<<<< HEAD
       <dialog #dialogo (close)="abierto.set(false)" aria-labelledby="t-cliente-form" class="cl-drawer">
+=======
+      <dialog #dialogo (close)="abierto.set(false)" aria-labelledby="t-cliente-form" class="mf-dialogo w-[min(40rem,calc(100vw-2rem))]">
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         <ng-container *ngTemplateOutlet="contenido" />
       </dialog>
     }
 
     <ng-template #contenido>
+<<<<<<< HEAD
       <form class="cl-form" (submit)="$event.preventDefault(); guardar()" novalidate>
         <header class="cl-form-cab">
           @if (cliente(); as c) { <app-avatar [nombre]="nombre() || c.nombre" [grande]="true" /> }
@@ -48,6 +73,23 @@ import { Icono } from '../../core/ui/icono';
             <input class="mf-input" name="nombre" [value]="nombre()" (input)="nombre.set($any($event.target).value)" required
               [attr.aria-invalid]="intentado() && !nombre().trim()" placeholder="Como figura en Xubio" />
             <small class="mf-ayuda">También es el nombre de la carpeta del cliente.</small>
+=======
+      <form (submit)="$event.preventDefault(); guardar()" novalidate>
+        <header class="mf-panel-titulo !mb-0 border-b border-borde px-5 py-4">
+          <div class="min-w-0 flex-1">
+            <h2 id="t-cliente-form">{{ cliente() ? 'Editar cliente' : 'Nuevo cliente' }}</h2>
+            <span class="mf-sub">Los datos con los que los bots entran a ARCA y a Xubio.</span>
+          </div>
+          <button type="button" class="mf-icono-btn" (click)="abierto.set(false)" aria-label="Cerrar">✕</button>
+        </header>
+
+        <div class="cl-form-cuerpo flex flex-col gap-4 overflow-y-auto px-5 py-4">
+          <label class="mf-campo">
+            <span>Nombre del cliente</span>
+            <input class="mf-input" name="nombre" [value]="nombre()" (input)="nombre.set($any($event.target).value)" required
+              [attr.aria-invalid]="intentado() && !nombre().trim()" placeholder="Como figura en Xubio (se usa para elegir la empresa)" />
+            <small class="mf-ayuda">En Xubio se busca la empresa por este nombre. También es el nombre de la carpeta del cliente.</small>
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
           </label>
 
           <label class="mf-campo">
@@ -57,6 +99,7 @@ import { Icono } from '../../core/ui/icono';
             <small class="mf-ayuda">Para «Consultar al cliente»: arma el mail con los comprobantes a revisar. Varios, separados por coma.</small>
           </label>
 
+<<<<<<< HEAD
           <fieldset class="cl-form-grupo">
             <legend class="sr-only">ARCA</legend>
             <h3>ARCA</h3>
@@ -109,13 +152,50 @@ import { Icono } from '../../core/ui/icono';
               }
             </fieldset>
           }
+=======
+          <fieldset class="mf-panel mf-panel-acento m-0 !bg-panel-alt">
+            <legend class="sr-only">ARCA</legend>
+            <h3 class="!mt-0">ARCA</h3>
+            <div class="cl-form-arca grid gap-3 sm:grid-cols-2">
+              <label class="mf-campo">
+                <span>CUIT de ingreso<app-ayuda texto="La CUIT con la que se entra a ARCA con clave fiscal. Si el estudio entra con la CUIT del contador, va la del contador." /></span>
+                <input class="mf-input mono" name="cuit_login" inputmode="numeric" [value]="cuitLogin()" (input)="cuitLogin.set($any($event.target).value)"
+                  (blur)="cuitLogin.set(formatear(cuitLogin()))" placeholder="20-12345678-9" [attr.aria-invalid]="cuitInvalido(cuitLogin())" />
+                <small class="mf-ayuda">Con la que se entra a la clave fiscal.</small>
+              </label>
+              <label class="mf-campo">
+                <span>Clave fiscal<app-ayuda texto="La clave fiscal de esa CUIT de ingreso. Queda cifrada en el servidor y nunca se muestra en el navegador." /></span>
+                <span class="relative block">
+                  <input class="mf-input mf-con-ver" name="clave" [type]="verClave() ? 'text' : 'password'" autocomplete="new-password" [value]="clave()" (input)="clave.set($any($event.target).value)"
+                    [placeholder]="cliente()?.arca?.tiene_clave ? 'Guardada · escribila solo para cambiarla' : ''" />
+                  <button type="button" class="mf-btn-link absolute inset-y-0 right-3 text-xs" (click)="verClave.update((v) => !v)" [attr.aria-pressed]="verClave()">
+                    {{ verClave() ? 'Ocultar' : 'Ver' }}
+                  </button>
+                </span>
+                @if (cliente()?.arca?.tiene_clave) { <small class="mf-ayuda" style="color: var(--color-ok-texto)">Hay una clave guardada.</small> }
+              </label>
+              <label class="mf-campo sm:col-span-2">
+                <span>CUIT representado<app-ayuda texto="La CUIT de la empresa cuyos comprobantes se controlan. Si está mal, ARCA devuelve vacío o los comprobantes de otro." /></span>
+                <input class="mf-input mono" name="cuit_representado" inputmode="numeric" [value]="cuitRepres()" (input)="cuitRepres.set($any($event.target).value)"
+                  (blur)="cuitRepres.set(formatear(cuitRepres()))" placeholder="30-12345678-9" [attr.aria-invalid]="cuitInvalido(cuitRepres())" />
+                <small class="mf-ayuda">La empresa cuyos comprobantes se consultan (si el contador la representa con su clave).</small>
+              </label>
+            </div>
+          </fieldset>
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
           @if (error(); as e) { <app-alerta nivel="error" titulo="No se pudo guardar." [mensajes]="[e]" /> }
         </div>
 
+<<<<<<< HEAD
         <footer class="cl-form-pie">
           @if (cliente()) {
             <button type="button" class="mf-btn mf-btn-peligro" (click)="confirmarBorrado.set(true)" [disabled]="guardando()"><app-icono nombre="borrar" [tam]="15" /> Borrar</button>
+=======
+        <footer class="flex items-center gap-2 border-t border-borde px-5 py-4">
+          @if (cliente()) {
+            <button type="button" class="mf-btn mf-btn-peligro" (click)="confirmarBorrado.set(true)" [disabled]="guardando()">Borrar cliente</button>
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
           }
           <button type="button" class="mf-btn mf-btn-suave ml-auto" (click)="abierto.set(false)">Cancelar</button>
           <button type="submit" class="mf-btn" [disabled]="guardando()">
@@ -132,7 +212,10 @@ import { Icono } from '../../core/ui/icono';
 })
 export class ClienteForm {
   private readonly store = inject(ClientesStore);
+<<<<<<< HEAD
   private readonly api = inject(ApiService);
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
   readonly abierto = model(false);
   /** true: se muestra en el panel de la derecha en vez de una ventana. */
@@ -149,11 +232,14 @@ export class ClienteForm {
   protected readonly cuitRepres = signal('');
   protected readonly email = signal('');
   protected readonly verClave = signal(false);
+<<<<<<< HEAD
   protected readonly clientId = signal('');
   protected readonly secretId = signal('');
   protected readonly verSecreto = signal(false);
   protected readonly probando = signal(false);
   protected readonly prueba = signal<{ ok: boolean; texto: string } | null>(null);
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   protected readonly guardando = signal(false);
   protected readonly intentado = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -190,10 +276,13 @@ export class ClienteForm {
     this.cuitRepres.set(formatearCuit(c?.arca.cuit_representado));
     this.email.set(c?.email ?? '');
     this.verClave.set(false);
+<<<<<<< HEAD
     this.clientId.set(c?.xubio?.client_id ?? '');
     this.secretId.set('');
     this.verSecreto.set(false);
     this.prueba.set(null);
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     this.intentado.set(false);
     this.error.set(null);
   }
@@ -221,6 +310,7 @@ export class ClienteForm {
       this.error.set('El email no tiene un formato válido (ej. contacto@empresa.com).');
       return;
     }
+<<<<<<< HEAD
     // Un secreto sin su Client ID (o un Client ID nuevo con el secreto viejo) no entra a ningún lado.
     const clientId = this.clientId().trim();
     const secretId = this.secretId().trim();
@@ -233,6 +323,11 @@ export class ClienteForm {
       nombre: this.nombre().trim(),
       arca: { cuit_login: this.cuitLogin(), clave: this.clave(), cuit_representado: this.cuitRepres() },
       xubio: { client_id: clientId, secret_id: secretId },
+=======
+    const datos: ClienteEntrada = {
+      nombre: this.nombre().trim(),
+      arca: { cuit_login: this.cuitLogin(), clave: this.clave(), cuit_representado: this.cuitRepres() },
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
       email: this.email().split(',').map((m) => m.trim()).filter(Boolean).join(', '),
     };
     this.guardando.set(true);
@@ -248,6 +343,7 @@ export class ClienteForm {
     }
   }
 
+<<<<<<< HEAD
   protected async probarXubio(): Promise<void> {
     const c = this.cliente();
     if (!c || this.probando()) return;
@@ -263,6 +359,8 @@ export class ClienteForm {
     }
   }
 
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   protected async borrar(): Promise<void> {
     const c = this.cliente();
     if (!c) return;

@@ -60,9 +60,16 @@ REINTENTOS_VUELTAS = int(os.getenv("MODULONUEVO_REINTENTOS", "2"))
 REINTENTO_ESPERA_S = float(os.getenv("MODULONUEVO_REINTENTO_ESPERA_S", "20"))
 
 # Navegador de los bots. Por defecto corre oculto: los controles no abren
+<<<<<<< HEAD
 # ventanas de Chrome ni muestran lo que hace el bot en ARCA (Xubio va por su API).
 # MODULONUEVO_HEADLESS=0 las vuelve a mostrar (para ver qué hace un bot o
 # completar un captcha a mano).
+=======
+# ventanas de Chrome ni muestran lo que hace el bot en ARCA y Xubio.
+# MODULONUEVO_HEADLESS=0 las vuelve a mostrar (para ver qué hace un bot o
+# completar un captcha a mano).
+# «Subir a Xubio» abre la ventana solo si la persona tiene que apretar «Importar».
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 # En servidores sin Chrome (Docker/Render) se deja MODULONUEVO_CHROME_CHANNEL
 # vacío para lanzar el Chromium que instala Playwright.
 PLAYWRIGHT_HEADLESS = os.getenv("MODULONUEVO_HEADLESS", "1").strip().lower() not in (
@@ -72,7 +79,11 @@ PLAYWRIGHT_HEADLESS = os.getenv("MODULONUEVO_HEADLESS", "1").strip().lower() not
 )
 
 # Resolución fija de la página de los bots (ancho x alto, en píxeles): las
+<<<<<<< HEAD
 # pantallas de ARCA se ven igual en cualquier PC y en modo oculto.
+=======
+# pantallas de ARCA y Xubio se ven igual en cualquier PC y en modo oculto.
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 def _tamano(valor: str, por_defecto: tuple[int, int]) -> tuple[int, int]:
     try:
         ancho, alto = (int(x) for x in valor.lower().replace(" ", "").split("x"))
@@ -84,7 +95,11 @@ def _tamano(valor: str, por_defecto: tuple[int, int]) -> tuple[int, int]:
 
 
 PLAYWRIGHT_VIEWPORT = _tamano(os.getenv("MODULONUEVO_VIEWPORT", ""), (1366, 768))
+<<<<<<< HEAD
 # Cuánto esperan los bots a que ARCA cargue una página o abran una
+=======
+# Cuánto esperan los bots a que ARCA o Xubio carguen una página o abran una
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 # pestaña. Se probó con 60 s y no ayudó: lo que no llegaba en 30 s no llegaba nunca
 # (sesión vencida, corte de internet) y cada falla tardaba el doble. Esas fallas
 # ahora se detectan al toque y el cliente se reintenta al final del control.
@@ -136,6 +151,7 @@ HOSTS_EXTRA = tuple(
 )
 
 
+<<<<<<< HEAD
 # --- Subir a Xubio (ver services/carga_hibrida.py) ------------------------------
 
 # Los tiques van por el bot. En 1 se prueban por la API: si ella los rechaza por no
@@ -145,6 +161,8 @@ SOPORTA_TIQUES_API = _bandera("MODULONUEVO_SOPORTA_TIQUES_API", False)
 XUBIO_BOT = _bandera("MODULONUEVO_XUBIO_BOT", True)
 
 
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 # --- Seguridad de credenciales -------------------------------------------------
 
 # Rotación automática de la KEK (días). 0 = no rotar sola.
@@ -162,7 +180,10 @@ EGRESS_MODO = (os.getenv("MODULONUEVO_EGRESS", "bloquear") or "bloquear").strip(
 EGRESS_DOMINIOS = (
     "afip.gob.ar",
     "arca.gob.ar",
+<<<<<<< HEAD
     # El bot de excepciones de Xubio.
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     "xubio.com",
     "visma.com",
     "visma.net",
@@ -186,7 +207,11 @@ EGRESS_EXTRA = tuple(
 # No bajar imágenes ni video en el navegador de los bots (más rápido).
 BLOQUEAR_RECURSOS = _bandera("MODULONUEVO_BLOQUEAR_RECURSOS", True)
 
+<<<<<<< HEAD
 # Capturas + HTML de diagnóstico cuando falla un bot. Apagado
+=======
+# Capturas + HTML de diagnóstico cuando falla el selector de Xubio. Apagado
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 # por defecto: nunca se capturan pantallas durante el login.
 CAPTURAS_DIAGNOSTICO = _bandera("MODULONUEVO_CAPTURAS_DIAGNOSTICO", False)
 
@@ -208,11 +233,14 @@ FRONT_DIST = _path_env(
 )
 
 
+<<<<<<< HEAD
 # El cliente OAuth de Google para guardar borradores en Gmail que trae la app
 # instalada (build_app.ps1). Corriendo desde el código, el de DATA_DIR.
 GMAIL_CREDENCIALES_INCLUIDAS = Path(getattr(sys, "_MEIPASS", "")) / "gmail-credenciales.json" if EMPAQUETADO else None
 
 
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 def cors_origins() -> list[str]:
     crudo = os.getenv("MODULONUEVO_CORS", "")
     if not crudo:

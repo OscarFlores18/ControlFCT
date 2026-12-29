@@ -2,7 +2,11 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, TimeoutError, catchError, firstValueFrom, throwError, timeout } from 'rxjs';
 import { environment } from '../../../environments/environment';
+<<<<<<< HEAD
 import { AccionPausa, Ajustes, BorradorMail, EstadoGemini, EstadoGmail, LibroPropioSubido, CambioElegido, ResultadoAplicar, Cliente, ErrorApi, ClienteEntrada, ControlesPorCliente, DetalleEjecucion, FaltantesExcel, PedidoEjecucion, ResumenEjecucion, ResultadoConversion, ArchivoSubido, ArchivoLeido, ComprobanteExtraido, LecturaExcel, Verificacion, InfoActualizacion, EstadoActualizacion, UsuarioDeLaWeb } from '../models';
+=======
+import { AccionPausa, Ajustes, EstadoGemini, LibroPropioSubido, CambioElegido, ResultadoAplicar, Cliente, ErrorApi, ClienteEntrada, ControlesPorCliente, DetalleEjecucion, FaltantesExcel, PedidoEjecucion, ResumenEjecucion, ResultadoConversion, ArchivoSubido, ArchivoLeido, ComprobanteExtraido, LecturaExcel, Verificacion, InfoActualizacion, EstadoActualizacion, UsuarioDeLaWeb } from '../models';
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 import type { BloqueRegistro } from '../../features/ejecucion/ventana-errores';
 import type { VistaDeArchivo } from '../ui/vista-archivo';
 
@@ -19,12 +23,15 @@ export class ApiService {
   crearCliente(datos: ClienteEntrada): Promise<Cliente> {
     return firstValueFrom(this.http.post<Cliente>(`${this.url}/clientes`, datos));
   }
+<<<<<<< HEAD
   /** Entra a la API de Xubio con la credencial guardada: devuelve la empresa. */
   probarXubio(nombre: string): Promise<{ empresa: string }> {
     return firstValueFrom(
       this.http.post<{ empresa: string }>(`${this.url}/clientes/${encodeURIComponent(nombre)}/xubio/probar`, {}).pipe(errorLegible('No se pudo probar la credencial de Xubio.')),
     );
   }
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   editarCliente(nombreOriginal: string, datos: ClienteEntrada): Promise<Cliente> {
     return firstValueFrom(this.http.put<Cliente>(`${this.url}/clientes/${encodeURIComponent(nombreOriginal)}`, datos));
   }
@@ -125,16 +132,27 @@ export class ApiService {
         .pipe(errorLegible('No se pudo elegir el producto de Xubio.')),
     );
   }
+<<<<<<< HEAD
   /** Pide a la API de Xubio los productos, proveedores y percepciones de la empresa. */
+=======
+  /** Abre Xubio en la empresa y trae sus productos (tarda: entra con el bot). */
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   traerProductosXubio(cliente: string): Promise<ProductosXubio> {
     return firstValueFrom(
       this.http.post<ProductosXubio>(`${this.url}/a-excel/xubio/productos`, { cliente }).pipe(errorLegible('No se pudieron traer los productos de Xubio.')),
     );
   }
+<<<<<<< HEAD
   /** Carga en Xubio, por su API, los comprobantes del .xls del Conversor. */
   subirExcelAXubio(cliente: string, operacion: 'Compras' | 'Ventas', nombre: string, contenido: string, repetir = false): Promise<ResultadoCargaXubio> {
     return firstValueFrom(
       this.http.post<ResultadoCargaXubio>(`${this.url}/a-excel/xubio/subir`, { cliente, operacion, nombre, contenido, repetir }).pipe(errorLegible('No se pudo subir a Xubio.')),
+=======
+  /** El .xls del Conversor a Xubio: Compras o Ventas > Importar > Desde Excel, y aprieta «Importar». */
+  subirExcelAXubio(cliente: string, operacion: 'Compras' | 'Ventas', nombre: string, contenido: string): Promise<ResultadoCargaXubio> {
+    return firstValueFrom(
+      this.http.post<ResultadoCargaXubio>(`${this.url}/a-excel/xubio/subir`, { cliente, operacion, nombre, contenido }).pipe(errorLegible('No se pudo subir a Xubio.')),
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     );
   }
   /** Lee los comprobantes de PDF, fotos, CSV y planillas (los AUX vuelven marcados para convertirAux). */
@@ -155,6 +173,10 @@ export class ApiService {
     );
   }
 
+<<<<<<< HEAD
+=======
+  /** Abre Xubio, carga el .zip en «Importar desde Mis Comprobantes (ARCA)», aprieta «Importar» y devuelve lo que dijo Xubio. */
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   /** «Subir a Xubio» desde un control: el CSV que bajó ARCA, solo con las partidas faltantes (sin reescribirlas). */
   csvXubio(id: string, indice: number, operacion: 'Ventas' | 'Compras', excluir: string[]): Promise<{ resultados: ResultadoConversion[] }> {
     return firstValueFrom(
@@ -164,10 +186,16 @@ export class ApiService {
     );
   }
 
+<<<<<<< HEAD
   /** Carga en Xubio, por su API, los comprobantes del CSV de ARCA que va en el .zip. */
   cargarEnXubio(cliente: string, operacion: 'Ventas' | 'Compras', zip: string, original?: { nombre: string }, repetir = false): Promise<ResultadoCargaXubio> {
     return firstValueFrom(
       this.http.post<ResultadoCargaXubio>(`${this.url}/convertir-aux/xubio`, { cliente, operacion, zip, original: !!original, nombre: original?.nombre ?? null, repetir }).pipe(errorLegible('No se pudo subir a Xubio.')),
+=======
+  cargarEnXubio(cliente: string, operacion: 'Ventas' | 'Compras', zip: string, original?: { nombre: string }): Promise<ResultadoCargaXubio> {
+    return firstValueFrom(
+      this.http.post<ResultadoCargaXubio>(`${this.url}/convertir-aux/xubio`, { cliente, operacion, zip, original: !!original, nombre: original?.nombre ?? null }).pipe(errorLegible('No se pudo subir a Xubio.')),
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     );
   }
 
@@ -192,6 +220,7 @@ export class ApiService {
   pegarMail(): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.url}/mail/pegar`, {}));
   }
+<<<<<<< HEAD
   /** Deja el mail en «Borradores» de Gmail (no lo manda). Devuelve la casilla donde quedó y, si hay algo para revisar, un aviso. */
   guardarBorrador(mail: BorradorMail): Promise<{ cuenta: string; aviso: string }> {
     return firstValueFrom(this.http.post<{ cuenta: string; aviso: string }>(`${this.url}/mail/borrador`, mail).pipe(errorLegible('No se pudo guardar el borrador.')));
@@ -217,6 +246,8 @@ export class ApiService {
   guardarUsuarioXubio(usuario: string, clave: string): Promise<void> {
     return firstValueFrom(this.http.put<void>(`${this.url}/ajustes/xubio`, { usuario, clave }).pipe(errorLegible('No se pudo guardar el usuario de Xubio.')));
   }
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   olvidarXubio(): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.url}/ajustes/xubio`));
   }
@@ -273,6 +304,7 @@ export class ApiService {
   cancelar(id: string): Promise<ResumenEjecucion> {
     return firstValueFrom(this.http.post<ResumenEjecucion>(`${this.url}/ejecuciones/${id}/cancelar`, {}));
   }
+<<<<<<< HEAD
   /** Para al terminar el paso en curso; lo que falta se sigue con `reanudar`. */
   frenar(id: string): Promise<ResumenEjecucion> {
     return firstValueFrom(this.http.post<ResumenEjecucion>(`${this.url}/ejecuciones/${id}/frenar`, {}));
@@ -280,6 +312,8 @@ export class ApiService {
   reanudar(id: string): Promise<ResumenEjecucion> {
     return firstValueFrom(this.http.post<ResumenEjecucion>(`${this.url}/ejecuciones/${id}/reanudar`, {}));
   }
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   /** Escribe los datos de ARCA elegidos en el Libro IVA, vuelve a cruzar y devuelve el control nuevo. */
   aplicarCambios(id: string, cambios: CambioElegido[]): Promise<ResultadoAplicar> {
     return firstValueFrom(
@@ -405,6 +439,7 @@ export interface ProductosXubio {
   actualizado: string | null;
 }
 
+<<<<<<< HEAD
 /** Cómo le fue a cada comprobante. `revisar`: se cargó con diferencias; `dudoso`: no se sabe si quedó; `pendiente`: es para el bot y no se pudo subir. */
 export interface ComprobanteCargado {
   numero: string;
@@ -442,10 +477,13 @@ export interface CarrilXubio {
   pendientes: number;
 }
 
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 export interface ResultadoCargaXubio {
   cliente: string;
   operacion: string;
   archivo: string;
+<<<<<<< HEAD
   /** true: están todos en Xubio · false: no se cargó ninguno · null: una parte, o hay algo para revisar. */
   importado: boolean | null;
   /** «3 comprobantes cargados, 1 ya estaba en Xubio.» */
@@ -462,5 +500,15 @@ export interface ResultadoCargaXubio {
     creados: { tipo: 'proveedor' | 'cliente'; nombre: string; documento: string; condicion: string }[];
     rechazos: { numero: string; nombre: string; carril: 'api' | 'bot'; estado: string; motivo: string }[];
   };
+=======
+  archivo_cargado: boolean;
+  boton_importar_habilitado: boolean;
+  /** true: Xubio dijo que importó · false: no importó · null: no se reconoció la respuesta (mirar en Xubio). */
+  importado: boolean | null;
+  /** true: el bot cargó el archivo y frenó antes de «Importar» (lo aprieta la persona). */
+  frenado?: boolean;
+  /** Lo que mostró Xubio después de «Importar». */
+  mensaje: string;
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   log: string[];
 }

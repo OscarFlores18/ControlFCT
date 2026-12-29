@@ -30,6 +30,7 @@ queda publicado sin contraseña.
 - La base gratis **vence a los 30 días y se borra**. Pasarla a un plan pago antes de
   cargar datos de verdad, y con copias de seguridad.
 
+<<<<<<< HEAD
 ### El bot de ARCA desde un servidor
 
 ARCA puede pedir captcha o bloquear conexiones que salen de un centro de datos.
@@ -41,6 +42,15 @@ El bot de Xubio se abre solo si hay tiques, moneda extranjera u otra cosa que la
 acepte, de a un cliente por vez, y se cierra al terminar. Con poca memoria se puede apagar
 con `MODULONUEVO_XUBIO_BOT=0`.
 
+=======
+### Los bots desde un servidor
+
+ARCA y Xubio pueden pedir captcha o bloquear conexiones que salen de un centro de datos.
+Hay que probarlo con un cliente antes de contar con eso. Si lo bloquean, la página sirve
+igual para el historial, las descargas y el conversor, y los controles se corren desde
+la app de escritorio.
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 ## 2. Qué puede cada perfil
 
 | Perfil | Ver y descargar | Controles, Xubio, conversor y clientes | Usuarios |

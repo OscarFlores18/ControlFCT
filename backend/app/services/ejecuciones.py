@@ -8,6 +8,7 @@ Por cliente, en orden: ARCA (Ventas/Compras) -> Xubio -> Auditoría
 (Ventas/Compras). Cada paso queda con su estado y lo que reportan los bots se
 guarda en el registro de la ejecución.
 
+<<<<<<< HEAD
 Las sesiones de ARCA se comparten entre clientes y pasos: un solo login por
 credencial. Se mantiene viva con pings al portal y se renueva sola si
 vence por inactividad (ver `bots/sesiones.py` y `bots/arca.py`).
@@ -16,6 +17,14 @@ A Xubio se le pide por su API, con la credencial de cada cliente (`xubio_api`).
 
 Hay una sola ejecución a la vez: el bot de ARCA usa Chrome en la
 computadora del servidor, oculto; con MODULONUEVO_HEADLESS=0 se ve.
+=======
+Las sesiones de ARCA y Xubio se comparten entre clientes y pasos: un solo login
+por credencial. ARCA se mantiene viva con pings al portal y se renueva sola si
+vence por inactividad (ver `bots/sesiones.py` y `bots/arca.py`).
+
+Hay una sola ejecución a la vez: los bots usan Chrome en la
+computadora del servidor, ocultos; con MODULONUEVO_HEADLESS=0 se ven.
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 """
 
 from __future__ import annotations
@@ -38,11 +47,18 @@ from pathlib import Path
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
 from ..auditor import procesar_cruce
+<<<<<<< HEAD
 from ..auditor.auxiliar_blanco import PREFIJO as PREFIJO_AUXILIAR
 from ..auditor.auxiliar_blanco import crear_auxiliar, nombre_auxiliar
 from ..auditor.corregir_libro import LibroIlegible, corregir_libro
 from ..bots.arca import DemasiadosComprobantes, FiltroNoDisponible
 from ..bots.sesiones import GestorSesiones
+=======
+from ..auditor.corregir_libro import LibroIlegible, corregir_libro
+from ..bots.arca import FiltroNoDisponible
+from ..bots.sesiones import GestorSesiones
+from ..bots.xubio_common import es_url_de_xubio
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 from ..core import base_datos, config
 from ..core.controles import (
     descartar_si_vacia,
@@ -83,8 +99,12 @@ MAX_BYTES_DEBUG_LOG = 2_000_000
 
 _log_tecnico = get_logger("modulonuevo.ejecucion")
 
+<<<<<<< HEAD
 # «frenada»: la persona lo paró; no corre nada y se puede reanudar (`reanudar`).
 ESTADOS_FINALES = {"finalizada", "cancelada", "error", "frenada"}
+=======
+ESTADOS_FINALES = {"finalizada", "cancelada", "error"}
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 
 class ErrorEjecucion(Exception):
@@ -140,6 +160,7 @@ class ClienteEnCurso:
     estado: str = "pendiente"
     carpeta: str = ""
     archivos: list[dict] = field(default_factory=list)
+<<<<<<< HEAD
     # «Aplicar cambios»: por operación, el Libro IVA corregido, el AUX re-chequeado
     # y los cambios aplicados hasta ahora.
     corregidos: dict = field(default_factory=dict)
@@ -148,6 +169,15 @@ class ClienteEnCurso:
     # Libros de Xubio («Ventas»/«Compras») que no se pudieron bajar: no se auditan
     # contra un libro vacío, tampoco si la auditoría se hace después de reanudar.
     xubio_fallidos: list = field(default_factory=list)
+=======
+    # Link de Xubio ya parado en la empresa del cliente (Relogin?tenant=...).
+    xubio_url: str | None = None
+    # «Aplicar cambios»: por operación, el Libro IVA corregido, el AUX re-chequeado
+    # y los cambios aplicados hasta ahora.
+    corregidos: dict = field(default_factory=dict)
+    # Por operación: cuándo se cargaron sus faltantes y cómo («xubio» el bot, «manual»).
+    subidos: dict = field(default_factory=dict)
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 
 @dataclass
@@ -163,7 +193,10 @@ class Ejecucion:
     preguntar: bool = True
     pausa: dict | None = None
     cancelar_pedido: bool = False
+<<<<<<< HEAD
     frenar_pedido: bool = False
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     mensaje: str = ""
     log: list[dict] = field(default_factory=list)
     log_base: int = 0  # líneas viejas descartadas (el front pide por índice absoluto)
@@ -183,6 +216,7 @@ class Ejecucion:
     _no_reintentar: set = field(default_factory=set)
     # La última causa explicada en el registro (clave, cuándo): no se repite al toque.
     _ultima_causa: tuple = ("", 0.0)
+<<<<<<< HEAD
     # El hilo que corre.
     _hilo: threading.Thread | None = None
 
@@ -190,6 +224,8 @@ class Ejecucion:
     def corte_pedido(self) -> bool:
         """Hay que parar al terminar el paso en curso (por cancelar o por frenar)."""
         return self.cancelar_pedido or self.frenar_pedido
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
     def registrar(self, texto: str, tipo: str | None = None) -> None:
         texto = sanear(_EMOJIS.sub("", str(texto))).rstrip()
@@ -278,7 +314,10 @@ class Ejecucion:
             "cliente_actual": self.cliente_actual,
             "preguntar": self.preguntar,
             "cancelar_pedido": self.cancelar_pedido,
+<<<<<<< HEAD
             "frenar_pedido": self.frenar_pedido,
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
             "pausa": self.pausa,
             "advertencias": self.advertencias,
             "resumenes": self.resumenes,
@@ -288,6 +327,10 @@ class Ejecucion:
                     "estado": c.estado,
                     "carpeta": c.carpeta,
                     "archivos": c.archivos,
+<<<<<<< HEAD
+=======
+                    "xubio_url": c.xubio_url,
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
                     "corregidos": c.corregidos,
                     "subidos": c.subidos,
                     "pasos": [p.__dict__ for p in c.pasos],
@@ -317,9 +360,15 @@ class Ejecucion:
                     "estado": c.estado,
                     "carpeta": c.carpeta,
                     "archivos": c.archivos,
+<<<<<<< HEAD
                     "corregidos": c.corregidos,
                     "subidos": c.subidos,
                     "xubio_fallidos": c.xubio_fallidos,
+=======
+                    "xubio_url": c.xubio_url,
+                    "corregidos": c.corregidos,
+                    "subidos": c.subidos,
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
                     "pasos": [p.__dict__ for p in c.pasos],
                 }
                 for c in self.clientes
@@ -345,9 +394,15 @@ class Ejecucion:
                     estado=c.get("estado") or "pendiente",
                     carpeta=c.get("carpeta") or "",
                     archivos=list(c.get("archivos") or []),
+<<<<<<< HEAD
                     corregidos=dict(c.get("corregidos") or {}),
                     subidos=dict(c.get("subidos") or {}),
                     xubio_fallidos=list(c.get("xubio_fallidos") or []),
+=======
+                    xubio_url=c.get("xubio_url"),
+                    corregidos=dict(c.get("corregidos") or {}),
+                    subidos=dict(c.get("subidos") or {}),
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
                 )
                 for c in datos.get("clientes") or []
             ],
@@ -376,7 +431,11 @@ class Ejecucion:
 
 
 # Hallazgos que llegan de a pares de filas (ARCA y Libro IVA) por cada comprobante.
+<<<<<<< HEAD
 _DE_PARES = {"tipo_distinto", "cuit_distinto", "numero_distinto", "importe_distinto", "iva_distinto"}
+=======
+_DE_PARES = {"tipo_distinto", "cuit_distinto", "numero_distinto", "importe_distinto"}
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 
 def _cuantos(a: dict) -> int:
@@ -734,7 +793,11 @@ def _iniciar(
 ) -> Ejecucion:
     if activa() is not None:
         raise ErrorEjecucion(
+<<<<<<< HEAD
             "Ya hay un control en curso. Esperá a que termine, frenalo o cancelalo.", 409
+=======
+            "Ya hay un control en curso. Esperá a que termine o cancelalo.", 409
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         )
 
     nombres = [n for n in dict.fromkeys(pedido.get("clientes") or []) if n]
@@ -824,6 +887,7 @@ def _iniciar(
                 libros.setdefault(nombre, {})[op] = ident
 
     servicio = ServicioCredenciales(clientes_repo, credenciales_repo)
+<<<<<<< HEAD
     if pasos["xubio"]:
         con_xubio = [n for n in nombres if n not in propios]
         sin_api = []
@@ -838,6 +902,23 @@ def _iniciar(
                 f"Falta la credencial de la API de Xubio de {', '.join(sin_api)}: cargá el Client ID y el Secret ID en Clientes.",
                 422,
             )
+=======
+    xubio_usuario = xubio_clave = ""
+    if pasos["xubio"] and any(n not in propios for n in nombres):
+        x = pedido.get("xubio") or {}
+        try:
+            credenciales_xubio = servicio.xubio(
+                (x.get("usuario") or "").strip(),
+                x.get("clave") or "",
+                recordar=bool(x.get("recordar")),
+            )
+        except BotError as exc:
+            raise ErrorEjecucion(exc.mensaje, 422) from exc
+        xubio_usuario, xubio_clave = (
+            credenciales_xubio.usuario,
+            credenciales_xubio.clave,
+        )
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
     parametros = {
         "desde": desde,
@@ -847,6 +928,10 @@ def _iniciar(
         "por_cliente": por_cliente,
         "pasos": pasos,
         "carpeta": str(carpeta),
+<<<<<<< HEAD
+=======
+        "xubio_usuario": xubio_usuario,
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         "libro_propio": propios,
         "libros": libros,
     }
@@ -868,6 +953,7 @@ def _iniciar(
     if base_datos.activa():
         _guardar(ej)  # si el servidor se reinicia en el medio, queda que se cortó
 
+<<<<<<< HEAD
     _arrancar(ej, servicio)
     return ej
 
@@ -884,6 +970,20 @@ def _arrancar(ej: Ejecucion, servicio: ServicioCredenciales, reanudado: bool = F
 
 def responder_pausa(ej: Ejecucion, accion: str) -> None:
     if accion not in ("continuar", "cancelar", "frenar", "no_preguntar"):
+=======
+    hilo = threading.Thread(
+        target=_correr,
+        args=(ej, xubio_clave, servicio),
+        name=f"control-{ej.id}",
+        daemon=True,
+    )
+    hilo.start()
+    return ej
+
+
+def responder_pausa(ej: Ejecucion, accion: str) -> None:
+    if accion not in ("continuar", "cancelar", "no_preguntar"):
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         raise ErrorEjecucion("Acción desconocida.", 422)
     if ej.pausa is None:
         raise ErrorEjecucion("La ejecución no está esperando una respuesta.", 409)
@@ -903,6 +1003,7 @@ def cancelar(ej: Ejecucion) -> None:
         ej._evento.set()
 
 
+<<<<<<< HEAD
 def frenar(ej: Ejecucion) -> None:
     """Para el control al terminar el paso en curso, para seguirlo después: lo que
     falta queda pendiente (no omitido, como al cancelar)."""
@@ -975,6 +1076,8 @@ def reanudar(
     return ej
 
 
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 # --- El recorrido ---------------------------------------------------------------
 
 
@@ -994,8 +1097,11 @@ def listar_archivos(carpeta: Path, desde_ts: float | None = None) -> list[dict]:
             tipo = (
                 "auditoria"
                 if a.name.startswith(("AUX - ", "Control de facturas "))
+<<<<<<< HEAD
                 else "auxiliar_blanco"
                 if a.name.startswith(PREFIJO_AUXILIAR)
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
                 else "arca"
                 if a.name.startswith("Mis comprobantes")
                 else "xubio"
@@ -1023,11 +1129,15 @@ _NO_SE_REINTENTA = (
     ConfigInvalida,
     ConsentimientoRevocado,
     EmpresaNoEncontrada,
+<<<<<<< HEAD
     DemasiadosComprobantes,
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     Cancelado,
 )
 
 
+<<<<<<< HEAD
 def _dejar_auxiliar(ej: Ejecucion, cliente: str, operacion: str, desde: str, carpeta: Path, libro_propio: bool) -> None:
     """El FO 04-01 en blanco (formato y fórmulas) al lado del AUX, para llenarlo a mano.
     Si ya está no se toca: puede estar a medio llenar. Si no se puede armar, el control sigue igual."""
@@ -1041,6 +1151,8 @@ def _dejar_auxiliar(ej: Ejecucion, cliente: str, operacion: str, desde: str, car
         ej.registrar(f"      [AVISO] No se pudo dejar el auxiliar FO 04-01 de {operacion}: {exc}", "aviso")
 
 
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 def _correr_paso(ej: Ejecucion, paso: Paso, funcion) -> BaseException | None:
     paso.estado = "en_curso"
     paso.inicio = _ahora()
@@ -1096,8 +1208,11 @@ def _acciones_de_paso(paso: Paso) -> tuple[str, list[str]]:
         return "La PC se quedó sin internet.", ["Volver a correr"]
     if "no hubo conexión" in m:
         return f"No hubo conexión con {portal}.", ["Volver a correr"]
+<<<<<<< HEAD
     if portal == "ARCA" and "entre los perfiles" in m:
         return "El CUIT de ingreso a ARCA no representa a este cliente.", ["Corregir clave de ARCA"]
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     if "está abierto en otro programa" in m:
         return "Un archivo del control estaba abierto en otro programa.", ["Volver a correr"]
     # «No apareció el campo de la clave en 45 s (… o ARCA muy lenta)»: no se sabe
@@ -1109,6 +1224,7 @@ def _acciones_de_paso(paso: Paso) -> tuple[str, list[str]]:
             "o el CUIT de ingreso o la clave fiscal no son correctos.",
             ["Volver a correr", "Revisar clave de ARCA"],
         )
+<<<<<<< HEAD
     if portal == "Xubio" and ("credencial" in m or "client id" in m or "secret id" in m):
         # Falta, no la acepta o es de otra empresa.
         return paso.mensaje, ["Corregir credencial de Xubio"]
@@ -1116,6 +1232,12 @@ def _acciones_de_paso(paso: Paso) -> tuple[str, list[str]]:
         return f"No se pudo entrar a {portal}.", [f"Corregir clave de {portal}"]
     if "empresa" in m or "compañ" in m:
         return paso.mensaje, ["Corregir credencial de Xubio"]
+=======
+    if "clave" in m or "login" in m or "contraseña" in m or "credencial" in m or "iniciar sesión" in m:
+        return f"No se pudo entrar a {portal}.", [f"Corregir clave de {portal}"]
+    if "empresa" in m or "compañ" in m:
+        return "No se encontró la empresa en Xubio.", ["Revisar empresa en Xubio"]
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     if "no se encontró el archivo" in m or ("archivo" in m and "esperado" in m):
         return "Faltó el Excel de ARCA o de Xubio.", ["Revisar paso anterior"]
     if "tiempo" in m or "timeout" in m or "vencid" in m:
@@ -1146,6 +1268,7 @@ def _error_de_paso(cliente: str, paso: Paso) -> dict:
     }
 
 
+<<<<<<< HEAD
 def _olvidar_errores_de_paso(ej: Ejecucion, cli: ClienteEnCurso) -> None:
     """Se vuelven a armar cuando el cliente termina otra vez."""
     ej.advertencias[:] = [
@@ -1153,6 +1276,8 @@ def _olvidar_errores_de_paso(ej: Ejecucion, cli: ClienteEnCurso) -> None:
     ]
 
 
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 def _pasos_a_reintentar(ej: Ejecucion, cli: ClienteEnCurso) -> list[Paso]:
     """Pasos de ARCA o Xubio que fallaron por algo que un segundo intento puede arreglar."""
     return [
@@ -1165,6 +1290,7 @@ def _pasos_a_reintentar(ej: Ejecucion, cli: ClienteEnCurso) -> list[Paso]:
 
 
 def _esperar_o_cancelar(ej: Ejecucion, segundos: float) -> bool:
+<<<<<<< HEAD
     """Espera antes de un reintento; False si en el medio se canceló o frenó el control."""
     fin = time.monotonic() + max(0.0, segundos)
     while time.monotonic() < fin:
@@ -1195,6 +1321,15 @@ def _inicio_de(cli: ClienteEnCurso) -> float | None:
         except ValueError:
             continue
     return min(inicios, default=None)
+=======
+    """Espera antes de un reintento; False si en el medio se canceló el control."""
+    fin = time.monotonic() + max(0.0, segundos)
+    while time.monotonic() < fin:
+        if ej.cancelar_pedido:
+            return False
+        time.sleep(min(0.5, max(0.0, fin - time.monotonic())))
+    return not ej.cancelar_pedido
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 
 def _pausa(ej: Ejecucion, cliente: str) -> str:
@@ -1209,9 +1344,13 @@ def _pausa(ej: Ejecucion, cliente: str) -> str:
         "segundos": segundos,
     }
     ej.estado = "esperando"
+<<<<<<< HEAD
     # Si se pidió frenar o cancelar justo antes de abrir la pausa, no se espera.
     if not ej.corte_pedido:
         ej._evento.wait(segundos)
+=======
+    ej._evento.wait(segundos)
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     ej.pausa = None
     ej.estado = "en_curso"
     return ej._respuesta or "continuar"
@@ -1257,6 +1396,7 @@ class _HiloBot:
         self._ejecutor = None
 
 
+<<<<<<< HEAD
 def _correr(ej: Ejecucion, servicio: ServicioCredenciales, reanudado: bool = False) -> None:
     p = ej.parametros
     _, mes, anio = p["desde"].split("/")
@@ -1269,6 +1409,15 @@ def _correr(ej: Ejecucion, servicio: ServicioCredenciales, reanudado: bool = Fal
             ej.registrar(f"[REANUDADO] Sigue el control: {len(faltan)} cliente(s) por hacer. {', '.join(faltan)}".rstrip())
         else:
             ej.registrar("[INICIO] CONTROL DE FACTURAS")
+=======
+def _correr(ej: Ejecucion, xubio_clave: str, servicio: ServicioCredenciales) -> None:
+    p = ej.parametros
+    _, mes, anio = p["desde"].split("/")
+    hilo_arca = _HiloBot("arca", ej.registrar)
+    hilo_xubio = _HiloBot("xubio", ej.registrar)
+    try:
+        ej.registrar("[INICIO] CONTROL DE FACTURAS")
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         ej.registrar(
             f" Período {p['desde']} al {p['hasta']} · "
             f"{len(ej.clientes)} cliente(s) · usuario {ej.usuario}"
@@ -1280,15 +1429,22 @@ def _correr(ej: Ejecucion, servicio: ServicioCredenciales, reanudado: bool = Fal
             )
 
         # Cuándo empezó cada cliente (para listar sus archivos también al reintentar).
+<<<<<<< HEAD
         inicios: dict[int, float] = {
             i: t for i, c in enumerate(ej.clientes) if (t := _inicio_de(c)) is not None
         }
 
         def procesar_cliente(indice: int, cli: ClienteEnCurso, reintento: bool = False, sigue: bool = False) -> None:
+=======
+        inicios: dict[int, float] = {}
+
+        def procesar_cliente(indice: int, cli: ClienteEnCurso, reintento: bool = False) -> None:
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
             """Un cliente: ARCA y Xubio en paralelo y después la auditoría.
 
             `reintento`: vuelve a correr solo los pasos que fallaron (y las
             auditorías que no se pudieron hacer), en la misma carpeta del control.
+<<<<<<< HEAD
             `sigue`: se había frenado por la mitad; hace los pasos que quedaron
             pendientes (los que fallaron los vuelve a probar el reintento del final).
             """
@@ -1296,6 +1452,11 @@ def _correr(ej: Ejecucion, servicio: ServicioCredenciales, reanudado: bool = Fal
             def toca(paso: Paso) -> bool:
                 if sigue:
                     return paso.estado == "pendiente"
+=======
+            """
+
+            def toca(paso: Paso) -> bool:
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
                 return not reintento or paso.estado in ("pendiente", "error")
 
             # Su período y sus operaciones (pueden ser distintos a los del resto).
@@ -1306,8 +1467,11 @@ def _correr(ej: Ejecucion, servicio: ServicioCredenciales, reanudado: bool = Fal
             cli.estado = "en_curso"
             if reintento:
                 ej.registrar(f"[REINTENTO {indice + 1}/{len(ej.clientes)}] {cli.nombre}")
+<<<<<<< HEAD
             elif sigue:
                 ej.registrar(f"[{indice + 1}/{len(ej.clientes)}] SIGUE: {cli.nombre}")
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
             else:
                 ej.registrar(f"[{indice + 1}/{len(ej.clientes)}] PROCESANDO: {cli.nombre}")
             if cli.nombre in (ej.parametros.get("por_cliente") or {}):
@@ -1330,7 +1494,11 @@ def _correr(ej: Ejecucion, servicio: ServicioCredenciales, reanudado: bool = Fal
 
             # Cada control tiene su carpeta: Control de facturas/1er control, 2do...
             # El reintento usa la misma (si no se borró por quedar vacía).
+<<<<<<< HEAD
             if (reintento or sigue) and cli.carpeta and Path(cli.carpeta).is_dir():
+=======
+            if reintento and cli.carpeta and Path(cli.carpeta).is_dir():
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
                 carpeta = Path(cli.carpeta)
             else:
                 carpeta, _ = nueva_carpeta_control(
@@ -1341,10 +1509,15 @@ def _correr(ej: Ejecucion, servicio: ServicioCredenciales, reanudado: bool = Fal
             inicio_cliente = inicios.setdefault(indice, time.time())
 
             servicio_arca = None
+<<<<<<< HEAD
 
             def no_llego(paso: Paso) -> None:
                 # Al cancelar no se hace; al frenar queda pendiente para cuando se reanude.
                 paso.estado = "omitido" if ej.cancelar_pedido else "pendiente"
+=======
+            # Libros de Xubio («Ventas»/«Compras») que no se pudieron bajar.
+            xubio_fallidos: set[str] = set()
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
             def hacer_arca(sesion, tipo, _cuit_repres=cuit_repres, _cli=cli.nombre):
                 nonlocal servicio_arca
@@ -1403,8 +1576,13 @@ def _correr(ej: Ejecucion, servicio: ServicioCredenciales, reanudado: bool = Fal
                 nonlocal servicio_arca
                 try:
                     for paso in _pasos:
+<<<<<<< HEAD
                         if ej.corte_pedido:
                             no_llego(paso)
+=======
+                        if ej.cancelar_pedido:
+                            paso.estado = "omitido"
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
                             continue
                         ej.registrar(f" -> {paso.etiqueta}")
                         tipo = "Emitidos" if paso.id == "arca_ventas" else "Recibidos"
@@ -1425,6 +1603,7 @@ def _correr(ej: Ejecucion, servicio: ServicioCredenciales, reanudado: bool = Fal
                             pass
                         servicio_arca = None
 
+<<<<<<< HEAD
             def correr_paso_xubio(_gestor, _pasos=[x for x in cli.pasos if x.id == "xubio" and toca(x)]):
                 """Hilo de Xubio: corre a la par de ARCA."""
                 for paso in _pasos:
@@ -1433,6 +1612,15 @@ def _correr(ej: Ejecucion, servicio: ServicioCredenciales, reanudado: bool = Fal
                         continue
                     ej.registrar(f" -> {paso.etiqueta}")
                     cli.xubio_fallidos = []
+=======
+            def correr_paso_xubio(gestor, _pasos=[x for x in cli.pasos if x.id == "xubio" and toca(x)]):
+                """Hilo de Xubio: corre a la par de ARCA."""
+                for paso in _pasos:
+                    if ej.cancelar_pedido:
+                        paso.estado = "omitido"
+                        continue
+                    ej.registrar(f" -> {paso.etiqueta}")
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
                     def hacer_libro_propio(_cli=cli.nombre, _carpeta=carpeta):
                         """Copia el Libro IVA cargado a mano con el nombre que espera la auditoría."""
@@ -1457,7 +1645,15 @@ def _correr(ej: Ejecucion, servicio: ServicioCredenciales, reanudado: bool = Fal
                     def hacer_xubio():
                         if cli.nombre in p.get("libro_propio", []):
                             return hacer_libro_propio()
+<<<<<<< HEAD
                         resultado = servicio.sesion_xubio(cli.nombre, ej.registrar).descargar(
+=======
+                        sesion = gestor.xubio(p["xubio_usuario"], xubio_clave)
+                        url = sesion.cambiar_empresa(cli.nombre)
+                        if isinstance(url, str) and es_url_de_xubio(url):
+                            cli.xubio_url = url
+                        resultado = sesion.descargar(
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
                             cli.nombre,
                             p["desde"],
                             p["hasta"],
@@ -1465,11 +1661,16 @@ def _correr(ej: Ejecucion, servicio: ServicioCredenciales, reanudado: bool = Fal
                             p["compras"],
                             str(carpeta),
                         )
+<<<<<<< HEAD
                         # Si falla un libro se anota y sigue con el otro:
+=======
+                        # El bot anota la falla de un libro y sigue con el otro:
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
                         # se guarda cuál falló para no auditar contra un libro vacío.
                         for e in getattr(resultado, "errores", None) or []:
                             tipo_fallido = (e.get("detalle") or {}).get("tipo")
                             if tipo_fallido:
+<<<<<<< HEAD
                                 cli.xubio_fallidos.append(tipo_fallido)
                         return resultado
 
@@ -1478,6 +1679,17 @@ def _correr(ej: Ejecucion, servicio: ServicioCredenciales, reanudado: bool = Fal
 
             # ARCA y Xubio no dependen uno del otro: se bajan en paralelo, cada
             # uno en su hilo (ARCA con su navegador; Xubio, por su API). La auditoría espera a los dos.
+=======
+                                xubio_fallidos.add(tipo_fallido)
+                        return resultado
+
+                    if _correr_paso(ej, paso, hacer_xubio) is not None:
+                        gestor.descartar_xubio()
+                    cli.archivos = listar_archivos(carpeta, inicio_cliente)
+
+            # ARCA y Xubio no dependen uno del otro: se bajan en paralelo, cada
+            # uno en su hilo con su navegador. La auditoría espera a los dos.
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
             futuros = []
             if any(x.id.startswith("arca_") and toca(x) for x in cli.pasos):
                 futuros.append(hilo_arca.enviar(correr_pasos_arca))
@@ -1489,8 +1701,13 @@ def _correr(ej: Ejecucion, servicio: ServicioCredenciales, reanudado: bool = Fal
             for paso in cli.pasos:
                 if not paso.id.startswith("auditoria_") or not toca(paso):
                     continue
+<<<<<<< HEAD
                 if ej.corte_pedido:
                     no_llego(paso)
+=======
+                if ej.cancelar_pedido:
+                    paso.estado = "omitido"
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
                     continue
                 operacion = "Ventas" if paso.id == "auditoria_ventas" else "Compras"
                 # Sin la descarga de ARCA o de Xubio no hay nada que cruzar: el
@@ -1503,7 +1720,11 @@ def _correr(ej: Ejecucion, servicio: ServicioCredenciales, reanudado: bool = Fal
                     if (x.id == f"arca_{operacion.lower()}" and x.estado in ("error", "aviso"))
                     or (x.id == "xubio" and x.estado == "error")
                 ]
+<<<<<<< HEAD
                 if operacion in cli.xubio_fallidos:
+=======
+                if operacion in xubio_fallidos:
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
                     fallidos.append(f"Xubio (Libro IVA {operacion})")
                 if fallidos:
                     paso.estado = "omitido"
@@ -1535,8 +1756,11 @@ def _correr(ej: Ejecucion, servicio: ServicioCredenciales, reanudado: bool = Fal
                 # (ventana de errores en la web).
                 for e in errores_auditoria:
                     ej.advertencias.append({**e, "cliente": cli.nombre})
+<<<<<<< HEAD
                 if paso.estado == "ok":
                     _dejar_auxiliar(ej, cli.nombre, operacion, p["desde"], carpeta, cli.nombre in p.get("libro_propio", []))
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
             # Pasos que fallaron (login, empresa de Xubio, descargas...): también
             # van a la ventana de errores, con qué revisar.
@@ -1560,6 +1784,7 @@ def _correr(ej: Ejecucion, servicio: ServicioCredenciales, reanudado: bool = Fal
             )
             if ej.cancelar_pedido and any(x.estado == "omitido" for x in cli.pasos):
                 cli.estado = "cancelado"
+<<<<<<< HEAD
             elif _falta_hacer(cli):
                 cli.estado = "pendiente"  # se frenó por la mitad: lo que falta se hace al reanudar
             ej.registrar("-----------------------------------------")
@@ -1579,6 +1804,19 @@ def _correr(ej: Ejecucion, servicio: ServicioCredenciales, reanudado: bool = Fal
                     ej.cancelar_pedido = True
                 elif accion == "frenar":
                     ej.frenar_pedido = True
+=======
+            ej.registrar("-----------------------------------------")
+
+        for indice, cli in enumerate(ej.clientes):
+            if ej.cancelar_pedido:
+                break
+            procesar_cliente(indice, cli)
+
+            if indice < len(ej.clientes) - 1 and not ej.cancelar_pedido:
+                accion = _pausa(ej, cli.nombre)
+                if accion == "cancelar":
+                    ej.cancelar_pedido = True
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
                 elif accion == "no_preguntar":
                     ej.preguntar = False
 
@@ -1592,7 +1830,11 @@ def _correr(ej: Ejecucion, servicio: ServicioCredenciales, reanudado: bool = Fal
             a_reintentar = [
                 (indice, cli) for indice, cli in enumerate(ej.clientes) if _pasos_a_reintentar(ej, cli)
             ]
+<<<<<<< HEAD
             if not a_reintentar or ej.corte_pedido:
+=======
+            if not a_reintentar or ej.cancelar_pedido:
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
                 break
             espera = config.REINTENTO_ESPERA_S * vuelta
             ej.registrar(
@@ -1607,7 +1849,11 @@ def _correr(ej: Ejecucion, servicio: ServicioCredenciales, reanudado: bool = Fal
             if not _esperar_o_cancelar(ej, espera):
                 break
             for indice, cli in a_reintentar:
+<<<<<<< HEAD
                 if ej.corte_pedido:
+=======
+                if ej.cancelar_pedido:
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
                     break
                 fallidos = _pasos_a_reintentar(ej, cli)
                 etiquetas = [x.etiqueta for x in fallidos]
@@ -1621,10 +1867,19 @@ def _correr(ej: Ejecucion, servicio: ServicioCredenciales, reanudado: bool = Fal
                     if x.id.startswith("auditoria_") and x.id.split("_", 1)[1] in ops and x.estado != "ok":
                         x.estado, x.mensaje, x.inicio, x.fin = "pendiente", "", None, None
                 # Los errores de paso de este cliente se vuelven a armar al terminar.
+<<<<<<< HEAD
                 _olvidar_errores_de_paso(ej, cli)
                 procesar_cliente(indice, cli, reintento=True)
                 if any(x.estado in ("pendiente", "omitido") for x in fallidos):
                     break  # se frenó o canceló antes de volver a probarlos todos
+=======
+                ej.advertencias[:] = [
+                    a
+                    for a in ej.advertencias
+                    if not (a.get("cliente") == cli.nombre and a.get("tipo") == "paso_error")
+                ]
+                procesar_cliente(indice, cli, reintento=True)
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
                 siguen = [x for x in cli.pasos if x.etiqueta in etiquetas and x.estado == "error"]
                 if not siguen:
                     ej.registrar(
@@ -1641,11 +1896,22 @@ def _correr(ej: Ejecucion, servicio: ServicioCredenciales, reanudado: bool = Fal
                     )
 
         if ej.cancelar_pedido:
+<<<<<<< HEAD
             _cerrar_cancelado(ej)
         elif ej.frenar_pedido and any(_falta_hacer(c) or _pasos_a_reintentar(ej, c) for c in ej.clientes):
             # El estado cambia al final, con los navegadores cerrados: si no, se podría
             # reanudar mientras este hilo todavía está terminando.
             frenado = True
+=======
+            for c in ej.clientes:
+                if c.estado == "pendiente":
+                    c.estado = "cancelado"
+                    for x in c.pasos:
+                        x.estado = "omitido"
+            ej.estado = "cancelada"
+            ej.mensaje = "Se canceló el control."
+            ej.registrar("[CANCELADO] PROCESO CANCELADO.", "aviso")
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         else:
             ej.estado = "finalizada"
             con_errores = sum(1 for c in ej.clientes if c.estado == "con_errores")
@@ -1665,6 +1931,7 @@ def _correr(ej: Ejecucion, servicio: ServicioCredenciales, reanudado: bool = Fal
         ej.pausa = None
         ej.cliente_actual = -1
         ej.terminada = _ahora()
+<<<<<<< HEAD
         if frenado and ej.cancelar_pedido:
             _cerrar_cancelado(ej)  # se canceló mientras se terminaba de frenar
         elif frenado:
@@ -1677,6 +1944,8 @@ def _correr(ej: Ejecucion, servicio: ServicioCredenciales, reanudado: bool = Fal
             ej.registrar(f"[FRENADO] {ej.mensaje} «Reanudar» sigue con lo que falta.", "aviso")
             ej.estado = "frenada"
         ej.frenar_pedido = False
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         _guardar(ej)
 
 
@@ -1865,8 +2134,12 @@ def originales_arca_de(ej: Ejecucion, indice: int, operacion: str) -> list[Path]
             "control para subirlo a Xubio.",
             404,
         )
+<<<<<<< HEAD
     # En el orden en que se bajaron: por nombre, «… (2).zip» queda antes que el primero.
     return sorted((ruta_archivo(ej, indice, n) for n in nombres), key=lambda r: (r.stat().st_mtime_ns, len(r.name)))
+=======
+    return [ruta_archivo(ej, indice, n) for n in nombres]
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 
 def aplicar_cambios(ej: Ejecucion, cambios: list[dict]) -> dict:

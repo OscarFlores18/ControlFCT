@@ -1,7 +1,11 @@
 """Maestros de Xubio por cliente (XubioMaestrosService): proveedores, productos y
 percepciones de cada empresa, indexados por el CUIT limpio (11 dígitos) del cliente.
 
+<<<<<<< HEAD
 Nada de esto está en el código: se trae por la API de Xubio («Traer de Xubio» en el
+=======
+Nada de esto está en el código: lo trae el bot de Xubio («Traer de Xubio» en el
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 Conversor) o se edita por la API. Queda en ``data/xubio_maestros.json``:
 
     {

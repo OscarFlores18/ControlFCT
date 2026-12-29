@@ -17,7 +17,11 @@
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
             "assets": [{ "glob": "**/*", "input": "public" }],
+<<<<<<< HEAD
             "styles": ["src/styles.css", "src/styles-liquidacion.css"],
+=======
+            "styles": ["src/styles.css"],
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
             "allowedCommonJsDependencies": ["sweetalert2"]
           },
           "configurations": {
@@ -26,7 +30,11 @@
                 { "replace": "src/environments/environment.ts", "with": "src/environments/environment.production.ts" }
               ],
               "budgets": [
+<<<<<<< HEAD
                 { "type": "initial", "maximumWarning": "600kB", "maximumError": "1MB" },
+=======
+                { "type": "initial", "maximumWarning": "500kB", "maximumError": "1MB" },
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
                 { "type": "anyComponentStyle", "maximumWarning": "4kB", "maximumError": "20kB" }
               ],
               "outputHashing": "all"

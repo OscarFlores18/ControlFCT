@@ -10,8 +10,13 @@ import pandas as pd
 import pytest
 from openpyxl import Workbook
 
+<<<<<<< HEAD
 from backend.app.bots.arca import BOTON_EXCEL, DemasiadosComprobantes, SesionArca
 from backend.app.core.errors import SesionVencida, TimeoutDescarga
+=======
+from backend.app.bots.arca import SesionArca
+from backend.app.core.errors import TimeoutDescarga
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 
 class _Servicio:
@@ -21,7 +26,10 @@ class _Servicio:
 
     def __init__(self, por_dia: dict[str, int], tope: int = 500) -> None:
         self.por_dia, self.tope, self.rango = por_dia, tope, ""
+<<<<<<< HEAD
         self.lento = 0  # cuántas búsquedas no muestran ni los resultados
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         self.first = self
         self.value = self
         self.suggested_filename = "Mis Comprobantes Emitidos.xlsx"
@@ -45,10 +53,14 @@ class _Servicio:
         return "<html></html>"
 
     def wait_for_selector(self, selector: str, **_):
+<<<<<<< HEAD
         if self.lento > 0 and "excel" in selector:
             self.lento -= 1
             raise RuntimeError("Timeout 30000ms exceeded")
         if selector == BOTON_EXCEL and sum(self.por_dia.get(d, 0) for d in self._dias()) > self.tope:
+=======
+        if "excel" in selector and sum(self.por_dia.get(d, 0) for d in self._dias()) > self.tope:
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
             raise RuntimeError("Timeout 30000ms exceeded")
         return self
 
@@ -96,6 +108,7 @@ def test_sigue_partiendo_por_debajo_de_15_dias(monkeypatch, tmp_path: Path):
     assert [f.name for f in tmp_path.iterdir()] == [Path(resultado.archivos[0]).name]
 
 
+<<<<<<< HEAD
 def test_un_solo_dia_que_pasa_el_limite_corta_con_un_error_claro(monkeypatch, tmp_path: Path):
     sesion, pedidos = _sesion(monkeypatch)
     with pytest.raises(DemasiadosComprobantes, match="El 01/04/2026 tiene más comprobantes Emitidos"):
@@ -182,3 +195,10 @@ def test_perfil_que_no_esta_no_se_reintenta_y_manda_a_corregir_el_ingreso():
     paso = Paso(id="arca_ventas", etiqueta="ARCA · Ventas", estado="error",
                 mensaje="ARCA no muestra el CUIT 20-11111111-2 entre los perfiles del CUIT de ingreso.")
     assert _acciones_de_paso(paso)[1] == ["Corregir clave de ARCA"]
+=======
+def test_si_no_entrega_ni_un_dia_corta_con_un_error_claro(monkeypatch, tmp_path: Path):
+    sesion, pedidos = _sesion(monkeypatch)
+    with pytest.raises(TimeoutDescarga, match="del 01/04/2026, ni pidiendo ese día solo"):
+        sesion.descargar(_Servicio({"01/04/2026": 1}, tope=0), "Emitidos", "01/04/2026", "30/04/2026", "C", str(tmp_path))
+    assert pedidos[-1] == "01/04/2026 - 01/04/2026" and len(pedidos) == 6
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf

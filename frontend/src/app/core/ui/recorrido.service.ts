@@ -57,11 +57,24 @@ const RECORRIDOS: Record<string, PasoRecorrido[]> = {
       ],
     },
     {
+<<<<<<< HEAD
+=======
+      objetivo: 'xubio',
+      titulo: 'Cuenta de Xubio',
+      texto: 'El usuario del estudio con el que el bot entra a Xubio. Elige la empresa de cada cliente por su nombre.',
+      puntos: ['Si guardás la contraseña, la próxima vez no hace falta escribirla.'],
+    },
+    {
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
       objetivo: 'ejecutar',
       titulo: 'Ejecutar',
       texto: 'Arranca los bots y te lleva a la pantalla del control para ver el avance.',
       puntos: [
+<<<<<<< HEAD
         'Si falta algo (clientes, período, operaciones), abajo te dice qué.',
+=======
+        'Si falta algo (clientes, período, contraseña), abajo te dice qué.',
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         'Atajo: Ctrl + Enter.',
         'La próxima vez se cargan solos los clientes y el período del último control.',
       ],
@@ -76,17 +89,30 @@ const RECORRIDOS: Record<string, PasoRecorrido[]> = {
     {
       objetivo: 'estado',
       titulo: 'Qué control es',
+<<<<<<< HEAD
       texto: 'El mes, cuándo empezó, de qué cliente es y cómo terminó.',
       puntos: ['Mientras corre ves quién se está procesando y cuánto falta. Con «Frenar» para y después lo reanudás con los clientes que faltan; «Cancelar» lo corta del todo.'],
+=======
+      texto: 'El mes, cuándo empezó, cuántos clientes y comprobantes, y cómo terminó.',
+      puntos: ['Mientras corre ves quién se está procesando y cuánto falta, y lo podés cancelar.'],
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     },
     {
       objetivo: 'tareas',
       titulo: 'Qué hay que hacer',
+<<<<<<< HEAD
       texto: 'Al terminar, es lo primero que se ve: cuántos comprobantes coinciden y cuántos hay para cargar, corregir o consultar. El número es lo que queda pendiente.',
       puntos: [
         '«Cargar en Xubio»: lo que está en ARCA y falta en el Libro IVA, con la suma de IVA y total de lo tildado. Destildá lo que no va.',
         '«Corregir en Xubio»: tildá los errores de carga y «Aplicar cambios» los corrige en el Excel con el dato de ARCA y vuelve a cruzar.',
         '«Consultar al cliente»: lo que está en el libro y no en ARCA, o no suma.',
+=======
+      texto: 'Al terminar, es lo primero que se ve: las tareas en el orden en que conviene hacerlas. El número es lo que queda pendiente.',
+      puntos: [
+        '«⬆ Subir a Xubio»: lo que está en ARCA y falta en el Libro IVA. Destildá lo que no va.',
+        '«Aplicar cambios»: corrige en el Libro IVA los errores de carga con el dato de ARCA y vuelve a cruzar.',
+        '«A revisar»: lo que está en el libro y no en ARCA; hay que preguntarle al cliente.',
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
       ],
     },
     {
@@ -96,7 +122,10 @@ const RECORRIDOS: Record<string, PasoRecorrido[]> = {
       puntos: [
         '«Subir a Xubio»: de ARCA y no está en el libro. Las liquidaciones bancarias vienen destildadas: ya están en Xubio dentro del extracto.',
         '«Error»: está en los dos pero distinto. Tildalo y «Aplicar cambios» lo corrige.',
+<<<<<<< HEAD
         'En azul, los que tienen el mismo total pero otro IVA: se corrigen a mano en Xubio.',
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         '«Las columnas no suman el total»: facturas de ARCA donde neto + IVA + otros no da el total.',
         'Un clic en un comprobante o CUIT lo copia.',
         'Abajo, «Descargar hallazgos (Excel)» los guarda como registro.',
@@ -105,11 +134,16 @@ const RECORRIDOS: Record<string, PasoRecorrido[]> = {
     {
       objetivo: 'hallazgos',
       titulo: 'Consultar al cliente',
+<<<<<<< HEAD
       texto: 'En «A revisar», «✉ Consultar al cliente» deja el mail ya armado (saludo, tabla de comprobantes y período) en los Borradores de tu Gmail. No se envía solo: lo revisás y lo mandás vos.',
       puntos: [
         'La primera vez te pide conectar Gmail. Una vez guardado, el mismo botón abre tus Borradores.',
         'En «Subir a Xubio», «Pedir que las carguen» adjunta el Excel de lo que falta.',
       ],
+=======
+      texto: 'En «A revisar», «✉ Consultar al cliente» abre Gmail con el mail ya armado (saludo, tabla de comprobantes y período) al mail del cliente.',
+      puntos: ['En «Subir a Xubio», «Pedir que las carguen» adjunta el Excel de lo que falta.'],
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     },
     {
       objetivo: 'clientes-ej',
@@ -124,8 +158,13 @@ const RECORRIDOS: Record<string, PasoRecorrido[]> = {
     {
       objetivo: 'historial',
       titulo: 'Historial',
+<<<<<<< HEAD
       texto: 'Todos los controles, del más nuevo al más viejo: la fecha, el cliente, el mes y cuántos clientes terminaron bien. Tocá uno para abrirlo.',
       puntos: ['«Buscar / por mes» muestra cada mes con sus clientes: qué está al día, qué falta y a quién no controlaste.', 'Con «Borrar», arriba a la derecha del control, lo sacás de la lista; los Excel quedan en las carpetas.'],
+=======
+      texto: 'Cada mes con sus clientes: qué está al día, qué falta cargar y a quién no controlaste. Tocá una línea para abrir ese control.',
+      puntos: ['Buscá por cliente o por mes.', 'En «Por día» están todos los controles en orden; con el tachito sacás uno de la lista y los Excel quedan en las carpetas.'],
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     },
   ],
   'convertir-aux': [
@@ -148,7 +187,11 @@ const RECORRIDOS: Record<string, PasoRecorrido[]> = {
     {
       objetivo: 'resultado',
       titulo: 'Subilos',
+<<<<<<< HEAD
       texto: 'Confirmá la empresa y tocá «Subir a Xubio»: la app los carga por la API de Xubio y te dice cómo le fue a cada uno. Los que ya están no se repiten.',
+=======
+      texto: 'Confirmá la empresa y tocá «Subir a Xubio»: el bot carga el archivo, aprieta «Importar» y te avisa lo que contestó Xubio.',
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
       puntos: ['Si preferís, descargá el archivo y lo importás a mano en Xubio.'],
     },
   ],
@@ -194,6 +237,7 @@ const RECORRIDOS: Record<string, PasoRecorrido[]> = {
     {
       objetivo: '',
       titulo: 'Clientes',
+<<<<<<< HEAD
       texto: 'Los datos para entrar a ARCA y a la API de Xubio por cada cliente.',
     },
     {
@@ -203,11 +247,30 @@ const RECORRIDOS: Record<string, PasoRecorrido[]> = {
       puntos: [
         'El nombre del cliente (también es el de su carpeta).',
         'El Client ID y el Secret ID de la API de Xubio de esa empresa.',
+=======
+      texto: 'Los datos que necesitan los bots para entrar a ARCA y a Xubio por cada cliente.',
+    },
+    {
+      objetivo: 'nuevo-cliente',
+      titulo: 'Nuevo cliente',
+      texto: 'Cargá los datos de un cliente.',
+      puntos: [
+        'El nombre, tal como figura en Xubio (así el bot elige la empresa).',
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         'La CUIT con la que se entra a ARCA y su clave fiscal.',
         'La CUIT de la empresa que se controla.',
       ],
     },
     {
+<<<<<<< HEAD
+=======
+      objetivo: 'json-clientes',
+      titulo: 'Cargar muchos de una vez',
+      texto: 'Pegá el JSON de clientes (el formato del config.json). Mientras escribís te dice cuántos detectó, cuáles son nuevos y cuáles ya existen.',
+      puntos: ['A los que ya existen se les actualizan los datos de ARCA: no se duplican.'],
+    },
+    {
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
       objetivo: 'lista-clientes',
       titulo: 'Listado',
       texto: 'Tocá un cliente para editarlo.',

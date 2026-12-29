@@ -12,6 +12,7 @@ from backend.app.core import config
 from backend.app.main import create_app
 
 
+<<<<<<< HEAD
 @pytest.fixture(autouse=True)
 def sin_lo_de_esta_pc(monkeypatch):
     """Que no dependan de la contraseña de Clientes de esta PC ni le pregunten a Gemini."""
@@ -21,6 +22,8 @@ def sin_lo_de_esta_pc(monkeypatch):
     monkeypatch.setattr(rubro, "_preguntar", lambda *_a, **_k: "")
 
 
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 @pytest.fixture
 def entorno(tmp_path, monkeypatch):
     """Backend con datos, salidas y logs dentro de `tmp_path`."""
@@ -66,7 +69,11 @@ def cliente_demo(entorno):
                 "clave": "secreto",
                 "cuit_representado": "20222222223",
             },
+<<<<<<< HEAD
             "xubio": {"client_id": "app-acme", "secret_id": "secreto-acme"},
+=======
+            "xubio": {"url": "/NXV/empresa/acme"},
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         },
     )
     assert respuesta.status_code == 201, respuesta.text
@@ -74,6 +81,7 @@ def cliente_demo(entorno):
 
 
 @pytest.fixture(autouse=True)
+<<<<<<< HEAD
 def _sin_bot_de_xubio(monkeypatch, tmp_path):
     """Ningún test abre Xubio de verdad ni escribe en su base real."""
     from backend.app.core import base_xubio
@@ -91,6 +99,8 @@ def _sin_bot_de_xubio(monkeypatch, tmp_path):
 
 
 @pytest.fixture(autouse=True)
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 def _gemini_con_tres_modelos(monkeypatch):
     """Los tests de Gemini cuentan con tres modelos (el principal y dos de respaldo) y
     sin memoria de cupos agotados ni de saturados entre un test y otro."""
@@ -112,10 +122,21 @@ def _gemini_sin_memoria_de_opciones(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _nunca_xubio_de_verdad(monkeypatch):
+<<<<<<< HEAD
     """Un test que se olvide de su Xubio falso falla acá, en vez de cargar algo de verdad."""
     from backend.app.xubio_api import cliente
 
     monkeypatch.setattr(cliente, "BASE", "http://127.0.0.1:9/xubio-de-verdad-prohibido-en-tests")
+=======
+    """La subida a Xubio aprieta «Importar» sola: un test que se olvide de poner su bot
+    falso falla acá, en vez de abrir Xubio y subir algo de verdad."""
+    from backend.app.services import importacion_xubio
+
+    def _prohibido(*a, **k):
+        raise AssertionError("Un test intentó abrir Xubio de verdad: usá un bot falso.")
+
+    monkeypatch.setattr(importacion_xubio, "SesionXubio", _prohibido)
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 
 @pytest.fixture(autouse=True)

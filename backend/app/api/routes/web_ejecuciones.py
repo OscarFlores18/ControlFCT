@@ -79,6 +79,15 @@ class Pasos(BaseModel):
     auditoria: bool = True
 
 
+<<<<<<< HEAD
+=======
+class CredencialXubio(BaseModel):
+    usuario: str = ""
+    clave: str = ""
+    recordar: bool = False
+
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 class PedidoEjecucion(BaseModel):
     clientes: list[str]
     desde: str
@@ -87,6 +96,10 @@ class PedidoEjecucion(BaseModel):
     compras: bool = False
     pasos: Pasos = Field(default_factory=Pasos)
     carpeta: str = ""
+<<<<<<< HEAD
+=======
+    xubio: CredencialXubio = Field(default_factory=CredencialXubio)
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     # Clientes sin Xubio (MATERIALES SAN FERNANDO): {cliente: {"Compras": id, "Ventas": id}}
     # con los Libros IVA que se cargaron a mano en /libros-propios.
     libros: dict[str, dict[str, str]] = Field(default_factory=dict)
@@ -188,6 +201,7 @@ def cancelar_ejecucion(ejecucion_id: str) -> dict:
     return ej.resumen()
 
 
+<<<<<<< HEAD
 @router.post("/ejecuciones/{ejecucion_id}/frenar")
 def frenar_ejecucion(ejecucion_id: str) -> dict:
     """Para al terminar el paso en curso; lo que falta se sigue con «reanudar»."""
@@ -214,6 +228,8 @@ def reanudar_ejecucion(
     return ej.resumen()
 
 
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 @router.get("/ejecuciones/{ejecucion_id}/clientes/{indice}/archivos/{nombre}")
 def descargar_archivo_ejecucion(
     ejecucion_id: str, indice: int, nombre: str
@@ -324,13 +340,18 @@ def faltantes_excel_ejecucion(ejecucion_id: str, indice: int, operacion: str | N
 
 class CsvXubioRequest(BaseModel):
     operacion: Literal["Ventas", "Compras"]
+<<<<<<< HEAD
     # Destildadas en la pantalla («CUIT|comprobante»): no van a Xubio.
+=======
+    # Ya no se usa: va el archivo de ARCA entero (queda por compatibilidad).
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     excluir: list[str] = Field(default_factory=list, max_length=5000)
 
 
 @router.post("/ejecuciones/{ejecucion_id}/clientes/{indice}/csv-xubio")
 def csv_xubio_ejecucion(ejecucion_id: str, indice: int, body: CsvXubioRequest) -> dict:
     """«Subir a Xubio» desde un control: el .zip que exportó ARCA con «CSV» en ese
+<<<<<<< HEAD
     control, con su nombre y su CSV de adentro tal cual, pero solo con las líneas de
     los comprobantes tildados (los que no están en el Libro IVA). Subir el período
     entero mandaba de nuevo lo que ya está en Xubio y la importación fallaba o quedaba
@@ -340,6 +361,11 @@ def csv_xubio_ejecucion(ejecucion_id: str, indice: int, body: CsvXubioRequest) -
 
     from ...auditor.csv_arca import clave_fila, filas_de_tabla
     from ...auditor.csv_original import CsvArcaIlegible, claves_de_faltantes, filtrar_csv_arca, unir_partes, zip_como_arca
+=======
+    control, tal cual (Xubio no acepta un archivo armado por la app). Devuelve un
+    ResultadoConversion, como /convertir-aux, con ``zips[op].original = True``."""
+    from ...auditor.csv_arca import filas_de_tabla
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
     op = body.operacion
     try:
@@ -354,6 +380,7 @@ def csv_xubio_ejecucion(ejecucion_id: str, indice: int, body: CsvXubioRequest) -
     cliente = ej.clientes[indice].nombre
     periodo = datos_del_nombre(aux)[1] if aux else None
     item: dict = {"cliente": cliente, "periodo": periodo, "archivos": [r.name for r in rutas], "partidas": {}, "filas": {}, "zips": {}, "excel": None, "avisos": [], "error": None}
+<<<<<<< HEAD
     ruta = rutas[0]
     try:
         contenido = ruta.read_bytes()
@@ -364,6 +391,17 @@ def csv_xubio_ejecucion(ejecucion_id: str, indice: int, body: CsvXubioRequest) -
             if contenido is None:
                 raise ValueError("no es el .zip de siempre: volvé a correr el control")
             item["avisos"].append(f"{op}: ARCA lo entregó en {len(rutas)} partes; se unieron en un solo archivo.")
+=======
+    if len(rutas) > 1:
+        item["error"] = (
+            f"ARCA entregó el CSV de {op} en {len(rutas)} partes (el período se pidió en tramos). "
+            "Subilas a Xubio a mano desde la carpeta del control: " + ", ".join(r.name for r in rutas)
+        )
+        return {"resultados": [item]}
+    ruta = rutas[0]
+    try:
+        contenido = ruta.read_bytes()
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         nombre = importacion_srv.nombre_original(ruta.name, contenido)
         with zipfile.ZipFile(io.BytesIO(contenido)) as z:
             (csv_adentro,) = [n for n in z.namelist() if n.lower().endswith(".csv")]
@@ -372,6 +410,7 @@ def csv_xubio_ejecucion(ejecucion_id: str, indice: int, body: CsvXubioRequest) -
         item["error"] = f"No se pudo leer el archivo de ARCA «{ruta.name}»: {getattr(exc, 'mensaje', exc)}"
         return {"resultados": [item]}
 
+<<<<<<< HEAD
     entero = os.getenv("MODULONUEVO_XUBIO_ARCHIVO_ENTERO", "").strip().lower() in ("1", "true", "si", "sí")
     if aux and not entero:
         tabla = leer_faltantes_de_control(ejecuciones_srv.ruta_archivo(ej, indice, aux), op)
@@ -411,6 +450,8 @@ def csv_xubio_ejecucion(ejecucion_id: str, indice: int, body: CsvXubioRequest) -
             )
         return {"resultados": [item]}
 
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     item["partidas"][op] = comprobantes
     item["zips"][op] = {"nombre": nombre, "contenido": base64.b64encode(contenido).decode("ascii"), "original": True}
     if aux:
@@ -498,7 +539,11 @@ def aplicar_cambios_ejecucion(
 
 class SubidoRequest(BaseModel):
     operacion: str = Field(pattern="^(Ventas|Compras)$")
+<<<<<<< HEAD
     # «xubio»: lo cargó la app; «manual»: lo dijo la persona; null: deshacer.
+=======
+    # «xubio»: lo importó el bot; «manual»: lo dijo la persona; null: deshacer.
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     como: str | None = Field(default=None, pattern="^(xubio|manual)$")
 
 

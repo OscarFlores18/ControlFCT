@@ -1,6 +1,10 @@
 """Compras a Xubio: IVA en pesos, exento, punto de venta, letra/tipo, tributos y la
 revisión previa contra los maestros de Xubio."""
 
+<<<<<<< HEAD
+=======
+from backend.app.bots.xubio import leer_proveedores
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 from backend.app.extraccion.conversor.datos import Item, Lectura
 from backend.app.extraccion.conversor.exportar import _numero_xubio, filas_compras
 from backend.app.extraccion.conversor.revision_xubio import revisar
@@ -117,6 +121,14 @@ def test_proveedor_que_no_esta():
     assert "Proveedor no está en Xubio" in titulos
 
 
+<<<<<<< HEAD
+=======
+def test_leer_proveedores_del_selector():
+    assert leer_proveedores([["7", "ACME SA", "30-71080988-3", ""], ["8", "Sin CUIT"], ["9", ""]]) == [
+        {"nombre": "ACME SA", "cuit": "30710809883"}, {"nombre": "Sin CUIT", "cuit": ""}]
+
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 def test_endpoint_revisar(cliente_demo, monkeypatch):
     from backend.app.services import productos_xubio
 

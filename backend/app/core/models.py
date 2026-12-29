@@ -37,9 +37,13 @@ class ArcaCredenciales(BaseModel):
 class XubioConfig(BaseModel):
     model_config = ConfigDict(extra="allow")
 
+<<<<<<< HEAD
     # Credencial de la API de Xubio (una por empresa).
     client_id: str = ""
     secret_id: str = ""
+=======
+    url: str = ""
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 
 class ClienteIn(BaseModel):
@@ -59,6 +63,33 @@ class ClienteOut(BaseModel):
     xubio: XubioConfig = Field(default_factory=XubioConfig)
 
 
+<<<<<<< HEAD
+=======
+class CredencialesXubio(BaseModel):
+    user: str = ""
+    pass_: str = Field(default="", alias="pass")
+    recordar: bool = False
+
+    model_config = ConfigDict(populate_by_name=True)
+
+
+class CredencialesXubioIn(BaseModel):
+    user: str = ""
+    pass_: str = Field(default="", alias="pass")
+    recordar: bool = True
+
+    model_config = ConfigDict(populate_by_name=True)
+
+
+class CredencialesXubioOut(BaseModel):
+    """Vista segura: nunca devuelve la contraseña guardada."""
+
+    user: str = ""
+    recordar: bool = False
+    tiene_pass: bool = False
+
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 class RenombrarClienteRequest(BaseModel):
     nuevo: str = Field(min_length=1)
 
@@ -85,6 +116,13 @@ class JobRequest(BaseModel):
         default_factory=lambda: ["arca", "xubio", "auditoria"]
     )
     carpeta_salida: str | None = None
+<<<<<<< HEAD
+=======
+    xubio_user: str | None = None
+    # Nunca se devuelve en las respuestas de la API.
+    xubio_pass: str | None = Field(default=None, exclude=True)
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     @field_validator("fecha_desde", "fecha_hasta")
     @classmethod
     def _fecha_valida(cls, valor: str) -> str:

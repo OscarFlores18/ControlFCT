@@ -11,7 +11,11 @@ import {
   rangoDelAnio,
   rangoDelMes,
 } from '../../core/fechas';
+<<<<<<< HEAD
 import { Cliente, ControlesPorCliente, ErrorApi, LibroPropioSubido, PasoId, PedidoEjecucion, ResumenControl, mensajeDeError } from '../../core/models';
+=======
+import { Ajustes, Cliente, ControlesPorCliente, ErrorApi, LibroPropioSubido, PasoId, PedidoEjecucion, ResumenControl, mensajeDeError } from '../../core/models';
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 import { ApiService } from '../../core/services/api.service';
 import { ClientesStore } from '../../core/services/clientes.store';
 import { EjecucionStore } from '../../core/services/ejecucion.store';
@@ -22,7 +26,10 @@ import { Alerta } from '../../core/ui/alerta';
 import { Ayuda } from '../../core/ui/ayuda';
 import { AlertasService } from '../../core/ui/alertas.service';
 import { Encabezado } from '../../core/ui/encabezado';
+<<<<<<< HEAD
 import { Icono } from '../../core/ui/icono';
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 import { ToastService } from '../../core/ui/toast';
 import { yaControlados } from '../ejecucion/historial-mes';
 import { BorradorControl, BorradorControlService, FotoPeriodo, ModoPeriodo } from './borrador-control.service';
@@ -128,7 +135,11 @@ function dmyAFecha(dmy: string): Date {
 
 @Component({
   selector: 'app-nuevo-control',
+<<<<<<< HEAD
   imports: [ReactiveFormsModule, RouterLink, CuitPipe, Encabezado, Icono, Alerta, Ayuda],
+=======
+  imports: [ReactiveFormsModule, RouterLink, CuitPipe, Encabezado, Alerta, Ayuda],
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   templateUrl: './control.html',
 })
 export class NuevoControl {
@@ -151,6 +162,20 @@ export class NuevoControl {
     { id: 'rango', texto: 'Elegir fecha' },
   ];
 
+<<<<<<< HEAD
+=======
+  /** La credencial de Xubio recordada en el servidor: si coincide el usuario, la clave puede ir vacía. */
+  private readonly ajustes = signal<Ajustes | null>(null);
+
+  /** Xubio pide usuario y, salvo que el servidor la tenga guardada para ese usuario, la clave. */
+  private readonly xubioCompleto: ValidatorFn = (g: AbstractControl): ValidationErrors | null => {
+    const { usuario, clave } = g.getRawValue() as { usuario: string; clave: string };
+    const guardada = this.ajustes()?.xubio;
+    const hayClave = !!clave || (!!guardada?.tiene_clave && usuario.trim() === guardada.usuario);
+    return usuario.trim() && hayClave ? null : { credencial: true };
+  };
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   // --- Formulario --------------------------------------------------------------------
 
   protected readonly form = this.fb.nonNullable.group({
@@ -170,6 +195,10 @@ export class NuevoControl {
       { ventas: false, compras: false },
       { validators: alMenosUno },
     ),
+<<<<<<< HEAD
+=======
+    xubio: this.fb.nonNullable.group({ usuario: '', clave: '', recordar: false }, { validators: this.xubioCompleto }),
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   });
 
   /** Buscador de clientes: fuera del form, no viaja al backend. */
@@ -282,6 +311,24 @@ export class NuevoControl {
     return { texto: `Se controla del ${fechaDmy(desde)} al ${fechaDmy(hasta)} (${dias} día${dias === 1 ? '' : 's'}).`, avisos, error: null };
   });
 
+<<<<<<< HEAD
+=======
+  /** El usuario apretó «Cambiar» para escribir otra contraseña de Xubio. */
+  /** «Ver» de la contraseña de Xubio. */
+  protected readonly verClaveXubio = signal(false);
+  protected readonly cambiandoClave = signal(false);
+
+  protected usarGuardada(): void {
+    this.form.controls.xubio.controls.clave.reset('');
+    this.cambiandoClave.set(false);
+  }
+
+  protected readonly guardadaXubio = computed(() => {
+    const a = this.ajustes()?.xubio;
+    return !!a?.tiene_clave && (this.valor().xubio?.usuario ?? '').trim() === a.usuario;
+  });
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   /** Una línea para la barra de abajo: qué se va a ejecutar. */
   protected readonly resumen = computed(() => {
     const v = this.valor();
@@ -305,6 +352,7 @@ export class NuevoControl {
   // --- Clientes sin Xubio (MATERIALES SAN FERNANDO): Libro IVA cargado a mano ---------
 
   protected readonly propios = computed(() => this.elegidos().filter((c) => c.libro_propio));
+<<<<<<< HEAD
   /** Los elegidos que usan Xubio y no tienen cargada la credencial de su API. */
   protected readonly sinXubio = computed(() => this.elegidos().filter((c) => !c.libro_propio && !c.xubio?.tiene_secreto).map((c) => c.nombre));
   /** Ninguno de los que usan Xubio la tiene: no hay con qué cruzar. */
@@ -317,6 +365,10 @@ export class NuevoControl {
     void this.router.navigate(['/clientes']);
   }
 
+=======
+  /** Xubio hace falta si hay algún cliente que lo use (o ninguno elegido todavía). */
+  protected readonly necesitaXubio = computed(() => !this.elegidos().length || this.elegidos().some((c) => !c.libro_propio));
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   // Los libros (y lo que se estaba armando) quedan en el servicio: no se pierden al cambiar de pantalla.
   private readonly guardado = inject(BorradorControlService);
   protected readonly libros = this.guardado.libros;
@@ -490,7 +542,11 @@ export class NuevoControl {
   }
 
   /** Solo clientes sin Xubio (MATERIALES): el control es ARCA contra el Libro IVA cargado. */
+<<<<<<< HEAD
   protected readonly soloPropios = computed(() => this.elegidos().length > 0 && this.elegidos().every((c) => c.libro_propio));
+=======
+  protected readonly soloPropios = computed(() => this.elegidos().length > 0 && !this.necesitaXubio());
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   /** Lo que se tomó del nombre del Libro IVA («Período tomado del Libro IVA: …»). */
   protected readonly periodoDelLibro = signal<string | null>(null);
   /** Los dos libros cargados no cubren las mismas fechas (va en naranja). */
@@ -624,6 +680,10 @@ export class NuevoControl {
   /** Lo que falta para poder ejecutar, en pocas palabras (panel de «Ejecutar»). */
   protected readonly faltan = computed(() => {
     this.valor();
+<<<<<<< HEAD
+=======
+    this.ajustes();
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     const f = this.form.controls;
     const p: { texto: string; seccion: string }[] = [];
     if (f.clientes.invalid) p.push({ texto: 'Elegir clientes', seccion: 't-clientes' });
@@ -632,6 +692,7 @@ export class NuevoControl {
     this.libros();
     if (this.librosFaltantes().length) p.push({ texto: 'Libro IVA del sistema', seccion: 't-libros' });
     if (this.erroresPropios().length) p.push({ texto: 'Revisar el período de un cliente', seccion: 't-clientes' });
+<<<<<<< HEAD
     if (this.ningunoConXubio()) p.push({ texto: 'Credencial de Xubio', seccion: 't-xubio' });
     return p;
   });
@@ -654,6 +715,12 @@ export class NuevoControl {
     return !this.faltan().some((f) => f.seccion === seccion);
   }
 
+=======
+    if (this.necesitaXubio() && f.xubio.invalid) p.push({ texto: 'Cuenta de Xubio', seccion: 't-xubio' });
+    return p;
+  });
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   /** Elegidos a los que les falta algún dato: el bot los va a marcar con error. */
   protected readonly incompletos = computed(() => this.elegidos().filter((c) => c.faltantes.length));
 
@@ -759,6 +826,10 @@ export class NuevoControl {
 
     void this.clientes.cargar(true);
     void this.ejecucion.cargarHistorial();
+<<<<<<< HEAD
+=======
+    void this.cargarAjustes();
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     this.reaccionarACambios();
 
     // Viene de «Reintentar los que fallaron» (Ejecuciones).
@@ -838,6 +909,12 @@ export class NuevoControl {
   /** Aviso arriba del formulario cuando se armó desde un control anterior. */
   protected readonly avisoReintento = signal<string | null>(null);
 
+<<<<<<< HEAD
+=======
+  /** «Se cargó lo del último control»: con «Empezar de cero». */
+  protected readonly avisoUltimo = signal<string | null>(null);
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   private guardarBorrador(): void {
     this.guardado.borrador = {
       clientes: [...this.form.controls.clientes.value],
@@ -847,6 +924,10 @@ export class NuevoControl {
       porCliente: this.porCliente(),
       periodoDelLibro: this.periodoDelLibro(),
       avisoFechasLibros: this.avisoFechasLibros(),
+<<<<<<< HEAD
+=======
+      avisoUltimo: this.avisoUltimo(),
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     };
   }
 
@@ -859,6 +940,10 @@ export class NuevoControl {
     this.form.controls.clientes.setValue([...b.clientes]);
     this.periodoDelLibro.set(b.periodoDelLibro);
     this.avisoFechasLibros.set(b.avisoFechasLibros);
+<<<<<<< HEAD
+=======
+    this.avisoUltimo.set(b.avisoUltimo);
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   }
 
   /** Carga clientes, período y operaciones del último control ejecutado desde acá. */
@@ -879,6 +964,33 @@ export class NuevoControl {
     }
     if (u.ventas || u.compras) operaciones.setValue({ ventas: !!u.ventas, compras: !!u.compras });
     clientes.setValue([...u.clientes]);
+<<<<<<< HEAD
+=======
+    this.avisarUltimo(u);
+  }
+
+  private avisarUltimo(u: UltimoControl): void {
+    const cuando = new Date(u.fecha);
+    const fecha = isNaN(cuando.getTime()) ? '' : ` (${cuando.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })})`;
+    const n = u.clientes.length;
+    this.avisoUltimo.set(`Se cargó lo del último control${fecha}: ${n} ${n === 1 ? 'cliente' : 'clientes'}, el mismo período y las mismas operaciones. Cambiá lo que necesites.`);
+  }
+
+  /** «Empezar de cero»: el formulario como la primera vez (el mes en curso, sin clientes). */
+  protected empezarDeCero(): void {
+    const { periodo, operaciones, clientes } = this.form.controls;
+    this.verPeriodoDe(null, false);
+    this.porCliente.set({});
+    this.libros.set({});
+    this.periodoDelLibro.set(null);
+    this.avisoFechasLibros.set(null);
+    periodo.controls.modo.setValue('mes');
+    periodo.controls.mes.setValue(this.mesActualIso);
+    operaciones.setValue({ ventas: false, compras: false });
+    clientes.setValue([]);
+    this.avisoUltimo.set(null);
+    this.intentado.set(false);
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   }
 
   /** Ctrl + Enter (⌘ + Enter en Mac) ejecuta desde cualquier parte de la pantalla. */
@@ -942,6 +1054,21 @@ export class NuevoControl {
     }
   }
 
+<<<<<<< HEAD
+=======
+  private async cargarAjustes(): Promise<void> {
+    try {
+      const a = await this.api.ajustes();
+      this.ajustes.set(a);
+      this.form.patchValue({ xubio: { usuario: a.xubio.usuario, recordar: a.xubio.recordar } });
+      // La clave guardada cambia lo que valida Xubio.
+      this.form.controls.xubio.updateValueAndValidity();
+    } catch (e) {
+      this.toast.error('No se pudo hablar con el servidor', mensajeDeError(e, 'No se cargaron los ajustes.'));
+    }
+  }
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   protected elegirOperacion(o: Operacion): void {
     const g = this.form.controls.operaciones;
     g.setValue({ ventas: o !== 'compras', compras: o !== 'ventas' });
@@ -1019,7 +1146,11 @@ export class NuevoControl {
       f.clientes.invalid ||
       f.periodo.invalid ||
       f.operaciones.invalid ||
+<<<<<<< HEAD
       this.ningunoConXubio() ||
+=======
+      (this.necesitaXubio() && f.xubio.invalid) ||
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
       this.librosFaltantes().length > 0 ||
       this.erroresPropios().length > 0;
     if (incompleto || !periodo) {
@@ -1062,11 +1193,19 @@ export class NuevoControl {
         compras: v.operaciones.compras,
         pasos: TODOS_LOS_PASOS,
         carpeta: '',
+<<<<<<< HEAD
+=======
+        xubio: { usuario: v.xubio.usuario.trim(), clave: v.xubio.clave, recordar: v.xubio.recordar },
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         libros: Object.fromEntries(
           this.propios().map((c) => [c.nombre, Object.fromEntries(this.opsDe(c.nombre).map((op) => [op, this.libros()[c.nombre]?.[op]?.id ?? '']))]),
         ),
         por_cliente: this.pedidoPorCliente(v.clientes),
       });
+<<<<<<< HEAD
+=======
+      this.form.controls.xubio.controls.clave.reset('');
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
       const p = v.periodo;
       const ultimo: UltimoControl = {
         clientes: v.clientes,
@@ -1080,6 +1219,11 @@ export class NuevoControl {
         fecha: new Date().toISOString(),
       };
       guardarUltimo(ultimo);
+<<<<<<< HEAD
+=======
+      // Al volver queda lo mismo cargado, con «Empezar de cero».
+      this.avisarUltimo(ultimo);
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
       this.toast.ok('Control iniciado', `${v.clientes.length} cliente(s) · ${this.resumen()}`);
       void this.router.navigate(['/ejecuciones', ej.id]);
     } catch (e) {

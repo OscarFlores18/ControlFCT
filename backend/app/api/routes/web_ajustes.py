@@ -1,9 +1,14 @@
+<<<<<<< HEAD
 """Ajustes (Xubio, Gemini, Gmail), actualización de la app, inicio de sesión y usuarios."""
+=======
+"""Ajustes (Xubio, Gemini), actualización de la app, inicio de sesión y usuarios."""
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 from __future__ import annotations
 
 import re
 import time
+<<<<<<< HEAD
 import webbrowser
 from html import escape
 
@@ -13,13 +18,24 @@ from pydantic import BaseModel, Field
 
 from ...bots.navegador import chrome_disponible
 from ...core import config, gmail_borrador, ingreso
+=======
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from pydantic import BaseModel, Field
+
+from ...bots.navegador import chrome_disponible
+from ...core import config, ingreso
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 from ...core.storage import CredencialesXubioRepository
 from ...core.usuarios import Usuario, usuario_actual, usuario_por_defecto
 from ...services import actualizacion as actualizacion_srv
 from ...services import ejecuciones as ejecuciones_srv
 from ...version import COMPILADO, VERSION, instalacion
 from ..deps import exigir_acceso_clientes, get_credenciales_xubio
+<<<<<<< HEAD
 from ._local import solo_local
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 router = APIRouter(tags=["web"])
 
@@ -61,6 +77,7 @@ def olvidar_xubio(
     creds.guardar("", "", False)
 
 
+<<<<<<< HEAD
 class UsuarioXubioEntrada(BaseModel):
     usuario: str = Field(min_length=3, max_length=200)
     clave: str = Field(min_length=1, max_length=200)
@@ -79,6 +96,8 @@ def guardar_xubio(
     creds.guardar(body.usuario, body.clave, True)
 
 
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 class ClaveGeminiEntrada(BaseModel):
     clave: str = Field(min_length=1)
 
@@ -130,6 +149,7 @@ def borrar_gemini() -> dict:
     return _estado_gemini()
 
 
+<<<<<<< HEAD
 # --- Gmail: borradores de los mails a los clientes -------------------------------
 
 
@@ -213,6 +233,8 @@ def vuelta_de_gmail(code: str = "", state: str = "", error: str = "") -> HTMLRes
     )
 
 
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 # --- Actualización de la app ----------------------------------------------------
 
 
@@ -222,6 +244,7 @@ def buscar_actualizacion(forzar: bool = False) -> dict:
     return actualizacion_srv.buscar(forzar=forzar)
 
 
+<<<<<<< HEAD
 def _liquidacion_ocupada() -> bool:
     if not config.SOLO_LOCAL:
         return False
@@ -230,11 +253,17 @@ def _liquidacion_ocupada() -> bool:
     return liquidacion.ocupada()
 
 
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 @router.post("/actualizacion/instalar")
 def instalar_actualizacion() -> dict:
     """Baja el instalador nuevo, lo ejecuta y cierra la app (se vuelve a abrir sola)."""
     try:
+<<<<<<< HEAD
         return actualizacion_srv.instalar(hay_control_corriendo=ejecuciones_srv.activa() is not None or _liquidacion_ocupada())
+=======
+        return actualizacion_srv.instalar(hay_control_corriendo=ejecuciones_srv.activa() is not None)
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     except actualizacion_srv.ErrorActualizacion as exc:
         raise HTTPException(status_code=exc.status, detail={"mensaje": exc.mensaje}) from exc
 
@@ -269,10 +298,14 @@ class UsuarioEntrada(BaseModel):
 @router.get("/sesion/modo")
 def sesion_modo() -> dict:
     """Qué pantalla mostrar: con login (la web) o directo a la app (en la PC)."""
+<<<<<<< HEAD
     return {
         "login": config.LOGIN,
         "contadorweb": config.LOGIN and bool(ingreso.secreto_contadorweb()),
     }
+=======
+    return {"login": config.LOGIN, "contadorweb": config.LOGIN and bool(ingreso.secreto_contadorweb())}
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 
 @router.post("/sesion/ingresar")

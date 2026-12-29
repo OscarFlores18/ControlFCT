@@ -1,5 +1,8 @@
 import { formatearCuit } from '../../core/cuit.pipe';
+<<<<<<< HEAD
 import { importeAr } from '../../core/formato';
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 import { Advertencia, CeldaVista, FilaConError } from '../../core/models';
 
 /** Cómo se clasifican, ordenan y escriben los hallazgos (ventana, mail y registro en Excel). */
@@ -77,7 +80,11 @@ export function esc(texto: unknown): string {
 
 export function texto(v: CeldaVista['valor'] | undefined): string {
   if (v === null || v === undefined) return '';
+<<<<<<< HEAD
   if (typeof v === 'number') return importeAr(v);
+=======
+  if (typeof v === 'number') return v.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   return String(v);
 }
 
@@ -139,7 +146,13 @@ export function aNumero(v: CeldaVista['valor'] | undefined): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+<<<<<<< HEAD
 export { pesosAr as pesos } from '../../core/formato';
+=======
+export function pesos(n: number): string {
+  return `${n < 0 ? '-' : ''}$${Math.abs(n).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 export function plural(n: number, uno: string, varios: string): string {
   return `${n} ${n === 1 ? uno : varios}`;
@@ -156,7 +169,10 @@ export const NOTA_MOTIVO: Partial<Record<NonNullable<FilaConError['motivo']>, No
   exterior: { texto: 'Del exterior', tono: 'neutro' },
   tique: { texto: 'Tique / extracto', tono: 'neutro' },
   liquidacion: { texto: 'Liquidación bancaria (en el extracto)', tono: 'neutro' },
+<<<<<<< HEAD
   liquidacion_sin_extracto: { texto: 'Liquidación bancaria (falta el extracto)', tono: 'azul' },
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 };
 
 /** Las columnas de ARCA que suman el total (neto e IVA por alícuota, no gravado, exento, otros tributos). */

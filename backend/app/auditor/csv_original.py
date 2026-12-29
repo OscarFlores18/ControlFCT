@@ -144,6 +144,7 @@ def filtrar_csv_arca(contenido: bytes, operacion: str, buscadas: dict[Clave, str
     return b"".join(salida), faltan
 
 
+<<<<<<< HEAD
 def zip_como_arca(zip_original: bytes, csv_nuevo: bytes) -> bytes | None:
     """El .zip de ARCA con otro contenido en su CSV: mismo nombre de adentro, misma
     fecha y misma compresión. Antes se rearmaba con otro nombre («Partidas de ARCA…»)
@@ -169,6 +170,8 @@ def zip_como_arca(zip_original: bytes, csv_nuevo: bytes) -> bytes | None:
     return buffer.getvalue()
 
 
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 def unir_partes(partes: list[bytes]) -> bytes:
     """Las partes que bajó ARCA (un período largo se pide en tramos) en un solo
     CSV: el encabezado una vez y las filas de cada parte tal cual."""

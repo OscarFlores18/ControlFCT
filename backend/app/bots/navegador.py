@@ -60,7 +60,12 @@ def entorno_navegador() -> dict[str, str]:
 
 
 def oculto(visible: bool | None = None) -> bool:
+<<<<<<< HEAD
     """Si el navegador corre sin ventana. ``visible=True`` la fuerza."""
+=======
+    """Si el navegador corre sin ventana. ``visible=True`` la fuerza (p. ej.
+    «Cargar en Xubio», donde la persona aprieta «Importar»)."""
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     return not visible if visible is not None else config.PLAYWRIGHT_HEADLESS
 
 
@@ -121,7 +126,11 @@ def _permitido(url: str) -> bool:
 
 
 # Recursos que los bots no necesitan para clickear ni descargar: no bajarlos
+<<<<<<< HEAD
 # acelera cada carga de página de ARCA.
+=======
+# acelera cada carga de página de ARCA y Xubio.
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 RECURSOS_PESADOS = frozenset({"image", "media"})
 
 # Donde las imágenes sí hacen falta: el login de ARCA y de Xubio y los captchas

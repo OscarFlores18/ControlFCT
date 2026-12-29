@@ -1,4 +1,7 @@
+<<<<<<< HEAD
 import { importeAr } from '../../core/formato';
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 import { ComprobanteExtraido, ParteComprobante } from '../../core/models';
 
 /**
@@ -83,7 +86,11 @@ export function recalcularTotales(c: ComprobanteExtraido): ComprobanteExtraido {
 }
 
 export function formatoImporte(n: number | null | undefined): string {
+<<<<<<< HEAD
   return importeAr(n);
+=======
+  return n == null ? '' : n.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 }
 
 /** Lo que hay que mirar antes de subirlo. Vacío = listo. */

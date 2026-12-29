@@ -1,20 +1,42 @@
+<<<<<<< HEAD
 """Ingreso a Xubio (por connect.visma.com) y cambio de empresa, para el bot."""
+=======
+"""
+Funciones compartidas por bot_xubio.py y bot_xubio_liq.py: login en Xubio
+(via connect.visma.com) y cambio de empresa dentro de la sesión.
+
+Se centralizaron acá porque antes vivían duplicadas en ambos archivos.
+Cada vez que Xubio cambia el HTML de su selector de compañía (ya pasó más
+de una vez, ver claude/diagnostico-bug-fecha-anual.md), alcanza con
+corregir este único archivo en vez de dos copias que pueden desalinearse.
+"""
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 from __future__ import annotations
 
 import re
+<<<<<<< HEAD
 import time
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 import unicodedata
 from collections.abc import Callable
 from datetime import datetime
 from difflib import SequenceMatcher, get_close_matches
 from pathlib import Path
+<<<<<<< HEAD
 from urllib.parse import urljoin, urlsplit
 
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
 from ..core import config
 from ..core.errors import BotError, EmpresaNoEncontrada, LoginError, SelectorEmpresaNoDisponible
+=======
+from urllib.parse import urljoin
+
+from ..core import config
+from ..core.errors import EmpresaNoEncontrada, SelectorEmpresaNoDisponible
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 from .navegador import capturas_permitidas, como_fuente, inyectar
 
 
@@ -35,6 +57,7 @@ def crear_matar_popup(page):
     return matar_popup
 
 
+<<<<<<< HEAD
 # Después de mandar la contraseña: cuánto se espera a Xubio en total, a los cuántos
 # segundos se avisa y cuánto puede estar trabado ya dentro de Xubio antes de recargarlo.
 ESPERA_ENTRAR_S = 60
@@ -173,6 +196,8 @@ def _mandar_clave(page, usuario, fuente, es_jit, aceptar_cookies) -> None:
         pass  # No navegó o tarda: lo resuelve _esperar_adentro.
 
 
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 def login_xubio(page, usuario, password, matar_popup, log: Callable[[str], None] = print):
     """Login completo contra connect.visma.com / Xubio.
 
@@ -194,6 +219,7 @@ def login_xubio(page, usuario, password, matar_popup, log: Callable[[str], None]
 
     # Sin esperas fijas: se sigue apenas aparece el campo de usuario (o el cartel de cookies).
     page.locator("#Username").or_(cookies).first.wait_for(timeout=config.PLAYWRIGHT_ESPERA_MS)
+<<<<<<< HEAD
     for intento in range(1, INTENTOS_CLAVE + 1):
         _mandar_clave(page, usuario, fuente, es_jit, aceptar_cookies)
         try:
@@ -209,6 +235,27 @@ def login_xubio(page, usuario, password, matar_popup, log: Callable[[str], None]
                 f"Se vuelve a apretar «Iniciar sesión» ({intento + 1}/{INTENTOS_CLAVE})..."
             )
             page.wait_for_timeout(PAUSA_REINTENTO_MS)
+=======
+    aceptar_cookies()
+    page.fill("#Username", usuario)
+    try:
+        page.click(".form-login-button-email", timeout=5000)
+    except Exception:
+        # El cartel de cookies llegó tarde y tapa el botón.
+        aceptar_cookies()
+        page.click(".form-login-button-email")
+    page.wait_for_selector("#Password", state="visible")
+    inyectar(page, "#Password", fuente, es_jit)
+    page.click(".form-login-button-password")
+
+    # Se espera lo que llegue primero: «Continuar inicio» (a veces) o Xubio ya adentro.
+    adentro = page.locator("#resaltarCompania")
+    continuar = page.locator('button:has-text("Continuar inicio")')
+    adentro.or_(continuar).first.wait_for(timeout=60000)
+    if continuar.is_visible():
+        continuar.click()
+    adentro.first.wait_for(state="visible", timeout=60000)
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     matar_popup()
 
 

@@ -26,7 +26,11 @@ from pathlib import Path
 from ..core import config
 from ..version import VERSION
 
+<<<<<<< HEAD
 REPO = os.getenv("MODULONUEVO_REPO_ACTUALIZACION", "OscarFlores18/ControlFCT")
+=======
+REPO = os.getenv("MODULONUEVO_REPO_ACTUALIZACION", "OscarFlores18/ModuloNuevo")
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 ASSET = "ControlFCT-Setup.exe"
 CACHE_S = 30 * 60
 TIEMPO_S = 8
@@ -134,7 +138,11 @@ def instalar(hay_control_corriendo: bool, salir=None) -> dict:
     if not puede_instalar():
         raise ErrorActualizacion("Solo la app de escritorio instalada se puede actualizar sola.", 400)
     if hay_control_corriendo:
+<<<<<<< HEAD
         raise ErrorActualizacion("Hay un control corriendo o un bot trabajando: esperá a que termine para actualizar.")
+=======
+        raise ErrorActualizacion("Hay un control corriendo: esperá a que termine para actualizar.")
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     if estado()["estado"] in ("bajando", "instalando"):
         return estado()
     info = buscar(forzar=True)

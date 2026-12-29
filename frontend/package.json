@@ -19,8 +19,12 @@
     "@angular/router": "^22.2.0",
     "rxjs": "~7.8.0",
     "sweetalert2": "^11.26.25",
+<<<<<<< HEAD
     "tslib": "^2.3.0",
     "xlsx": "^0.18.5"
+=======
+    "tslib": "^2.3.0"
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   },
   "devDependencies": {
     "@angular/build": "^22.2.3",

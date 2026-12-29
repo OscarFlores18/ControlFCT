@@ -369,6 +369,7 @@ def test_convertir_aux_sin_las_filas_destildadas():
         [(nombre, _aux("Compras", filas=1))], {nombre: {"30500000000|A-00001-00000010"}},
     )
     assert nada[0]["zips"] == {} and nada[0]["avisos"]
+<<<<<<< HEAD
 
 
 def test_nota_de_credito_en_negativo_vuelve_a_positivo_para_xubio():
@@ -385,3 +386,5 @@ def test_nota_de_credito_en_negativo_vuelve_a_positivo_para_xubio():
     assert salida["Imp. Total"].tolist() == [1210.0, 121.0, 242.0]
     assert salida["IVA 21%"].tolist() == [210.0, 21.0, 42.0]
     assert salida["Punto de Venta"].tolist() == [1, 2, 3]
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf

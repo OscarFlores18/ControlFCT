@@ -196,6 +196,20 @@ class JobManager:
             if cancelacion.is_set():
                 raise Cancelado("Cancelado antes de iniciar.")
 
+<<<<<<< HEAD
+=======
+            if "xubio" in job.request.pasos:
+                credenciales_xubio = self._servicio.xubio(
+                    job.request.xubio_user, job.request.xubio_pass
+                )
+                usuario, clave = (
+                    credenciales_xubio.usuario,
+                    credenciales_xubio.clave,
+                )
+            else:
+                usuario = clave = ""
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
             base = (
                 Path(job.request.carpeta_salida).expanduser()
                 if job.request.carpeta_salida
@@ -206,6 +220,11 @@ class JobManager:
             resultado = ejecutar_control_facturas(
                 request=job.request,
                 clientes=self._clientes.listar_publico(),
+<<<<<<< HEAD
+=======
+                xubio_user=usuario,
+                xubio_pass=clave,
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
                 base_salida=base,
                 log=log,
                 cancelado=cancelacion.is_set,

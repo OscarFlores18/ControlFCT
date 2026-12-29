@@ -122,6 +122,7 @@ export class EjecucionStore {
     }
   }
 
+<<<<<<< HEAD
   /** Para al terminar el paso en curso, para seguirlo después. */
   async frenar(): Promise<void> {
     const ej = this.actual();
@@ -142,6 +143,8 @@ export class EjecucionStore {
     void this.consultar();
   }
 
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   /** El control ya re-chequeado («Aplicar cambios»): reemplaza al que se ve. */
   reemplazar(ej: DetalleEjecucion): void {
     if (this.siguiendo === ej.id) this.mostrar(ej, true);
@@ -161,10 +164,13 @@ export class EjecucionStore {
       titulo = 'Control cancelado';
       resumen = `${ok} de ${clientes} llegaron a terminar.`;
       this.toast.info(titulo, resumen);
+<<<<<<< HEAD
     } else if (ej.estado === 'frenada') {
       titulo = 'Control frenado';
       resumen = `${n - ej.totales.pendientes} de ${clientes} hechos. Tocá «Reanudar» para seguir con lo que falta.`;
       this.toast.info(titulo, resumen);
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     } else if (ej.estado === 'error' || (con_errores && !ok)) {
       titulo = 'El control terminó con errores';
       resumen = 'Mirá en «Qué hay que hacer» qué falló y volvé a correrlo.';

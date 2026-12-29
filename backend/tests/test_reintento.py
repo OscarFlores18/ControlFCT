@@ -9,7 +9,11 @@ import pytest
 from backend.app.core.errors import LoginError
 from backend.app.services import ejecuciones as ejecuciones_srv
 
+<<<<<<< HEAD
 from .test_web import _SesionXubioFalsa, sin_pausa, usar_xubio  # noqa: F401
+=======
+from .test_web import _GestorFalso, _SesionXubioFalsa, sin_pausa  # noqa: F401
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 
 @pytest.fixture(autouse=True)
@@ -31,7 +35,15 @@ def _correr(client, tmp_path, monkeypatch, falla, veces: int = 1) -> tuple[dict,
                 raise falla
             return super().descargar(*a, **k)
 
+<<<<<<< HEAD
     usar_xubio(monkeypatch, _Xubio)
+=======
+    class _Gestor(_GestorFalso):
+        def xubio(self, usuario, password):
+            return _Xubio()
+
+    monkeypatch.setattr(ejecuciones_srv, "GestorSesiones", _Gestor)
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     ejecucion_id = client.post(
         "/api/ejecuciones",
         json={
@@ -42,6 +54,10 @@ def _correr(client, tmp_path, monkeypatch, falla, veces: int = 1) -> tuple[dict,
             "compras": False,
             "pasos": {"arca": False, "xubio": True, "auditoria": True},
             "carpeta": str(tmp_path / "salidas"),
+<<<<<<< HEAD
+=======
+            "xubio": {"usuario": "operador", "clave": "clave-xubio"},
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         },
     ).json()["id"]
     for _ in range(300):

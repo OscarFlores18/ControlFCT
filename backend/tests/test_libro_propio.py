@@ -109,8 +109,12 @@ def test_cruza_el_libro_propio_como_el_programa_original(tmp_path):
     mc = _hoja(v, "Mis Comprobantes")
     cab_a = mc["filas"][0]
     nd = next(f for f in mc["filas"] if f and f[0] == "A-00015-00000099")
+<<<<<<< HEAD
     # Nota de débito de un banco sin comprobantes en ARCA: va como «Extracto Bancario».
     assert nd[cab_a.index("Tipo")] == "Extracto Bancario"
+=======
+    assert nd[cab_a.index("Tipo")] == "Nota de Débito"
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     assert nd[cab_a.index("IVA 10,5%")] == "105"
     assert nd[cab_a.index("Neto Grav. IVA 10,5%")] == "1000"
     assert nd[cab_a.index("Otros Tributos")] == "50"
@@ -150,6 +154,15 @@ class _GestorSinXubio:
     def arca(self, cuit_login, clave):
         return _ArcaFalsa()
 
+<<<<<<< HEAD
+=======
+    def xubio(self, usuario, password):
+        raise AssertionError("Materiales no tiene que entrar a Xubio")
+
+    def descartar_xubio(self):
+        pass
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     def cerrar(self):
         pass
 

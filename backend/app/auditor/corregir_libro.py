@@ -86,6 +86,7 @@ def _cabecera(ws) -> tuple[int, dict[str, int]]:
 
 def _signo_de_nota(ws, fila: int, fila_tit: int, es_nc: bool) -> None:
     """En el Libro IVA propio las notas de crédito van en negativo: si cambia el tipo,
+<<<<<<< HEAD
     cambia el signo de todos los importes de la fila (si no, la factura restaría).
 
     Se invierte la fila entera en vez de forzar cada importe a positivo/negativo:
@@ -103,6 +104,14 @@ def _signo_de_nota(ws, fila: int, fila_tit: int, es_nc: bool) -> None:
     if hoy_nc != es_nc:
         for celda in celdas:
             celda.value = -celda.value or 0
+=======
+    cambia el signo de todos los importes de la fila (si no, la factura restaría)."""
+    titulos = {TITULOS_GUARDADO[c].lower() for c in IMPORTES}
+    for c in range(1, ws.max_column + 1):
+        celda = ws.cell(fila, c)
+        if str(ws.cell(fila_tit, c).value or "").strip().lower() in titulos and isinstance(celda.value, (int, float)):
+            celda.value = (-abs(celda.value) if es_nc else abs(celda.value)) or 0
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 
 def corregir_libro(origen: Path | str, destino: Path | str, cambios: list[dict]) -> dict:

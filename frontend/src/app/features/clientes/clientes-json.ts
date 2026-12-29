@@ -3,12 +3,19 @@ import { ClienteEntrada } from '../../core/models';
 /**
  * Clientes pegados como JSON, con el formato del `config.json`:
  *
+<<<<<<< HEAD
  *   {"CLIENTES": {"ACME S.A.": {"ARCA": {"cuit_login": "…", "clave": "…", "cuit_representado": "…"},
  *                             "XUBIO": {"client_id": "…", "secret_id": "…"}}}}
  *
  * También sirve sin «CLIENTES», un cliente suelto ({"nombre": …, "arca": {…}}) o una
  * lista. Y lo mínimo, todo junto: {"ACME S.A.": {"cuit": "…", "client_id": "…", "client_secret": "…"}}
  * (el «cuit» solo es el de la empresa; con cuál se entra a ARCA no se supone). Perdona lo típico de copiar a mano: «{CLIENTES{» sin comillas ni dos puntos
+=======
+ *   {"CLIENTES": {"ACME S.A.": {"ARCA": {"cuit_login": "…", "clave": "…", "cuit_representado": "…"}}}}
+ *
+ * También sirve sin «CLIENTES», un cliente suelto ({"nombre": …, "arca": {…}}) o una
+ * lista. Perdona lo típico de copiar a mano: «{CLIENTES{» sin comillas ni dos puntos
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
  * y llaves de cierre de menos.
  */
 export function leerClientesJson(texto: string): ClienteEntrada[] {
@@ -16,9 +23,15 @@ export function leerClientesJson(texto: string): ClienteEntrada[] {
   const raiz = buscar(datos, 'clientes') ?? datos;
   const clientes: ClienteEntrada[] = [];
   if (Array.isArray(raiz)) {
+<<<<<<< HEAD
     for (const item of raiz) clientes.push(cliente(nombreDe(item), item));
   } else if (esObjeto(raiz) && (nombreDe(raiz) || buscar(raiz, 'arca') !== undefined)) {
     clientes.push(cliente(nombreDe(raiz), raiz));
+=======
+    for (const item of raiz) clientes.push(cliente(texto_(buscar(item, 'nombre')), item));
+  } else if (esObjeto(raiz) && (buscar(raiz, 'nombre') !== undefined || buscar(raiz, 'arca') !== undefined)) {
+    clientes.push(cliente(texto_(buscar(raiz, 'nombre')), raiz));
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   } else if (esObjeto(raiz)) {
     for (const [nombre, item] of Object.entries(raiz)) clientes.push(cliente(nombre, item));
   }
@@ -64,6 +77,7 @@ function esObjeto(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
+<<<<<<< HEAD
 /** El valor de la primera de esas claves que esté, sin importar mayúsculas, espacios ni guiones («Client ID», «client_id»). */
 function buscar(v: unknown, ...claves: string[]): unknown {
   if (!esObjeto(v)) return undefined;
@@ -78,6 +92,13 @@ function buscar(v: unknown, ...claves: string[]): unknown {
 function nombreDe(v: unknown): string {
   const nombre = buscar(v, 'nombre', 'empresa');
   return typeof nombre === 'string' ? nombre.trim() : '';
+=======
+/** La clave sin importar mayúsculas («ARCA», «arca»). */
+function buscar(v: unknown, clave: string): unknown {
+  if (!esObjeto(v)) return undefined;
+  const k = Object.keys(v).find((x) => x.toLowerCase() === clave);
+  return k === undefined ? undefined : v[k];
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 }
 
 function texto_(v: unknown): string {
@@ -88,6 +109,7 @@ function cliente(nombre: string, item: unknown): ClienteEntrada {
   if (!nombre) throw new Error('Hay un cliente sin nombre en el JSON.');
   if (!esObjeto(item)) throw new Error(`«${nombre}»: faltan sus datos.`);
   const arca = esObjeto(buscar(item, 'arca')) ? buscar(item, 'arca') : item;
+<<<<<<< HEAD
   const digitos = (v: unknown) => texto_(v).replace(/\D/g, '');
   const xubio = esObjeto(buscar(item, 'xubio')) ? buscar(item, 'xubio') : item;
   const credencial = {
@@ -106,6 +128,13 @@ function cliente(nombre: string, item: unknown): ClienteEntrada {
       cuit_representado: digitos(buscar(arca, 'cuit_representado', 'cuit') ?? buscar(item, 'cuit')),
     },
     ...(credencial.client_id ? { xubio: credencial } : {}),
+=======
+  const digitos = (clave: string) => texto_(buscar(arca, clave)).replace(/\D/g, '');
+  const email = texto_(buscar(item, 'email') ?? buscar(item, 'mail'));
+  return {
+    nombre,
+    arca: { cuit_login: digitos('cuit_login'), clave: texto_(buscar(arca, 'clave')), cuit_representado: digitos('cuit_representado') },
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     ...(email ? { email } : {}),
   };
 }

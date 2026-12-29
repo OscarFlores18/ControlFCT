@@ -1,8 +1,15 @@
 """Orquestación de sesiones de los bots.
 
+<<<<<<< HEAD
 Un job abre **una** sesión de ARCA por CUIT de ingreso y la reutiliza para todos
 los clientes y pasos. Antes esto abría un navegador y hacía login por cada llamada
 al bot (dos veces por cliente). Xubio no usa navegador: ver ``xubio_api``.
+=======
+Un job abre **una** sesión de ARCA por CUIT de ingreso y **una** de Xubio por
+operador, y las reutiliza para todos los clientes y pasos. Antes esto abría un
+navegador y hacía login por cada llamada al bot (dos veces por cliente en ARCA,
+una por cliente en Xubio).
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 `GestorSesiones` se crea y se usa dentro del hilo que corre el job: Playwright
 sync no permite tocar un navegador desde otro hilo. Al terminar el job se llama
@@ -17,6 +24,10 @@ from playwright.sync_api import sync_playwright
 
 from ..core.secreto import Secreto
 from .arca import SesionArca
+<<<<<<< HEAD
+=======
+from .xubio import SesionXubio
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 Log = Callable[[str], None]
 
@@ -25,6 +36,10 @@ class GestorSesiones:
     def __init__(self, log: Log = print) -> None:
         self.log = log
         self._arca: dict[tuple[str, str], SesionArca] = {}
+<<<<<<< HEAD
+=======
+        self._xubio: SesionXubio | None = None
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         self._pw = None
 
     def _playwright(self):
@@ -57,6 +72,28 @@ class GestorSesiones:
             sesion.asegurar_sesion()
         return sesion
 
+<<<<<<< HEAD
+=======
+    # -- Xubio -------------------------------------------------------------
+    def xubio(self, usuario: str, password: str) -> SesionXubio:
+        """La única sesión de Xubio del job (se crea la primera vez)."""
+        if self._xubio is None:
+            sesion = SesionXubio(
+                usuario, password, log=self.log, playwright=self._playwright()
+            )
+            sesion.abrir()
+            self._xubio = sesion
+        return self._xubio
+
+    def descartar_xubio(self) -> None:
+        """Cierra la sesión de Xubio para que el próximo cliente vuelva a entrar."""
+        if self._xubio is not None:
+            try:
+                self._xubio.cerrar()
+            finally:
+                self._xubio = None
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     # -- cierre ------------------------------------------------------------
     def cerrar(self) -> None:
         for sesion in list(self._arca.values()):
@@ -65,6 +102,15 @@ class GestorSesiones:
             except Exception:
                 pass
         self._arca.clear()
+<<<<<<< HEAD
+=======
+        if self._xubio is not None:
+            try:
+                self._xubio.cerrar()
+            except Exception:
+                pass
+            self._xubio = None
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         if self._pw is not None:
             try:
                 self._pw.stop()

@@ -278,6 +278,7 @@ def _operacion_por_columnas(tabla: pd.DataFrame) -> str:
     return "Compras" if any("emisor" in _norm(c) for c in tabla.columns) else "Ventas"
 
 
+<<<<<<< HEAD
 def _nc_como_arca(tabla: pd.DataFrame) -> pd.DataFrame:
     """Las notas de crédito en positivo, como las informa ARCA y las espera la importación
     de Xubio: en el Excel del control van en negativo para que la SUMA dé el neto. Los
@@ -302,6 +303,8 @@ def _nc_como_arca(tabla: pd.DataFrame) -> pd.DataFrame:
     return tabla
 
 
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 def detectar_faltantes(fuente) -> list[tuple[str, pd.DataFrame]]:
     """Las tablas de partidas de ARCA no encontradas en el Libro IVA que haya en el
     Excel, con su operación: [(«Ventas»|«Compras», tabla)].
@@ -317,7 +320,11 @@ def detectar_faltantes(fuente) -> list[tuple[str, pd.DataFrame]]:
             tabla = _tabla(pd.read_excel(libro, sheet_name=hoja, header=None))
             if tabla is None:
                 continue
+<<<<<<< HEAD
             encontradas.append((_operacion_por_texto(hoja) or _operacion_por_columnas(tabla), _nc_como_arca(tabla)))
+=======
+            encontradas.append((_operacion_por_texto(hoja) or _operacion_por_columnas(tabla), tabla))
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     return encontradas
 
 

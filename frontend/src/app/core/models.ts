@@ -24,8 +24,11 @@ export interface Usuario {
 export interface Cliente {
   nombre: string;
   arca: { cuit_login: string; cuit_representado: string; tiene_clave: boolean };
+<<<<<<< HEAD
   /** La credencial de la API de Xubio de su empresa (el secreto nunca llega al navegador). */
   xubio?: { client_id: string; tiene_secreto: boolean };
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   /** Datos que le faltan para correr todos los pasos («Clave fiscal», «CUIT representado»…). */
   faltantes: string[];
   /** Mail del cliente, para «Consultar al cliente» desde la ventana de errores. */
@@ -51,8 +54,11 @@ export interface LibroPropioSubido {
 export interface ClienteEntrada {
   nombre: string;
   arca: { cuit_login: string; clave: string; cuit_representado: string };
+<<<<<<< HEAD
   /** Vacío deja lo que estaba guardado. */
   xubio?: { client_id: string; secret_id: string };
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   email?: string;
 }
 
@@ -61,13 +67,18 @@ export interface Ajustes {
   pausa_segundos: number;
   /** true: el backend corre en esta PC (app de escritorio). false: corre en un servidor. Las descargas van siempre por el navegador. */
   dialogos_locales: boolean;
+<<<<<<< HEAD
   /** false: el bot de ARCA usa Google Chrome y la PC donde corre el backend no lo tiene. */
+=======
+  /** false: los bots usan Google Chrome y la PC donde corre el backend no lo tiene. */
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   chrome_instalado: boolean;
   /** Número de versión (archivo VERSION) y, en el instalador, fecha y hora del armado. */
   version?: string;
   compilado?: string | null;
   /** Fecha y hora de la instalación (app de escritorio): la ayuda sale una vez por instalación. */
   instalacion?: string | null;
+<<<<<<< HEAD
   /** El usuario del bot que importa lo que la API de Xubio no acepta. También sugiere la cuenta de Gmail. */
   xubio: { usuario: string; tiene_clave: boolean; recordar: boolean; del_servidor: boolean };
 }
@@ -96,6 +107,11 @@ export interface BorradorMail {
   adjuntos: { nombre: string; contenido: string }[];
 }
 
+=======
+  xubio: { usuario: string; tiene_clave: boolean; recordar: boolean; del_servidor: boolean };
+}
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 /** La clave de Gemini del Conversor (GET/PUT/DELETE /api/ajustes/gemini). */
 export interface EstadoGemini {
   configurada: boolean;
@@ -130,14 +146,22 @@ export interface PedidoEjecucion {
   compras: boolean;
   pasos: Record<PasoId, boolean>;
   carpeta: string;
+<<<<<<< HEAD
+=======
+  xubio: { usuario: string; clave: string; recordar: boolean };
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   /** Clientes sin Xubio: {cliente: {Compras: id, Ventas: id}} de /libros-propios. */
   libros?: Record<string, Record<string, string>>;
   /** Clientes con otro período u otras operaciones que el resto (desde/hasta en DD/MM/AAAA). */
   por_cliente?: Record<string, { desde?: string; hasta?: string; ventas?: boolean; compras?: boolean }>;
 }
 
+<<<<<<< HEAD
 /** «frenada»: la persona lo paró y se puede reanudar (no está corriendo). */
 export type EstadoEjecucion = 'en_curso' | 'esperando' | 'frenada' | 'finalizada' | 'cancelada' | 'error';
+=======
+export type EstadoEjecucion = 'en_curso' | 'esperando' | 'finalizada' | 'cancelada' | 'error';
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 export type EstadoCliente = 'pendiente' | 'en_curso' | 'ok' | 'con_errores' | 'cancelado';
 export type EstadoPaso = 'pendiente' | 'en_curso' | 'ok' | 'aviso' | 'error' | 'omitido';
 
@@ -157,7 +181,11 @@ export interface ResumenEjecucion {
   operaciones?: EstadoOperacion[];
 }
 
+<<<<<<< HEAD
 /** «Ya los subí»: cuándo y si lo cargó la app o lo dijo la persona. */
+=======
+/** «Ya los subí»: cuándo y si lo importó el bot o lo dijo la persona. */
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 export interface Subido {
   fecha: string;
   como: 'xubio' | 'manual';
@@ -195,7 +223,11 @@ export interface ArchivoGenerado {
   nombre: string;
   tamano: number;
   modificado: string;
+<<<<<<< HEAD
   tipo: 'arca' | 'xubio' | 'auditoria' | 'auxiliar_blanco' | 'otro';
+=======
+  tipo: 'arca' | 'xubio' | 'auditoria' | 'otro';
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 }
 
 /** «Convertir AUX»: por cliente y período, el .zip (base64) y las partidas de ARCA no encontradas por operación. */
@@ -271,6 +303,11 @@ export interface ClienteEjecucion {
   carpeta: string;
   archivos: ArchivoGenerado[];
   pasos: PasoEjecucion[];
+<<<<<<< HEAD
+=======
+  /** Link de Xubio ya parado en la empresa del cliente (lo guarda el bot). */
+  xubio_url?: string | null;
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   /** «Aplicar cambios»: por operación, el Libro IVA corregido y el control re-chequeado. */
   corregidos?: Partial<Record<'Ventas' | 'Compras', Corregido>>;
   /** Operaciones cuyos faltantes ya se cargaron. */
@@ -329,16 +366,23 @@ export interface DetalleEjecucion extends ResumenEjecucion {
     compras: boolean;
     pasos: Record<PasoId, boolean>;
     carpeta: string;
+<<<<<<< HEAD
     /** Solo en los controles de antes de la API de Xubio. */
     xubio_usuario?: string;
+=======
+    xubio_usuario: string;
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     /** Clientes sin Xubio en este control (su Libro IVA se cargó a mano). */
     libro_propio?: string[];
   };
   cliente_actual: number;
   preguntar: boolean;
   cancelar_pedido: boolean;
+<<<<<<< HEAD
   /** Se pidió frenar: para al terminar el paso en curso. */
   frenar_pedido?: boolean;
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   /** El control espera una respuesta: `vence` en segundos epoch. */
   pausa: Pausa | null;
   /** Avisos que no frenan el control; se muestran al terminar. */
@@ -355,8 +399,11 @@ export interface ResumenOperacion {
   operacion: 'Ventas' | 'Compras';
   arca: number;
   xubio: number;
+<<<<<<< HEAD
   /** De los del libro, tiques y extractos sin par: ARCA no los informa. Los controles viejos no lo traen. */
   fuera_de_arca?: number;
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   coinciden: number;
   /** Hallazgos graves o a corregir de esa operación (0 = sin errores). */
   a_corregir: number;
@@ -424,7 +471,11 @@ export interface FilaConError {
   /** Solo ARCA: las columnas de «Mis Comprobantes» para la tabla del mail al cliente. */
   mail?: CeldaVista[];
   /** Partida sin ARCA que es normal: tique o extracto bancario, o proveedor del exterior. */
+<<<<<<< HEAD
   motivo?: 'tique' | 'exterior' | 'anulada' | 'liquidacion' | 'liquidacion_sin_extracto';
+=======
+  motivo?: 'tique' | 'exterior' | 'anulada' | 'liquidacion';
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 }
 
 export type TipoError =
@@ -442,7 +493,10 @@ export type TipoError =
   | 'cuit_distinto'
   | 'numero_distinto'
   | 'importe_distinto'
+<<<<<<< HEAD
   | 'iva_distinto'
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   | 'total_no_cierra'
   | 'paso_error';
 
@@ -473,7 +527,11 @@ export interface Pausa {
   segundos: number;
 }
 
+<<<<<<< HEAD
 export type AccionPausa = 'continuar' | 'cancelar' | 'frenar' | 'no_preguntar';
+=======
+export type AccionPausa = 'continuar' | 'cancelar' | 'no_preguntar';
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 export function estaActiva(estado: EstadoEjecucion | undefined | null): boolean {
   return estado === 'en_curso' || estado === 'esperando';

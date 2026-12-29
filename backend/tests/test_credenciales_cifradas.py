@@ -25,6 +25,10 @@ from backend.app.core.storage import ClientesRepository, CredencialesXubioReposi
 from backend.app.services import control_facturas
 from backend.app.services.credenciales import (
     CredencialesArca,
+<<<<<<< HEAD
+=======
+    CredencialesXubio,
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     ServicioCredenciales,
 )
 
@@ -68,6 +72,7 @@ def _crear_datos(clave: str = CLAVE) -> dict:
             "clave": clave,
             "cuit_representado": "20222222223",
         },
+<<<<<<< HEAD
         "xubio": {"client_id": "app-acme", "secret_id": PASS},
     }
 
@@ -79,6 +84,12 @@ def _texto(secreto) -> str:
         return str(t)
 
 
+=======
+        "xubio": {"url": "/NXV/acme"},
+    }
+
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 def _claves(obj) -> set[str]:
     """Todas las claves de un JSON anidado, para detectar campos prohibidos."""
     encontradas: set[str] = set()
@@ -120,6 +131,16 @@ def test_api_no_puede_devolver_contrasenas(entorno):
 
     respuestas.append(client.post("/api/clientes/Acme/renombrar", json={"nuevo": "Acme"}))
 
+<<<<<<< HEAD
+=======
+    guardadas = client.put(
+        "/api/xubio/credenciales",
+        json={"user": "operador", "pass": PASS, "recordar": True},
+    )
+    assert guardadas.status_code == 200, guardadas.text
+    respuestas.append(guardadas)
+    respuestas.append(client.get("/api/xubio/credenciales"))
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     respuestas.append(client.get("/api/ajustes"))
     respuestas.append(client.get("/api/yo"))
 
@@ -130,12 +151,22 @@ def test_api_no_puede_devolver_contrasenas(entorno):
         claves = _claves(respuesta.json())
         assert "clave" not in claves
         assert "pass" not in claves
+<<<<<<< HEAD
         assert "secret_id" not in claves
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 
 def test_angular_solo_recibe_indicadores(entorno, tmp_path):
     client, _ = entorno
     client.post("/api/clientes", json={"nombre": "Acme", **_crear_datos()})
+<<<<<<< HEAD
+=======
+    client.put(
+        "/api/xubio/credenciales",
+        json={"user": "operador", "pass": PASS, "recordar": True},
+    )
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
     clientes = client.get("/api/clientes").json()
     assert clientes[0]["arca"] == {
@@ -146,10 +177,19 @@ def test_angular_solo_recibe_indicadores(entorno, tmp_path):
     assert clientes[0]["faltantes"] == []
 
     ajustes = client.get("/api/ajustes").json()
+<<<<<<< HEAD
     assert "pass" not in ajustes["xubio"]
     assert "clave" not in ajustes["xubio"]
 
     assert clientes[0]["xubio"] == {"client_id": "app-acme", "tiene_secreto": True}
+=======
+    assert ajustes["xubio"]["tiene_clave"] is True
+    assert "pass" not in ajustes["xubio"]
+    assert "clave" not in ajustes["xubio"]
+
+    xubio = client.get("/api/xubio/credenciales").json()
+    assert xubio == {"user": "operador", "recordar": True, "tiene_pass": True}
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
     # El archivo que sirve Angular está compilado y no consulta /data.
     assert CLAVE not in json.dumps(ajustes)
@@ -178,9 +218,12 @@ def test_json_contiene_solo_valores_cifrados(repos, tmp_path: Path):
     assert esta_cifrado(clave)
     assert clave.startswith(PREFIJO)
     assert descifrar(clave) == CLAVE
+<<<<<<< HEAD
     secreto = guardado["clientes"]["Acme"]["xubio"]["secret_id"]
     assert PASS not in texto_config
     assert descifrar(secreto) == PASS
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
     pass_guardada = json.loads(texto_xubio)["pass"]
     assert esta_cifrado(pass_guardada)
@@ -202,7 +245,11 @@ def test_migra_datos_en_texto_plano(repos, tmp_path: Path):
     )
 
     servicio = ServicioCredenciales(clientes, xubio)
+<<<<<<< HEAD
     assert servicio.migrar() == 3
+=======
+    assert servicio.migrar() == 2
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     assert servicio.migrar() == 0
 
     assert CLAVE not in (tmp_path / "config.json").read_text(encoding="utf-8")
@@ -210,7 +257,11 @@ def test_migra_datos_en_texto_plano(repos, tmp_path: Path):
         encoding="utf-8"
     )
     assert servicio.arca("Acme").clave == CLAVE
+<<<<<<< HEAD
     assert _texto(servicio.secreto_xubio("Acme")) == PASS
+=======
+    assert servicio.xubio().clave == PASS
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 
 # ---------------------------------------------------------------------------
@@ -272,6 +323,11 @@ def test_el_bot_de_arca_recibe_la_clave_original(repos, tmp_path: Path):
     resultado = control_facturas.ejecutar_control_facturas(
         request=_request(["arca"]),
         clientes=clientes.listar_publico(),
+<<<<<<< HEAD
+=======
+        xubio_user="",
+        xubio_pass="",
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         base_salida=tmp_path,
         log=lambda mensaje: None,
         sesiones=gestor,
@@ -284,6 +340,7 @@ def test_el_bot_de_arca_recibe_la_clave_original(repos, tmp_path: Path):
     credencial = servicio.arca("Acme")
     assert credencial.clave == CLAVE
     assert CLAVE not in repr(credencial)
+<<<<<<< HEAD
 
 
 def test_la_api_de_xubio_recibe_el_secreto_original(repos):
@@ -294,6 +351,63 @@ def test_la_api_de_xubio_recibe_el_secreto_original(repos):
     assert (datos.client_id, datos.cuit) == ("app-acme", "20222222223")
     assert PASS not in repr(datos)
     assert _texto(servicio.secreto_xubio("Acme")) == PASS
+=======
+    assert CLAVE not in repr(CredencialesXubio("operador", CLAVE))
+
+
+class _SesionXubioFalsa:
+    def cambiar_empresa(self, nombre_cliente: str) -> None:
+        pass
+
+    def descargar(self, *args, **kwargs) -> BotResult:
+        carpeta = Path(args[5])
+        ruta = carpeta / "IVA VENTAS.xlsx"
+        ruta.write_bytes(b"x")
+        return BotResult(archivos=[str(ruta)])
+
+    def cerrar(self) -> None:
+        pass
+
+
+class _GestorXubioFalso:
+    def __init__(self, log=print) -> None:
+        self.llamadas: list[tuple[str, str]] = []
+
+    def xubio(self, usuario: str, password: str) -> _SesionXubioFalsa:
+        self.llamadas.append((usuario, password))
+        return _SesionXubioFalsa()
+
+    def descartar_xubio(self) -> None:
+        pass
+
+    def cerrar(self) -> None:
+        pass
+
+
+def test_el_bot_de_xubio_recibe_la_password_original(repos, tmp_path: Path):
+    clientes, xubio = repos
+    clientes.guardar("Acme", _crear_datos())
+    xubio.guardar("operador", PASS, recordar=True)
+    servicio = ServicioCredenciales(clientes, xubio)
+    credencial = servicio.xubio()
+    assert credencial.usuario == "operador"
+    assert credencial.clave == PASS
+
+    gestor = _GestorXubioFalso()
+    resultado = control_facturas.ejecutar_control_facturas(
+        request=_request(["xubio"]),
+        clientes=clientes.listar_publico(),
+        xubio_user=credencial.usuario,
+        xubio_pass=credencial.clave,
+        base_salida=tmp_path,
+        log=lambda mensaje: None,
+        sesiones=gestor,
+        credenciales=servicio,
+    )
+
+    assert resultado.errores == []
+    assert gestor.llamadas == [("operador", PASS)]
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 
 # ---------------------------------------------------------------------------
@@ -304,6 +418,13 @@ def test_la_api_de_xubio_recibe_el_secreto_original(repos):
 def test_usuario_de_configuracion_no_obtiene_credenciales(entorno, tmp_path):
     client, _ = entorno
     client.post("/api/clientes", json={"nombre": "Acme", **_crear_datos()})
+<<<<<<< HEAD
+=======
+    client.put(
+        "/api/xubio/credenciales",
+        json={"user": "operador", "pass": PASS, "recordar": True},
+    )
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
     publico = client.get("/api/clientes/Acme").json()
     assert publico["arca"]["tiene_clave"] is True
@@ -364,6 +485,11 @@ def test_logs_de_la_ejecucion_no_exponen_contrasenas(repos, tmp_path: Path):
     resultado = control_facturas.ejecutar_control_facturas(
         request=_request(["arca"]),
         clientes=clientes.listar_publico(),
+<<<<<<< HEAD
+=======
+        xubio_user="",
+        xubio_pass="",
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         base_salida=tmp_path,
         log=logs.append,
         credenciales=servicio,
@@ -377,6 +503,7 @@ def test_logs_de_la_ejecucion_no_exponen_contrasenas(repos, tmp_path: Path):
     assert CLAVE not in resultado.errores[0].mensaje
 
 
+<<<<<<< HEAD
 def test_secreto_de_xubio_corrupto_no_se_filtra(repos, tmp_path: Path):
     clientes, xubio = repos
     clientes.guardar("Acme", _crear_datos())
@@ -385,6 +512,16 @@ def test_secreto_de_xubio_corrupto_no_se_filtra(repos, tmp_path: Path):
 
     with pytest.raises(CredencialInvalida) as info:
         servicio.secreto_xubio("Acme")
+=======
+def test_password_de_xubio_corrupta_no_se_filtra(repos, tmp_path: Path):
+    clientes, xubio = repos
+    xubio.guardar("operador", PASS, recordar=True)
+    token = _corromper(tmp_path / "xubio_credenciales.json", ["pass"])
+    servicio = ServicioCredenciales(clientes, xubio)
+
+    with pytest.raises(CredencialInvalida) as info:
+        servicio.xubio()
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     assert PASS not in str(info.value)
     assert token not in str(info.value)
     assert "token-invalido" not in str(info.value)
@@ -406,5 +543,13 @@ def test_la_api_no_importa_el_servicio_de_descifrado():
 
 def test_repr_de_credenciales_oculta_los_secretos():
     arca = CredencialesArca(cuit_login="20", clave=CLAVE, cuit_representado="21")
+<<<<<<< HEAD
     assert CLAVE not in repr(arca)
     assert arca.clave == CLAVE
+=======
+    xubio = CredencialesXubio(usuario="operador", clave=PASS)
+    assert CLAVE not in repr(arca)
+    assert PASS not in repr(xubio)
+    assert arca.clave == CLAVE
+    assert xubio.clave == PASS
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf

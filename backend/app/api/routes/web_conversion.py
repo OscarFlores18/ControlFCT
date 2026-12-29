@@ -13,7 +13,11 @@ from pydantic import BaseModel, Field
 from ...auditor.csv_arca import (
     convertir_auxiliares,
 )
+<<<<<<< HEAD
 from ...core import base_xubio, gmail_borrador, pegado
+=======
+from ...core import pegado
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 from ...core.storage import ClientesRepository, CredencialesXubioRepository
 from ...extraccion import a_excel
 from ...extraccion import servicio as extraccion_srv
@@ -360,7 +364,11 @@ def traer_productos_xubio(
     clientes: ClientesRepository = Depends(get_clientes),
     creds: CredencialesXubioRepository = Depends(get_credenciales_xubio),
 ) -> dict:
+<<<<<<< HEAD
     """Pide a la API de Xubio las listas de productos, proveedores y percepciones de la empresa."""
+=======
+    """Abre Xubio en la empresa y trae sus listas de Producto/Servicio."""
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     from ...services import productos_xubio as productos_srv
 
     try:
@@ -374,8 +382,11 @@ class SubirExcelXubioRequest(BaseModel):
     operacion: Literal["Compras", "Ventas"]
     nombre: str = Field(default="", max_length=260)
     contenido: str = Field(min_length=1)  # base64 del .xls que devolvió /a-excel/generar
+<<<<<<< HEAD
     # Volver a subir lo que el bot ya importó (o quizás): solo si la persona miró Xubio.
     repetir: bool = False
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 
 @router.post("/a-excel/xubio/subir")
@@ -384,13 +395,22 @@ def subir_excel_a_xubio(
     clientes: ClientesRepository = Depends(get_clientes),
     creds: CredencialesXubioRepository = Depends(get_credenciales_xubio),
 ) -> dict:
+<<<<<<< HEAD
     """Carga por la API de Xubio los comprobantes del .xls. La persona confirma antes, en la app."""
+=======
+    """Carga el .xls en Compras o Ventas > Acciones > Importar > Desde Excel y
+    aprieta «Importar». La persona confirma antes, en la app."""
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     try:
         datos = base64.b64decode(body.contenido, validate=True)
     except (binascii.Error, ValueError) as exc:
         raise HTTPException(status_code=422, detail={"mensaje": "No se pudo leer el Excel."}) from exc
     try:
+<<<<<<< HEAD
         return importacion_srv.subir_excel(body.cliente, body.operacion, body.nombre, datos, clientes, creds, repetir=body.repetir)
+=======
+        return importacion_srv.subir_excel(body.cliente, body.operacion, body.nombre, datos, clientes, creds)
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     except importacion_srv.ErrorImportacion as exc:
         raise HTTPException(status_code=exc.status, detail={"mensaje": exc.mensaje}) from exc
 
@@ -412,7 +432,10 @@ class CargarEnXubioRequest(BaseModel):
     # True: es el .zip que exportó ARCA en el control (csv-xubio): va sin tocar, con `nombre`.
     original: bool = False
     nombre: str | None = Field(default=None, max_length=300)
+<<<<<<< HEAD
     repetir: bool = False
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 
 @router.post("/convertir-aux/xubio")
@@ -421,19 +444,30 @@ def cargar_en_xubio(
     clientes: ClientesRepository = Depends(get_clientes),
     creds: CredencialesXubioRepository = Depends(get_credenciales_xubio),
 ) -> dict:
+<<<<<<< HEAD
     """Carga por la API de Xubio los comprobantes del CSV de ARCA que viene en el .zip."""
+=======
+    """Abre Xubio, va a «Importar desde Mis Comprobantes (ARCA)» de la operación,
+    carga el archivo y aprieta «Importar». Devuelve lo que contestó Xubio."""
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     try:
         datos = base64.b64decode(body.zip, validate=True)
     except (binascii.Error, ValueError) as exc:
         raise HTTPException(status_code=422, detail={"mensaje": "No se pudo leer el .zip."}) from exc
     try:
         if body.original:
+<<<<<<< HEAD
             return importacion_srv.subir_original(body.cliente, body.operacion, body.nombre or "", datos, clientes, creds, repetir=body.repetir)
         return importacion_srv.preparar(body.cliente, body.operacion, datos, clientes, creds, repetir=body.repetir)
+=======
+            return importacion_srv.subir_original(body.cliente, body.operacion, body.nombre or "", datos, clientes, creds)
+        return importacion_srv.preparar(body.cliente, body.operacion, datos, clientes, creds)
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     except importacion_srv.ErrorImportacion as exc:
         raise HTTPException(status_code=exc.status, detail={"mensaje": exc.mensaje}) from exc
 
 
+<<<<<<< HEAD
 @router.get("/xubio/lotes")
 def lotes_xubio(cliente: str = "") -> list[dict]:
     """Las últimas cargas a Xubio, con el resumen de cada una."""
@@ -448,6 +482,8 @@ def lote_xubio(lote: str) -> dict:
     return datos
 
 
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 # --- Mail «Consultar al cliente» -----------------------------------------------
 
 
@@ -464,6 +500,7 @@ def pegar_mail() -> dict:
             detail={"mensaje": "El pegado automático solo funciona en Windows."},
         )
     return {"ok": True}
+<<<<<<< HEAD
 
 
 class AdjuntoMail(BaseModel):
@@ -491,3 +528,5 @@ def borrador_mail(body: BorradorMail) -> dict:
         return gmail_borrador.crear(body.para, body.asunto, body.html, body.texto, adjuntos)
     except gmail_borrador.ErrorBorrador as exc:
         raise HTTPException(status_code=exc.status, detail={"mensaje": exc.mensaje}) from exc
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf

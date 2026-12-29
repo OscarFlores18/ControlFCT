@@ -4,7 +4,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { descargarBlob } from '../../core/descargar';
 import { AlicuotaIva, ItemLeido, LecturaExcel, NivelVerificacion, TributoLeido, Verificacion, mensajeDeError } from '../../core/models';
+<<<<<<< HEAD
 import { ApiService, ProductosXubio, ResultadoCargaXubio, detalleDeCarga, preguntaRepetir } from '../../core/services/api.service';
+=======
+import { ApiService, ProductosXubio } from '../../core/services/api.service';
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 import { AlertasService } from '../../core/ui/alertas.service';
 import { Alerta } from '../../core/ui/alerta';
 import { Encabezado } from '../../core/ui/encabezado';
@@ -20,7 +24,10 @@ import {
   TIPOS_SIN_IVA_SI_NO_DISCRIMINA, TIPOS_XUBIO, enPositivo, esNotaCredito, tipoXubio,
 } from './logica';
 import { LecturaEnCursoService } from '../../core/services/lectura-en-curso.service';
+<<<<<<< HEAD
 import { SesionService } from '../../core/services/sesion.service';
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 import { borrarTodo } from './guardado';
 import { EstadoHistorial, HistorialConversor, RegistroHistorial, fechaCorta, textoEstados } from './historial';
 import { FotoDelHistorial, HistorialPanel } from './historial-panel';
@@ -807,7 +814,10 @@ export class PasarAExcel implements OnDestroy {
   private readonly api = inject(ApiService);
   private readonly toast = inject(ToastService);
   private readonly alertas = inject(AlertasService);
+<<<<<<< HEAD
   private readonly sesion = inject(SesionService);
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   private readonly sanitizer = inject(DomSanitizer);
   protected readonly historial = inject(HistorialConversor);
 
@@ -889,7 +899,11 @@ export class PasarAExcel implements OnDestroy {
     const l = this.actual();
     return l ? (this.xubio()[l.archivo] ?? null) : null;
   });
+<<<<<<< HEAD
   /** empresa → sus productos de Xubio (Compras y Ventas), traídos por su API. */
+=======
+  /** empresa → sus productos de Xubio (Compras y Ventas), traídos por el bot. */
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   private readonly listas = signal<Record<string, ProductosXubio>>({});
   /** La empresa cuyos productos se están trayendo de Xubio. */
   protected readonly trayendo = signal<string | null>(null);
@@ -1477,7 +1491,11 @@ export class PasarAExcel implements OnDestroy {
     });
   }
 
+<<<<<<< HEAD
   /** Los productos de Xubio de la empresa: los ya traídos o, si no hay, se piden a su API. */
+=======
+  /** Los productos de Xubio de la empresa: los ya traídos o, si no hay, los trae el bot. */
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   private async cargarProductos(empresa: string): Promise<void> {
     try {
       const guardados = await this.api.productosXubio(empresa);
@@ -1542,6 +1560,7 @@ export class PasarAExcel implements OnDestroy {
     }
   }
 
+<<<<<<< HEAD
   /** Sube el .xls; si el bot ya había subido algo, pregunta antes de repetirlo. */
   private async subirExcel(empresa: string, operacion: 'Compras' | 'Ventas', excel: { nombre: string; contenido: string }): Promise<ResultadoCargaXubio> {
     const subir = (repetir = false) => this.api.subirExcelAXubio(empresa, operacion, excel.nombre, excel.contenido, repetir);
@@ -1552,6 +1571,9 @@ export class PasarAExcel implements OnDestroy {
   }
 
   /** Arma el .xls y carga sus comprobantes en Xubio (lo que la API no acepta, por el bot). */
+=======
+  /** Arma el .xls y el bot lo importa en Xubio (Compras o Ventas > Importar > Desde Excel). */
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   protected async subirAXubio(): Promise<void> {
     const l = this.actual();
     const f = this.estudio();
@@ -1560,7 +1582,13 @@ export class PasarAExcel implements OnDestroy {
     const sinProducto = this.agrupado() ? 0 : l.items.filter((_, i) => !this.productoDe(i)).length;
     const errores = this.aMirar().filter((v) => v.nivel === 'error').length;
     const avisos = [
+<<<<<<< HEAD
       `Se carga en ${f.operacion} de ${f.empresa}. Si ya está, no se repite. Lo que la API de Xubio no acepta lo importa el bot y puede tardar unos minutos.`,
+=======
+      `El bot abre Xubio, entra a ${f.empresa}, carga el archivo en ${f.operacion} > Importar > Desde Excel y aprieta «Importar» solo.`,
+      'Al terminar te avisa lo que contestó Xubio.',
+      'Importar no se deshace: si ya la subiste, no lo hagas de nuevo (quedaría repetida).',
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     ];
     if (errores) avisos.unshift(`Quedan ${errores} ${errores === 1 ? 'dato mal leído' : 'datos mal leídos'} sin corregir.`);
     if (sinProducto) avisos.unshift(`${sinProducto} ${sinProducto === 1 ? 'ítem no tiene' : 'ítems no tienen'} producto de Xubio.`);
@@ -1576,6 +1604,7 @@ export class PasarAExcel implements OnDestroy {
     const poner = (ok: boolean, texto: string) => this.xubio.update((m) => ({ ...m, [l.archivo]: { ok, texto } }));
     try {
       const excel = await this.armarExcel(l);
+<<<<<<< HEAD
       const r = await this.subirExcel(f.empresa, f.operacion, excel);
       const texto = [`${r.mensaje} (${f.empresa}, ${f.operacion})`, ...detalleDeCarga(r)].join(' ');
       poner(r.importado === true, `${r.importado === true ? '✓ ' : ''}${texto}`);
@@ -1586,6 +1615,25 @@ export class PasarAExcel implements OnDestroy {
         this.toast.aviso('Revisala en Xubio', 'Quedó con diferencias o no se pudo confirmar.');
       } else {
         this.toast.error('No se cargó en Xubio', r.comprobantes[0]?.mensaje || r.mensaje);
+=======
+      const r = await this.api.subirExcelAXubio(f.empresa, f.operacion, excel.nombre, excel.contenido);
+      const dijo = r.mensaje ? ` Xubio: «${r.mensaje}».` : '';
+      if (r.frenado) {
+        // El archivo quedó cargado y «Importar» lo aprieta la persona en Chrome.
+        poner(r.boton_importar_habilitado, r.mensaje);
+        if (r.boton_importar_habilitado) this.registrarEnHistorial(l, 'xubio');
+        if (r.boton_importar_habilitado) this.toast.info('Archivo cargado en Xubio', `${f.operacion} · ${f.empresa}: revisalo y apretá «Importar» en Chrome.`);
+      } else if (r.importado === true) {
+        poner(true, `✓ Importada en Xubio (${f.empresa}, ${f.operacion}).${dijo}`);
+        this.registrarEnHistorial(l, 'xubio');
+        this.toast.ok('Importada en Xubio', `${f.operacion} · ${f.empresa}`);
+      } else if (r.importado === null) {
+        poner(false, `Se apretó «Importar» pero no se pudo confirmar el resultado.${dijo} Fijate en Xubio (la ventana quedó abierta) antes de subirla de nuevo.`);
+        this.toast.aviso('Revisá en Xubio', 'No se pudo confirmar si se importó.');
+      } else {
+        poner(false, `Xubio no la importó.${dijo} Revisá la ventana de Chrome.`);
+        this.toast.error('Xubio no la importó', r.mensaje || f.operacion);
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
       }
     } catch (err) {
       poner(false, mensajeDeError(err, 'No se pudo subir a Xubio.'));
@@ -1645,7 +1693,11 @@ export class PasarAExcel implements OnDestroy {
       if (t.errores) avisos.push(`Tique ${t.n}: ${t.errores === 1 ? 'queda 1 dato mal leído' : `quedan ${t.errores} datos mal leídos`} sin corregir.`);
       if (t.sinProducto) avisos.push(`Tique ${t.n}: ${t.sinProducto === 1 ? '1 ítem no tiene' : `${t.sinProducto} ítems no tienen`} producto de Xubio.`);
       const h = this.historial.deLectura(t.l);
+<<<<<<< HEAD
       if (h?.estados.includes('xubio')) avisos.push(`Tique ${t.n} (${t.l.encabezado['numero'] ?? ''}) ya se subió a Xubio el ${this.fechaCorta(h.fecha)}: no se repite.`);
+=======
+      if (h?.estados.includes('xubio')) avisos.push(`Tique ${t.n} (${t.l.encabezado['numero'] ?? ''}) ya se subió a Xubio el ${this.fechaCorta(h.fecha)}: quedaría repetido.`);
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     }
     return { tiques, f, avisos };
   }
@@ -1667,12 +1719,19 @@ export class PasarAExcel implements OnDestroy {
       `Cargar los ${n} en Xubio`,
       [
         ...lote.avisos,
+<<<<<<< HEAD
         `Son ${n} facturas separadas (una por tique, cada una con su número).`,
         `Se cargan por la API de Xubio en ${f.operacion} de ${f.empresa}. Los que ya están no se repiten.`,
+=======
+        `Va un solo Excel con ${n} facturas separadas (una por tique, cada una con su número): Xubio no las junta.`,
+        `El bot abre Xubio, entra a ${f.empresa} y carga el archivo en ${f.operacion} > Importar > Desde Excel y aprieta «Importar» solo. Al terminar te avisa lo que contestó Xubio.`,
+        'Importar no se deshace: si alguno ya está subido, quedaría repetido.',
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
       ],
     );
     if (!seguir) return;
     this.subiendo.set(true);
+<<<<<<< HEAD
     const poner = (t: TiqueParaExportar, ok: boolean, texto: string) => this.xubio.update((m) => ({ ...m, [t.l.archivo]: { ok, texto } }));
     try {
       const excel = await this.armarLote(lote);
@@ -1692,6 +1751,34 @@ export class PasarAExcel implements OnDestroy {
     } catch (err) {
       const texto = mensajeDeError(err, 'No se pudo subir a Xubio.');
       tiques.forEach((t) => poner(t, false, texto));
+=======
+    const poner = (ok: boolean, texto: string) =>
+      this.xubio.update((m) => ({ ...m, ...Object.fromEntries(tiques.map((t) => [t.l.archivo, { ok, texto }])) }));
+    const registrar = () => tiques.forEach((t) => this.registrarEnHistorial(t.l, 'xubio', t.f));
+    try {
+      const excel = await this.armarLote(lote);
+      const r = await this.api.subirExcelAXubio(f.empresa, f.operacion, excel.nombre, excel.contenido);
+      const dijo = r.mensaje ? ` Xubio: «${r.mensaje}».` : '';
+      if (r.frenado) {
+        poner(r.boton_importar_habilitado, r.mensaje);
+        if (r.boton_importar_habilitado) {
+          registrar();
+          this.toast.info(`${n} tiques cargados en Xubio`, `${f.operacion} · ${f.empresa}: revisalos y apretá «Importar» en Chrome.`);
+        }
+      } else if (r.importado === true) {
+        poner(true, `✓ Los ${n} tiques de la foto se importaron en Xubio (${f.empresa}, ${f.operacion}), cada uno como una factura.${dijo}`);
+        registrar();
+        this.toast.ok(`${n} tiques importados en Xubio`, `${f.operacion} · ${f.empresa}`);
+      } else if (r.importado === null) {
+        poner(false, `Se apretó «Importar» pero no se pudo confirmar el resultado.${dijo} Fijate en Xubio (la ventana quedó abierta) antes de subirlos de nuevo.`);
+        this.toast.aviso('Revisá en Xubio', 'No se pudo confirmar si se importaron.');
+      } else {
+        poner(false, `Xubio no los importó.${dijo} Revisá la ventana de Chrome.`);
+        this.toast.error('Xubio no los importó', r.mensaje || f.operacion);
+      }
+    } catch (err) {
+      poner(false, mensajeDeError(err, 'No se pudo subir a Xubio.'));
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     } finally {
       this.subiendo.set(false);
     }

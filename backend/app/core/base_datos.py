@@ -6,7 +6,10 @@ Render el disco se borra en cada deploy, así que ahí la base guarda:
 - ``controles``: el historial (una fila por control, con todo su detalle en JSON).
 - ``archivos``: los Excel/CSV/ZIP que generó cada control.
 - ``datos_app``: copia de los archivos de ``DATA_DIR`` (clientes, llavero, ajustes…).
+<<<<<<< HEAD
 - ``xubio_*``: lo que se subió a Xubio (ver :mod:`core.base_xubio`).
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 - ``usuarios``, ``sesiones`` y ``pases``: el ingreso (ver :mod:`core.ingreso`).
 
 El contenido de ``archivos`` y ``datos_app`` va cifrado con una clave que sale de
@@ -72,9 +75,15 @@ class _Conexion:
 
 
 @contextmanager
+<<<<<<< HEAD
 def conexion(url: str = "") -> Iterator[_Conexion]:
     """Una transacción: se confirma al salir bien y se deshace si algo falla."""
     url = url or config.DATABASE_URL
+=======
+def conexion() -> Iterator[_Conexion]:
+    """Una transacción: se confirma al salir bien y se deshace si algo falla."""
+    url = config.DATABASE_URL
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     if url.startswith("sqlite:///"):
         cruda = sqlite3.connect(url.removeprefix("sqlite:///"), timeout=15)
         cruda.execute("PRAGMA foreign_keys = ON")

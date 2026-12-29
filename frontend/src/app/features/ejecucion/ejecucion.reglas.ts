@@ -12,7 +12,10 @@ export interface Insignia {
 export const INSIGNIA_EJECUCION: Record<EstadoEjecucion, Insignia> = {
   en_curso: { texto: 'En curso', clase: 'mf-badge mf-badge-acento', latido: true },
   esperando: { texto: 'Esperando tu respuesta', clase: 'mf-badge mf-badge-aviso', latido: true },
+<<<<<<< HEAD
   frenada: { texto: 'Frenado', clase: 'mf-badge mf-badge-aviso' },
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   finalizada: { texto: 'Finalizado', clase: 'mf-badge mf-badge-ok' },
   cancelada: { texto: 'Cancelado', clase: 'mf-badge mf-badge-tenue' },
   error: { texto: 'Error', clase: 'mf-badge mf-badge-error' },
@@ -30,7 +33,10 @@ export const ETIQUETA_ARCHIVO: Record<string, string> = {
   arca: 'ARCA',
   xubio: 'Xubio',
   auditoria: 'Auditoría',
+<<<<<<< HEAD
   auxiliar_blanco: 'FO 04-01',
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   otro: 'Archivo',
 };
 
@@ -64,14 +70,23 @@ const ETAPAS: readonly { id: PasoId; titulo: string }[] = [
   { id: 'auditoria', titulo: 'Auditoría' },
 ];
 
+<<<<<<< HEAD
 function estadoDeEtapa(pasos: readonly PasoEjecucion[], corriendo: boolean): EstadoEtapa {
+=======
+function estadoDeEtapa(pasos: readonly PasoEjecucion[]): EstadoEtapa {
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   if (!pasos.length || pasos.every((p) => p.estado === 'omitido')) return 'omitido';
   if (pasos.some((p) => p.estado === 'error')) return 'error';
   if (pasos.some((p) => p.estado === 'en_curso')) return 'procesando';
   const pendientes = pasos.filter((p) => p.estado === 'pendiente').length;
   if (pendientes === pasos.length) return 'pendiente';
+<<<<<<< HEAD
   // Entre Ventas y Compras de la misma etapa: sigue en marcha, salvo que se haya frenado ahí.
   if (pendientes > 0) return corriendo ? 'procesando' : 'pendiente';
+=======
+  // Entre Ventas y Compras de la misma etapa: sigue en marcha.
+  if (pendientes > 0) return 'procesando';
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   return pasos.some((p) => p.estado === 'aviso') ? 'aviso' : 'ok';
 }
 
@@ -80,19 +95,32 @@ function estadoDeEtapa(pasos: readonly PasoEjecucion[], corriendo: boolean): Est
  * auditoría lo cruza con el Libro IVA que se cargó. Son dos etapas; el paso que
  * copia el libro solo se ve si falla (dentro de la auditoría).
  */
+<<<<<<< HEAD
 export function etapasDe(pasos: readonly PasoEjecucion[], libroPropio = false, corriendo = true): Etapa[] {
+=======
+export function etapasDe(pasos: readonly PasoEjecucion[], libroPropio = false): Etapa[] {
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   if (libroPropio) {
     const de = (id: PasoId) => pasos.filter((p) => p.id === id || p.id.startsWith(`${id}_`));
     const libroConError = de('xubio').filter((p) => p.estado === 'error');
     return [
+<<<<<<< HEAD
       { id: 'arca', titulo: 'ARCA', estado: estadoDeEtapa(de('arca'), corriendo) },
       { id: 'auditoria', titulo: 'Auditoría con el Libro IVA', estado: estadoDeEtapa([...libroConError, ...de('auditoria')], corriendo) },
+=======
+      { id: 'arca', titulo: 'ARCA', estado: estadoDeEtapa(de('arca')) },
+      { id: 'auditoria', titulo: 'Auditoría con el Libro IVA', estado: estadoDeEtapa([...libroConError, ...de('auditoria')]) },
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     ];
   }
   return ETAPAS.map(({ id, titulo }) => ({
     id,
     titulo,
+<<<<<<< HEAD
     estado: estadoDeEtapa(pasos.filter((p) => p.id === id || p.id.startsWith(`${id}_`)), corriendo),
+=======
+    estado: estadoDeEtapa(pasos.filter((p) => p.id === id || p.id.startsWith(`${id}_`))),
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   }));
 }
 

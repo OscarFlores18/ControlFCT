@@ -14,7 +14,10 @@ import pytest
 from backend.app.core import config
 from backend.app.core.models import BotResult
 from backend.app.services import ejecuciones as ejecuciones_srv
+<<<<<<< HEAD
 from backend.app.services.credenciales import ServicioCredenciales
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 
 class _ServicioFalso:
@@ -51,6 +54,12 @@ class _SesionArcaFalsa:
 
 
 class _SesionXubioFalsa:
+<<<<<<< HEAD
+=======
+    def cambiar_empresa(self, nombre_cliente: str) -> None:
+        pass
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     def descargar(
         self, nombre_cliente, fecha_desde, fecha_hasta, ventas, compras, carpeta
     ) -> BotResult:
@@ -58,10 +67,15 @@ class _SesionXubioFalsa:
         archivo.write_bytes(b"xubio")
         return BotResult(archivos=[str(archivo)])
 
+<<<<<<< HEAD
 
 def usar_xubio(monkeypatch, sesion) -> None:
     """La API de Xubio contesta lo que diga `sesion` (una clase como `_SesionXubioFalsa`)."""
     monkeypatch.setattr(ServicioCredenciales, "sesion_xubio", lambda self, cliente, log, **_: sesion())
+=======
+    def cerrar(self) -> None:
+        pass
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 
 class _GestorFalso:
@@ -72,6 +86,15 @@ class _GestorFalso:
     def arca(self, cuit_login: str, clave: str) -> _SesionArcaFalsa:
         return _SesionArcaFalsa()
 
+<<<<<<< HEAD
+=======
+    def xubio(self, usuario: str, password: str) -> _SesionXubioFalsa:
+        return _SesionXubioFalsa()
+
+    def descartar_xubio(self) -> None:
+        pass
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     def cerrar(self) -> None:
         self.cerrado = True
 
@@ -81,7 +104,10 @@ def sin_pausa(monkeypatch):
     monkeypatch.setattr(config, "PAUSA_ENTRE_CLIENTES_S", 0)
     monkeypatch.setattr(config, "ARCA_ESPERA_REINTENTO_S", 0)
     monkeypatch.setattr(ejecuciones_srv, "GestorSesiones", _GestorFalso)
+<<<<<<< HEAD
     usar_xubio(monkeypatch, _SesionXubioFalsa)
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     monkeypatch.setattr(
         ejecuciones_srv, "procesar_cruce", lambda *a, **k: {"ok": True}
     )
@@ -106,6 +132,10 @@ def test_ejecucion_completa_y_descarga(cliente_demo, sin_pausa, tmp_path):
             "compras": True,
             "pasos": {"arca": True, "xubio": True, "auditoria": True},
             "carpeta": str(carpeta),
+<<<<<<< HEAD
+=======
+            "xubio": {"usuario": "operador", "clave": "clave-xubio"},
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         },
     )
     assert respuesta.status_code == 201, respuesta.text
@@ -152,7 +182,11 @@ def test_ejecucion_completa_y_descarga(cliente_demo, sin_pausa, tmp_path):
     )
 
     assert cliente_demo.get("/api/ejecuciones/activa").json() is None
+<<<<<<< HEAD
     assert [e["id"] for e in cliente_demo.get("/api/ejecuciones").json()].count(ejecucion_id) == 1
+=======
+    assert len(cliente_demo.get("/api/ejecuciones").json()) == 1
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 
 def test_no_permite_dos_ejecuciones(cliente_demo, sin_pausa, monkeypatch):
@@ -165,6 +199,10 @@ def test_no_permite_dos_ejecuciones(cliente_demo, sin_pausa, monkeypatch):
         "ventas": True,
         "compras": False,
         "pasos": {"arca": True, "xubio": False, "auditoria": False},
+<<<<<<< HEAD
+=======
+        "xubio": {"usuario": "", "clave": ""},
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     }
     primera = cliente_demo.post("/api/ejecuciones", json=pedido)
     assert primera.status_code == 201, primera.text
@@ -218,8 +256,15 @@ def test_arca_y_xubio_corren_en_paralelo(cliente_demo, sin_pausa, tmp_path, monk
         def arca(self, cuit_login, clave):
             return _ArcaLenta()
 
+<<<<<<< HEAD
     monkeypatch.setattr(ejecuciones_srv, "GestorSesiones", _Gestor)
     usar_xubio(monkeypatch, _XubioLenta)
+=======
+        def xubio(self, usuario, password):
+            return _XubioLenta()
+
+    monkeypatch.setattr(ejecuciones_srv, "GestorSesiones", _Gestor)
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     respuesta = cliente_demo.post(
         "/api/ejecuciones",
         json={
@@ -230,6 +275,10 @@ def test_arca_y_xubio_corren_en_paralelo(cliente_demo, sin_pausa, tmp_path, monk
             "compras": False,
             "pasos": {"arca": True, "xubio": True, "auditoria": True},
             "carpeta": str(tmp_path / "salidas"),
+<<<<<<< HEAD
+=======
+            "xubio": {"usuario": "operador", "clave": "clave-xubio"},
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         },
     )
     assert respuesta.status_code == 201, respuesta.text
@@ -260,6 +309,10 @@ def test_dos_controles_del_mismo_periodo_van_en_carpetas_distintas(cliente_demo,
         "compras": True,
         "pasos": {"arca": True, "xubio": True, "auditoria": True},
         "carpeta": str(salidas),
+<<<<<<< HEAD
+=======
+        "xubio": {"usuario": "operador", "clave": "clave-xubio"},
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     }
     carpetas = []
     for _ in range(2):
@@ -299,8 +352,15 @@ def test_control_que_no_genera_nada_libera_su_numero(cliente_demo, sin_pausa, tm
         def arca(self, cuit_login, clave):
             return _ArcaQueFalla()
 
+<<<<<<< HEAD
     monkeypatch.setattr(ejecuciones_srv, "GestorSesiones", _Gestor)
     usar_xubio(monkeypatch, _XubioQueFalla)
+=======
+        def xubio(self, usuario, password):
+            return _XubioQueFalla()
+
+    monkeypatch.setattr(ejecuciones_srv, "GestorSesiones", _Gestor)
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     salidas = tmp_path / "salidas"
     pedido = {
         "clientes": ["Acme"],
@@ -310,6 +370,10 @@ def test_control_que_no_genera_nada_libera_su_numero(cliente_demo, sin_pausa, tm
         "compras": False,
         "pasos": {"arca": True, "xubio": True, "auditoria": False},
         "carpeta": str(salidas),
+<<<<<<< HEAD
+=======
+        "xubio": {"usuario": "operador", "clave": "clave-xubio"},
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     }
     ejecucion_id = cliente_demo.post("/api/ejecuciones", json=pedido).json()["id"]
     for _ in range(200):
@@ -355,6 +419,10 @@ def test_auditoria_se_omite_si_fallo_arca_y_reabre_si_falta_el_filtro(cliente_de
         "compras": False,
         "pasos": {"arca": True, "xubio": True, "auditoria": True},
         "carpeta": str(tmp_path / "salidas"),
+<<<<<<< HEAD
+=======
+        "xubio": {"usuario": "operador", "clave": "clave-xubio"},
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     }
     ejecucion_id = cliente_demo.post("/api/ejecuciones", json=pedido).json()["id"]
     for _ in range(200):
@@ -374,7 +442,11 @@ def test_auditoria_se_omite_si_fallo_arca_y_reabre_si_falta_el_filtro(cliente_de
 
 
 def test_auditoria_se_omite_si_xubio_no_bajo_ese_libro(cliente_demo, sin_pausa, tmp_path, monkeypatch):
+<<<<<<< HEAD
     """Xubio baja Ventas pero falla Compras (se anota el error y sigue): solo
+=======
+    """Xubio baja Ventas pero falla Compras (el bot anota el error y sigue): solo
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     se cruza Ventas; Compras no se audita contra un Libro IVA vacío."""
     cruces: list[str] = []
 
@@ -387,7 +459,15 @@ def test_auditoria_se_omite_si_xubio_no_bajo_ese_libro(cliente_demo, sin_pausa, 
                 errores=[{"code": "bot_error", "mensaje": "Timeout", "paso": "xubio", "detalle": {"tipo": "Compras"}}],
             )
 
+<<<<<<< HEAD
     usar_xubio(monkeypatch, _XubioSinCompras)
+=======
+    class _Gestor(_GestorFalso):
+        def xubio(self, usuario, password):
+            return _XubioSinCompras()
+
+    monkeypatch.setattr(ejecuciones_srv, "GestorSesiones", _Gestor)
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     monkeypatch.setattr(ejecuciones_srv, "procesar_cruce", lambda *a, **k: cruces.append(a[1]))
     pedido = {
         "clientes": ["Acme"],
@@ -397,6 +477,10 @@ def test_auditoria_se_omite_si_xubio_no_bajo_ese_libro(cliente_demo, sin_pausa, 
         "compras": True,
         "pasos": {"arca": True, "xubio": True, "auditoria": True},
         "carpeta": str(tmp_path / "salidas"),
+<<<<<<< HEAD
+=======
+        "xubio": {"usuario": "operador", "clave": "clave-xubio"},
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     }
     ejecucion_id = cliente_demo.post("/api/ejecuciones", json=pedido).json()["id"]
     for _ in range(200):
@@ -416,6 +500,10 @@ def test_credencial_que_no_se_descifra_no_corta_el_control(cliente_demo, sin_pau
     """Si la clave fiscal de un cliente no se puede leer, fallan sus pasos de ARCA y el
     control termina igual (antes se cortaba entero y no seguía con los demás)."""
     from backend.app.core.errors import CredencialInvalida
+<<<<<<< HEAD
+=======
+    from backend.app.services.credenciales import ServicioCredenciales
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
     def arca_rota(self, cliente, **_):
         raise CredencialInvalida("No se pudo descifrar la clave fiscal de ARCA.")
@@ -431,6 +519,10 @@ def test_credencial_que_no_se_descifra_no_corta_el_control(cliente_demo, sin_pau
             "compras": False,
             "pasos": {"arca": True, "xubio": False, "auditoria": False},
             "carpeta": str(tmp_path / "salidas"),
+<<<<<<< HEAD
+=======
+            "xubio": {"usuario": "", "clave": ""},
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         },
     )
     assert r.status_code == 201, r.text

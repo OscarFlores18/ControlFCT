@@ -1,12 +1,20 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+<<<<<<< HEAD
 import { RouterLink } from '@angular/router';
 import { CuitPipe, formatearCuit } from '../../core/cuit.pipe';
 import { Cliente, ClienteEntrada, mensajeDeError } from '../../core/models';
+=======
+import { NgTemplateOutlet } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { CuitPipe, formatearCuit } from '../../core/cuit.pipe';
+import { Cliente, mensajeDeError } from '../../core/models';
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 import { AccesoClientesService } from '../../core/services/acceso-clientes.service';
 import { ClientesStore } from '../../core/services/clientes.store';
 import { PerspectivaService } from '../../core/services/perspectiva.service';
 import { SesionService } from '../../core/services/sesion.service';
 import { Alerta } from '../../core/ui/alerta';
+<<<<<<< HEAD
 import { Avatar } from '../../core/ui/avatar';
 import { Encabezado } from '../../core/ui/encabezado';
 import { Icono } from '../../core/ui/icono';
@@ -42,11 +50,28 @@ const listar = (nombres: string[]): string =>
   imports: [RouterLink, CuitPipe, Alerta, Avatar, Encabezado, Icono, ClienteForm, BorradorGmail, UsuarioBot],
   template: `
     <app-encabezado titulo="Clientes" bajada="Las empresas que se controlan y los datos para entrar a ARCA y a la API de Xubio.">
+=======
+import { Encabezado } from '../../core/ui/encabezado';
+import { ClienteForm } from './cliente-form';
+import { leerClientesJson } from './clientes-json';
+
+@Component({
+  selector: 'app-clientes',
+  imports: [RouterLink, NgTemplateOutlet, CuitPipe, Alerta, Encabezado, ClienteForm],
+  template: `
+    <app-encabezado titulo="Clientes" bajada="Las empresas que se controlan y los datos con los que los bots entran a ARCA y a Xubio.">
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
       @if (acceso.desbloqueado()) {
         @if (acceso.configurada()) {
           @if (!sesion.conectado()) { <button type="button" class="mf-btn mf-btn-suave" (click)="bloquear()" title="Vuelve a pedir la contraseña">Bloquear</button> }
         }
+<<<<<<< HEAD
         <app-borrador-gmail [boton]="true" />
+=======
+        <button type="button" class="mf-btn mf-btn-suave" (click)="precargar()" [disabled]="precargando() || !perspectiva.editaClientes()" [attr.title]="bloqueoClientes()">
+          {{ precargando() ? 'Precargando…' : 'Precargar clientes del estudio' }}
+        </button>
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
       }
     </app-encabezado>
 
@@ -102,6 +127,7 @@ const listar = (nombres: string[]): string =>
 
     <!-- Lista a la izquierda; a la derecha el resumen o el cliente que se está editando -->
     <div class="cl-grilla" [class.cl-grilla-con-panel]="anchoGrande()">
+<<<<<<< HEAD
       <section class="cl-card cl-lista" aria-labelledby="t-lista" data-tour="lista-clientes">
         <div class="cl-lista-cab">
           <h2 id="t-lista">Listado</h2>
@@ -110,6 +136,15 @@ const listar = (nombres: string[]): string =>
             <app-icono nombre="buscar" [tam]="16" />
             <input class="mf-input" type="search" [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" placeholder="Buscar nombre, CUIT o mail…" aria-label="Buscar cliente" />
           </label>
+=======
+      <section class="mf-panel" aria-labelledby="t-lista" data-tour="lista-clientes">
+        <div class="mf-panel-titulo">
+          <h2 id="t-lista">Listado</h2>
+          <span class="mf-sub">{{ visibles().length }} de {{ store.lista().length }}</span>
+          <div class="mf-filtros">
+            <input class="mf-input !w-64" type="search" [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" placeholder="Buscar nombre o CUIT…" aria-label="Buscar cliente" />
+          </div>
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         </div>
 
         <!-- Filtros de un clic, con su cantidad (reemplazan a las tarjetas) -->
@@ -122,6 +157,7 @@ const listar = (nombres: string[]): string =>
           }
         </div>
 
+<<<<<<< HEAD
         <div class="cl-tabla">
           <table>
             <thead>
@@ -132,10 +168,23 @@ const listar = (nombres: string[]): string =>
                 <th>Clave ARCA</th>
                 <th class="cl-opcional">API Xubio</th>
                 <th class="cl-opcional"><span class="sr-only">Acciones</span></th>
+=======
+        <div class="mf-scroll">
+          <table class="mf-tabla">
+            <thead>
+              <tr>
+                <th>Cliente</th>
+                <th>CUIT representado</th>
+                <th>CUIT de ingreso</th>
+                <th>Clave fiscal</th>
+                <th>Estado</th>
+                <th><span class="sr-only">Acciones</span></th>
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
               </tr>
             </thead>
             <tbody>
               @for (c of visibles(); track c.nombre) {
+<<<<<<< HEAD
                 <tr [class.clicable]="perspectiva.editaClientes()" [class.activo]="formAbierto() && editando()?.nombre === c.nombre" (click)="perspectiva.editaClientes() && abrir(c)">
                   <td>
                     <span class="flex min-w-0 items-center gap-3">
@@ -166,11 +215,29 @@ const listar = (nombres: string[]): string =>
                     @else { <span class="mf-badge mf-badge-aviso">Sin API</span> }
                   </td>
                   <td class="cl-opcional text-right">
+=======
+                <tr [class.mf-fila]="perspectiva.editaClientes()" [class.mf-fila-activa]="formAbierto() && editando()?.nombre === c.nombre" (click)="perspectiva.editaClientes() && abrir(c)">
+                  <td class="max-w-[18rem] truncate font-semibold" [title]="c.nombre">{{ c.nombre }}</td>
+                  <td class="mono whitespace-nowrap">{{ c.arca.cuit_representado ? (c.arca.cuit_representado | cuit) : '—' }}</td>
+                  <td class="mono whitespace-nowrap">{{ c.arca.cuit_login ? (c.arca.cuit_login | cuit) : '—' }}</td>
+                  <td>
+                    @if (c.arca.tiene_clave) { <span class="mf-badge mf-badge-ok">Cargada</span> } @else { <span class="mf-badge mf-badge-aviso">Falta</span> }
+                  </td>
+                  <td>
+                    @if (c.faltantes.length) {
+                      <span class="mf-badge mf-badge-error" [title]="'Falta: ' + c.faltantes.join(', ')">Faltan {{ c.faltantes.length }}</span>
+                    } @else {
+                      <span class="mf-badge mf-badge-acento">Completo</span>
+                    }
+                  </td>
+                  <td class="num">
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
                     <button type="button" class="mf-btn mf-btn-suave mf-btn-chico" (click)="$event.stopPropagation(); abrir(c)" [disabled]="!perspectiva.editaClientes()" [attr.title]="bloqueoClientes()" [attr.aria-label]="'Editar ' + c.nombre">Editar</button>
                   </td>
                 </tr>
               } @empty {
                 <tr>
+<<<<<<< HEAD
                   <td colspan="6">
                     <div class="cl-vacio">
                       @if (store.cargando() && !store.cargado()) {
@@ -185,18 +252,37 @@ const listar = (nombres: string[]): string =>
                         <button type="button" class="mf-btn" (click)="abrir(null)" [disabled]="!perspectiva.editaClientes()" [attr.title]="bloqueoClientes()">+ Cargar el primero</button>
                       }
                     </div>
+=======
+                  <td colspan="7" class="mf-tenue">
+                    @if (store.cargando() && !store.cargado()) {
+                      Cargando clientes…
+                    } @else if (busqueda() || filtro() !== 'todos') {
+                      Nada que mostrar con esos filtros.
+                    } @else {
+                      <div class="cf-vacio !my-2">
+                        <strong>Todavía no hay clientes</strong>
+                        <p>Cada cliente es una empresa que vas a controlar. Necesitás su nombre como figura en Xubio, la CUIT con la que entrás a ARCA, la clave fiscal y la CUIT de la empresa.</p>
+                        <button type="button" class="mf-btn" (click)="abrir(null)" [disabled]="!perspectiva.editaClientes()" [attr.title]="bloqueoClientes()">+ Cargar el primero</button>
+                      </div>
+                    }
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
                   </td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
+<<<<<<< HEAD
         <p class="mf-ayuda cl-lista-pie">
+=======
+        <p class="mf-ayuda mb-0 mt-3">
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
           Se guardan en <code>config.json</code>, el mismo archivo que usa la app de escritorio.
           @if (perspectiva.canEdit()) { <a routerLink="/control" class="mf-btn-link">Ir a Nuevo control</a> }
         </p>
       </section>
 
+<<<<<<< HEAD
       <aside class="cl-lado" aria-label="Detalle del cliente">
         @if (anchoGrande() && formAbierto()) {
           <app-cliente-form class="contents" [enPanel]="true" [(abierto)]="formAbierto" [cliente]="editando()" (guardado)="guardadoRecien.set($event)" />
@@ -317,10 +403,65 @@ const listar = (nombres: string[]): string =>
                       <span class="min-w-0 flex-1"><strong>{{ o.opcion }}</strong><small>{{ o.corto }}</small></span>
                       <app-icono nombre="derecha" [tam]="16" />
                     </button>
+=======
+      @if (anchoGrande()) {
+        <aside class="cl-lado" aria-label="Detalle del cliente">
+          @if (formAbierto()) {
+            <app-cliente-form [enPanel]="true" [(abierto)]="formAbierto" [cliente]="editando()" (guardado)="guardadoRecien.set($event)" />
+          } @else {
+            <section class="mf-panel cl-resumen" aria-labelledby="t-resumen-cl">
+              <h2 id="t-resumen-cl">Resumen</h2>
+              <dl>
+                <div><dt>Clientes</dt><dd>{{ store.lista().length }}</dd></div>
+                <div><dt>Con datos completos</dt><dd class="cl-ok">{{ store.lista().length - store.incompletos() }}</dd></div>
+                <div><dt>Con datos faltantes</dt><dd [class.cl-mal]="store.incompletos() > 0">{{ store.incompletos() }}</dd></div>
+                <div><dt>Sin clave fiscal</dt><dd [class.cl-mal]="sinClave() > 0">{{ sinClave() }}</dd></div>
+              </dl>
+              <p class="mf-tenue m-0 text-sm">Tocá un cliente de la lista para ver y editar sus datos acá.</p>
+              <button type="button" class="mf-btn w-full" (click)="abrir(null)" data-tour="nuevo-cliente" [disabled]="!perspectiva.editaClientes()" [attr.title]="bloqueoClientes()">+ Nuevo cliente</button>
+            </section>
+            <ng-container *ngTemplateOutlet="cuadroJson" />
+          }
+        </aside>
+      }
+    </div>
+
+    @if (!anchoGrande()) {
+      <div class="mt-4"><ng-container *ngTemplateOutlet="cuadroJson" /></div>
+    }
+
+    }
+
+    <!-- Pegar clientes en JSON (formato del config.json): se ve qué detectó y se guarda con «Cargar». -->
+    <ng-template #cuadroJson>
+      <section class="mf-panel cl-json" aria-labelledby="t-json" data-tour="json-clientes">
+        <header class="cl-json-cab">
+          <span class="cl-json-icono" aria-hidden="true">{{ '{ }' }}</span>
+          <div>
+            <h2 id="t-json">Cargar desde JSON</h2>
+            <p>Pegá uno o varios clientes con el formato del <code>config.json</code>.</p>
+          </div>
+        </header>
+        <textarea class="cl-json-texto" rows="5" spellcheck="false" autocomplete="off"
+          placeholder='{"CLIENTES": {"EMPRESA S.A.": {"ARCA": {"cuit_login": "…", "clave": "…", "cuit_representado": "…"}}}}'
+          aria-label="JSON de clientes" aria-describedby="cl-json-estado" [value]="json()" (input)="json.set($any($event.target).value)"
+          [disabled]="!perspectiva.editaClientes() || importando()"></textarea>
+        <div id="cl-json-estado" class="cl-json-estado" aria-live="polite">
+          @if (lecturaJson(); as l) {
+            @if (l.error) {
+              <span class="cl-json-mal">{{ l.error }}</span>
+            } @else {
+              <ul class="cl-json-detectados">
+                @for (c of l.clientes; track c.nombre) {
+                  <li>
+                    <span class="cl-json-nombre" [title]="c.nombre">{{ c.nombre }}</span>
+                    <span class="mf-badge" [class.mf-badge-acento]="!c.existe" [class.mf-badge-aviso]="c.existe">{{ c.existe ? 'Se actualiza' : 'Nuevo' }}</span>
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
                   </li>
                 }
               </ul>
             }
+<<<<<<< HEAD
           </section>
           <app-usuario-bot />
         }
@@ -328,6 +469,22 @@ const listar = (nombres: string[]): string =>
     </div>
 
     }
+=======
+          } @else {
+            <span class="mf-tenue">Si el cliente ya existe, se actualizan sus datos de ARCA.</span>
+          }
+        </div>
+        <div class="cl-json-pie">
+          @if (json()) {
+            <button type="button" class="mf-btn-link" (click)="json.set('')" [disabled]="importando()">Limpiar</button>
+          }
+          <button type="button" class="mf-btn" (click)="importarJson()" [disabled]="!lecturaJson()?.clientes?.length || !perspectiva.editaClientes() || importando()" [attr.title]="bloqueoClientes()">
+            {{ importando() ? 'Guardando…' : textoCargar() }}
+          </button>
+        </div>
+      </section>
+    </ng-template>
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
     @if (!anchoGrande()) {
       <app-cliente-form [(abierto)]="formAbierto" [cliente]="editando()" (guardado)="guardadoRecien.set($event)" />
@@ -346,7 +503,11 @@ export class ClientesPantalla {
 
   protected readonly busqueda = signal('');
   /** Qué clientes se muestran (los botones de arriba de la tabla). */
+<<<<<<< HEAD
   protected readonly filtro = signal<'todos' | 'completos' | 'faltantes' | 'sin_clave' | 'sin_api'>('todos');
+=======
+  protected readonly filtro = signal<'todos' | 'completos' | 'faltantes' | 'sin_clave'>('todos');
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   /** Pantalla ancha: el cliente se edita en el panel de la derecha, no en una ventana. */
   protected readonly anchoGrande = signal(typeof matchMedia !== 'undefined' && matchMedia('(min-width: 1024px)').matches);
   protected readonly formAbierto = signal(false);
@@ -361,6 +522,7 @@ export class ClientesPantalla {
   protected readonly precargando = signal(false);
   protected readonly avisoPrecarga = signal<{ nivel: 'ok' | 'info' | 'error'; mensajes: string[] } | null>(null);
 
+<<<<<<< HEAD
   protected readonly formas = FORMAS;
   private readonly formaId = signal<FormaId | null>(null);
   /** La forma elegida en «Agregar clientes»; null mientras se elige. */
@@ -378,6 +540,8 @@ export class ClientesPantalla {
     this.formaId.set(null);
   }
 
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   protected readonly sinClave = computed(() => this.store.lista().filter((c) => !c.arca.tiene_clave).length);
 
   protected readonly visibles = computed(() => {
@@ -390,14 +554,20 @@ export class ClientesPantalla {
         if (f === 'completos') return !c.faltantes.length;
         if (f === 'faltantes') return c.faltantes.length > 0;
         if (f === 'sin_clave') return !c.arca.tiene_clave;
+<<<<<<< HEAD
         if (f === 'sin_api') return !c.libro_propio && !c.xubio?.tiene_secreto;
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         return true;
       })
       .filter(
         (c) =>
           !q ||
           c.nombre.toLocaleLowerCase('es').includes(q) ||
+<<<<<<< HEAD
           (c.email ?? '').toLocaleLowerCase('es').includes(q) ||
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
           (digitos.length >= 3 && (c.arca.cuit_representado.includes(digitos) || c.arca.cuit_login.includes(digitos))),
       );
   });
@@ -410,7 +580,10 @@ export class ClientesPantalla {
       { id: 'completos' as const, texto: 'Completos', cantidad: total - faltan, alerta: false },
       { id: 'faltantes' as const, texto: 'Con datos faltantes', cantidad: faltan, alerta: true },
       { id: 'sin_clave' as const, texto: 'Sin clave fiscal', cantidad: this.sinClave(), alerta: true },
+<<<<<<< HEAD
       { id: 'sin_api' as const, texto: 'Sin API de Xubio', cantidad: this.store.lista().filter((c) => !c.libro_propio && !c.xubio?.tiene_secreto).length, alerta: true },
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     ];
   });
 
@@ -462,7 +635,10 @@ export class ClientesPantalla {
       }
       const hubo = r.agregados.length || r.completados.length;
       this.avisoPrecarga.set({ nivel: hubo ? 'ok' : 'info', mensajes: mensajes.length ? mensajes : ['No había nada para agregar.'] });
+<<<<<<< HEAD
       this.volverAElegir();
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     } catch (e) {
       this.avisoPrecarga.set({ nivel: 'error', mensajes: [mensajeDeError(e, 'No se pudieron precargar los clientes.')] });
     } finally {
@@ -470,13 +646,19 @@ export class ClientesPantalla {
     }
   }
 
+<<<<<<< HEAD
   /** El JSON de «Desde un JSON»: lo pegado o lo que trae el archivo. */
   protected readonly json = signal('');
   protected readonly archivoJson = signal('');
+=======
+  /** El JSON pegado en «Cargar desde JSON». */
+  protected readonly json = signal('');
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   protected readonly importando = signal(false);
 
   /** Lo que se detecta en el JSON mientras se escribe (null con el cuadro vacío). */
   protected readonly lecturaJson = computed(() => {
+<<<<<<< HEAD
     if (!this.json().trim()) return this.archivoJson() ? { clientes: [], nuevos: 0, error: 'El archivo está vacío.' } : null;
     try {
       const clientes = leerClientesJson(this.json()).map((c) => ({ nombre: c.nombre, existe: !!this.existente(c.nombre), api: !!c.xubio }));
@@ -514,6 +696,17 @@ export class ClientesPantalla {
     if (input) input.value = '';
   }
 
+=======
+    if (!this.json().trim()) return null;
+    try {
+      const clientes = leerClientesJson(this.json()).map((c) => ({ nombre: c.nombre, existe: !!this.existente(c.nombre) }));
+      return { clientes, error: null };
+    } catch (e) {
+      return { clientes: [], error: mensajeDeError(e, 'No se pudo leer el JSON.') };
+    }
+  });
+
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   protected readonly textoCargar = computed(() => {
     const n = this.lecturaJson()?.clientes.length ?? 0;
     return n > 1 ? `Cargar ${n} clientes` : 'Cargar cliente';
@@ -557,6 +750,7 @@ export class ClientesPantalla {
     }
     this.importando.set(false);
     const mensajes = [
+<<<<<<< HEAD
       ...(agregados.length ? [`Se agregó: ${listar(agregados)}.`] : []),
       ...(actualizados.length ? [`Se actualizó: ${listar(actualizados)}.`] : []),
       ...errores,
@@ -641,6 +835,14 @@ export class ClientesPantalla {
     ];
     this.avisoPrecarga.set({ nivel: errores.length ? 'error' : 'ok', mensajes });
     if (!errores.length) this.volverAElegir();
+=======
+      ...(agregados.length ? [`Se agregó: ${agregados.join(', ')}.`] : []),
+      ...(actualizados.length ? [`Se actualizó: ${actualizados.join(', ')}.`] : []),
+      ...errores,
+    ];
+    this.avisoPrecarga.set({ nivel: errores.length ? 'error' : 'ok', mensajes });
+    if (!errores.length) this.json.set('');
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   }
 
   protected abrir(c: Cliente | null): void {

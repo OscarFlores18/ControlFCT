@@ -7,9 +7,12 @@ __pycache__/
 # Credenciales y configuración local (contienen datos fiscales en texto plano)
 config.json
 xubio_credenciales.json
+<<<<<<< HEAD
 # Cliente OAuth de Google (tiene client_secret)
 client_secret*.json
 gmail-credenciales.json
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 # Datos y salidas del backend
 backend/data/
@@ -18,8 +21,11 @@ backend/salidas/
 
 # Salidas de las corridas
 *.xlsx
+<<<<<<< HEAD
 # La plantilla del auxiliar en blanco es parte de la app (no tiene datos).
 !backend/app/auditor/plantillas/*.xlsx
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 *.csv
 debug_log.txt
 
@@ -37,8 +43,11 @@ debug_log.txt
 ControlFCT.spec
 instalador/*.exe
 .env
+<<<<<<< HEAD
 
 # Nombres y credenciales de clientes
 herramientas/hechas_a_mano.txt
 leeme*.txt
 /clientes.json
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf

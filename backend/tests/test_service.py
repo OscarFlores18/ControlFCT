@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 from pathlib import Path
+<<<<<<< HEAD
 from types import SimpleNamespace
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 import pytest
 
@@ -31,6 +34,7 @@ CLIENTES = {
 }
 
 
+<<<<<<< HEAD
 def _credenciales(descargar):
     """Una clave de ARCA cualquiera y una API de Xubio que baja lo que diga `descargar`."""
     return SimpleNamespace(
@@ -40,6 +44,8 @@ def _credenciales(descargar):
     )
 
 
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 def test_pipeline_completo(tmp_path: Path, monkeypatch):
     llamadas: list[str] = []
 
@@ -49,9 +55,15 @@ def test_pipeline_completo(tmp_path: Path, monkeypatch):
         ruta.write_bytes(b"x")
         return BotResult(archivos=[str(ruta)])
 
+<<<<<<< HEAD
     def fake_xubio(*args):
         llamadas.append("xubio")
         ruta = Path(args[5]) / "xubio.xlsx"
+=======
+    def fake_xubio(*args, **kwargs):
+        llamadas.append("xubio")
+        ruta = Path(args[8]) / "xubio.xlsx"
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         ruta.write_bytes(b"x")
         return BotResult(archivos=[str(ruta)])
 
@@ -62,15 +74,26 @@ def test_pipeline_completo(tmp_path: Path, monkeypatch):
         return str(ruta)
 
     monkeypatch.setattr(control_facturas, "extraer_arca", fake_arca)
+<<<<<<< HEAD
+=======
+    monkeypatch.setattr(control_facturas, "extraer_xubio", fake_xubio)
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     monkeypatch.setattr(control_facturas, "procesar_cruce", fake_cruce)
 
     progreso = []
     resultado = control_facturas.ejecutar_control_facturas(
         request=_request(),
         clientes=CLIENTES,
+<<<<<<< HEAD
         base_salida=tmp_path,
         log=lambda mensaje: None,
         credenciales=_credenciales(fake_xubio),
+=======
+        xubio_user="u",
+        xubio_pass="p",
+        base_salida=tmp_path,
+        log=lambda mensaje: None,
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         on_progreso=progreso.append,
     )
 
@@ -94,21 +117,36 @@ def test_error_de_un_paso_no_corta_el_resto(tmp_path: Path, monkeypatch):
             raise LoginError("credenciales ARCA inválidas")
         return BotResult(archivos=[])
 
+<<<<<<< HEAD
     def fake_xubio(*args):
+=======
+    def fake_xubio(*args, **kwargs):
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         return BotResult(archivos=[])
 
     def fake_cruce(*args, **kwargs):
         raise AssertionError("no debería auditar sin archivos")
 
     monkeypatch.setattr(control_facturas, "extraer_arca", fake_arca)
+<<<<<<< HEAD
+=======
+    monkeypatch.setattr(control_facturas, "extraer_xubio", fake_xubio)
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     monkeypatch.setattr(control_facturas, "procesar_cruce", fake_cruce)
 
     resultado = control_facturas.ejecutar_control_facturas(
         request=_request(pasos=["arca", "xubio"]),
         clientes=CLIENTES,
+<<<<<<< HEAD
         base_salida=tmp_path,
         log=lambda mensaje: None,
         credenciales=_credenciales(fake_xubio),
+=======
+        xubio_user="u",
+        xubio_pass="p",
+        base_salida=tmp_path,
+        log=lambda mensaje: None,
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     )
 
     assert len(resultado.errores) == 1
@@ -120,6 +158,11 @@ def test_cliente_inexistente_se_reporta(tmp_path: Path):
     resultado = control_facturas.ejecutar_control_facturas(
         request=_request(pasos=["arca"]),
         clientes={},
+<<<<<<< HEAD
+=======
+        xubio_user="u",
+        xubio_pass="p",
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         base_salida=tmp_path,
         log=lambda mensaje: None,
     )
@@ -131,6 +174,11 @@ def test_cancelacion_es_cooperativa(tmp_path: Path):
         control_facturas.ejecutar_control_facturas(
             request=_request(),
             clientes=CLIENTES,
+<<<<<<< HEAD
+=======
+            xubio_user="u",
+            xubio_pass="p",
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
             base_salida=tmp_path,
             log=lambda mensaje: None,
             cancelado=lambda: True,

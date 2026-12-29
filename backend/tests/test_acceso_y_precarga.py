@@ -110,7 +110,11 @@ def test_precarga_agrega_los_clientes_con_la_clave_compartida(entorno, tmp_path)
         "cuit_representado": "30717538826",
         "tiene_clave": True,
     }
+<<<<<<< HEAD
     assert fiscales["faltantes"] == ["Credencial de la API de Xubio"]
+=======
+    assert fiscales["faltantes"] == []
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
     # En disco: la clave cifrada, y cada cliente con su propia DEK (no una copia).
     guardado = json.loads((tmp_path / "data" / "config.json").read_text(encoding="utf-8"))
@@ -149,18 +153,34 @@ def test_precargar_de_nuevo_completa_la_clave_que_faltaba(entorno):
 
 
 def test_cuenta_de_xubio_y_api_de_jobs_piden_la_contrasena(entorno):
+<<<<<<< HEAD
     """Con contraseña configurada, nadie sin token borra la cuenta vieja de Xubio ni
+=======
+    """Con contraseña configurada, nadie sin token cambia la cuenta de Xubio ni
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     corre bots por la API de jobs."""
     client, _ = entorno
     token = client.post("/api/clientes/acceso", json={"clave": "estudio2026"}).json()["token"]
     sin = {}
     con = {"X-Clientes-Token": token}
 
+<<<<<<< HEAD
     assert client.delete("/api/ajustes/xubio", headers=sin).status_code == 401
     assert client.get("/api/jobs", headers=sin).status_code == 401
 
     assert client.delete("/api/ajustes/xubio", headers=con).status_code == 204
     assert client.get("/api/jobs", headers=con).status_code == 200
+=======
+    assert client.put("/api/xubio/credenciales", json={"user": "x", "pass": "y"}, headers=sin).status_code == 401
+    assert client.delete("/api/ajustes/xubio", headers=sin).status_code == 401
+    assert client.get("/api/jobs", headers=sin).status_code == 401
+
+    assert client.put("/api/xubio/credenciales", json={"user": "x", "pass": "y"}, headers=con).status_code == 200
+    assert client.delete("/api/ajustes/xubio", headers=con).status_code == 204
+    assert client.get("/api/jobs", headers=con).status_code == 200
+    # Leer sigue abierto y nunca devuelve la contraseña.
+    assert "pass" not in client.get("/api/xubio/credenciales").json()
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 
 def test_la_contrasena_se_pide_una_sola_vez(entorno, tmp_path):

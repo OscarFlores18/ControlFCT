@@ -1,7 +1,12 @@
 import Swal from 'sweetalert2';
+<<<<<<< HEAD
 import { cantidadAr, importeAr } from '../../core/formato';
 import { sinXubio } from './sin-xubio';
 import { ResumenOperacion, Advertencia, CambioElegido, CampoCambio, CeldaVista, ComprobanteLetraDistinta, FilaConError, FilaFaltanteExcel, IvaAlicuota, mensajeDeError } from '../../core/models';
+=======
+import { sinXubio } from './sin-xubio';
+import { ResumenOperacion, Advertencia, CambioElegido, CampoCambio, CeldaVista, ComprobanteLetraDistinta, FilaConError, FilaFaltanteExcel, IvaAlicuota } from '../../core/models';
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 import { claveCambio, claveFila, destildarPorDefecto, elegirParaAplicar, estaIncluida, incluir, paraAplicar } from './seleccion';
 import { aCorregir, cantidadComprobantes, ordenDe } from './tareas';
 
@@ -54,8 +59,11 @@ export interface FilaFaltante {
   cuit: string;
   razon: string;
   total: string;
+<<<<<<< HEAD
   /** IVA y total con signo (las notas de crédito restan), para sumar. */
   montos: Montos;
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   /** Por qué no hace falta cargarla, o que ya figura en «Error» (solo con la hoja del Excel). */
   nota?: string;
 }
@@ -93,7 +101,10 @@ const NOTA_EN_ERROR: Record<string, string> = {
   letra_distinta: 'Ver «Error»: letra distinta',
   tipo_distinto: 'Ver «Error»: tipo distinto',
   importe_distinto: 'Ver «Error»: importe distinto',
+<<<<<<< HEAD
   iva_distinto: 'Ver «Error»: IVA distinto',
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   cuit_distinto: 'Ver «Error»: CUIT distinto',
   numero_distinto: 'Ver «Error»: número distinto',
 };
@@ -190,7 +201,10 @@ export function filasDelExcel(filas: readonly FilaFaltanteExcel[], errores: read
     cuit: cuit(f.cuit),
     razon: f.razon,
     total: importe(f.total),
+<<<<<<< HEAD
     montos: montosConSigno({ origen: 'ARCA', datos: datosDeExcel(f), ivaDetalle: f.iva_detalle }),
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     nota: notas.get(claveComprobante(f.cuit, f.comprobante))?.texto,
   }));
 }
@@ -228,7 +242,10 @@ export function faltantesParaCargar(a: Advertencia): FilaFaltante[] {
         cuit: cuit(d['CUIT']),
         razon: texto(d['Razón social']),
         total: importe(d['Total']),
+<<<<<<< HEAD
         montos: montosConSigno({ origen: 'ARCA', datos: d, ivaDetalle: desgloseDeFila(f.mail ?? f.fila) }),
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
       };
     });
 }
@@ -244,7 +261,11 @@ interface FilaVista {
   comprobante?: string;
   marca?: 'error' | 'ok' | 'aviso';
   /** En qué columna está la diferencia (por defecto, el comprobante). */
+<<<<<<< HEAD
   marcaEn?: 'Comprobante' | 'Tipo' | 'CUIT' | 'Total' | 'IVA';
+=======
+  marcaEn?: 'Comprobante' | 'Tipo' | 'CUIT' | 'Total';
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   /** Por qué no hay que hacer nada con esta fila (columna «Observación»). */
   nota?: NotaFila;
   /** Las alícuotas que forman el IVA (tooltip de la columna IVA en «Subir a Xubio»). */
@@ -348,12 +369,16 @@ function claveDe(e: Advertencia, bloque: string, datos: FilaVista['datos']): str
 /** Por qué una liquidación bancaria no se sube (el aviso del bloque y al tildarla). */
 const POR_QUE_LIQUIDACION = 'ya está cargada en Xubio dentro del extracto del banco; si la subís, queda repetida';
 
+<<<<<<< HEAD
 const POR_QUE_SIN_EXTRACTO = 'lo que falta en Xubio es el extracto del banco; si subís la liquidación y después cargás el extracto, queda repetida';
 
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 function esLiquidacion(g: Grupo): boolean {
   return g.filas[0]?.nota?.texto === NOTA_MOTIVO.liquidacion?.texto;
 }
 
+<<<<<<< HEAD
 /** De un banco que todavía no tiene su extracto cargado en Xubio. */
 function esSinExtracto(g: Grupo): boolean {
   return g.filas[0]?.nota?.texto === NOTA_MOTIVO.liquidacion_sin_extracto?.texto;
@@ -363,12 +388,21 @@ function esSinExtracto(g: Grupo): boolean {
  * Las liquidaciones bancarias de ARCA van en Xubio dentro del extracto (esté cargado
  * o falte): arrancan destildadas para no subirlas dos veces (una sola vez; después
  * manda el tilde).
+=======
+/**
+ * Las liquidaciones bancarias de ARCA que en Xubio están dentro del extracto: van
+ * destildadas para no subirlas dos veces (una sola vez; después manda el tilde).
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
  */
 export function destildarLiquidaciones(errores: readonly Advertencia[], ejecucionId: string | undefined): void {
   for (const e of errores) {
     if (e.tipo !== 'faltante_en_xubio' || !e.operacion) continue;
     const claves = (e.comprobantes as FilaConError[])
+<<<<<<< HEAD
       .filter((f) => (f.motivo === 'liquidacion' || f.motivo === 'liquidacion_sin_extracto') && 'fila' in f)
+=======
+      .filter((f) => f.motivo === 'liquidacion' && 'fila' in f)
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
       .map((f) => {
         const d = normalizar(f.fila);
         return claveFila(d['CUIT'], d['Comprobante']);
@@ -395,8 +429,11 @@ function grilla(grupos: Grupo[], marcado?: Marcado): string {
   const conTilde = conHecho || conSubir || conAplicar;
   // «Subir a Xubio»: el IVA antes del total (NC en negativo) y los totales de lo tildado al pie.
   const conMontos = conSubir;
+<<<<<<< HEAD
   // «IVA distinto»: el IVA de ARCA y el de Xubio, uno arriba del otro.
   const conIva = conMontos || grupos.some((g) => g.clase === 'iva');
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   const bloqueo = marcado && !marcado.canEdit ? ` disabled title="${BLOQUEADO}"` : '';
   const todas = grupos.every((g) => !g.subir || g.subir.incluida);
   const todosAplicar = grupos.some((g) => g.aplicar) && grupos.every((g) => !g.aplicar || g.aplicar.tildado);
@@ -410,10 +447,17 @@ function grilla(grupos: Grupo[], marcado?: Marcado): string {
     '<col class="c-cuit">',
     '<col>',
     conNota && '<col class="c-nota">',
+<<<<<<< HEAD
     conIva && '<col class="c-total">',
     '<col class="c-total">',
     // El importe (con la diferencia) necesita más lugar que letra o tipo.
     conCorr && `<col class="c-corr${grupos.some((g) => g.clase === 'importe' || g.clase === 'iva') ? ' c-corr-ancha' : ''}">`,
+=======
+    conMontos && '<col class="c-total">',
+    '<col class="c-total">',
+    // El importe (con la diferencia) necesita más lugar que letra o tipo.
+    conCorr && `<col class="c-corr${grupos.some((g) => g.clase === 'importe') ? ' c-corr-ancha' : ''}">`,
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   ]
     .filter(Boolean)
     .join('');
@@ -431,7 +475,11 @@ function grilla(grupos: Grupo[], marcado?: Marcado): string {
     '<th class="h-cuit">CUIT</th>',
     '<th>Razón social</th>',
     conNota && '<th>Observación</th>',
+<<<<<<< HEAD
     conIva && '<th class="num">IVA</th>',
+=======
+    conMontos && '<th class="num">IVA</th>',
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     '<th class="num">Total</th>',
     conCorr && '<th class="h-corr">Corrección en Xubio</th>',
   ]
@@ -439,7 +487,11 @@ function grilla(grupos: Grupo[], marcado?: Marcado): string {
     .join('');
   const fila = (f: FilaVista, inicio: string, corr: string) => {
     const marcaEn = f.marcaEn ?? 'Comprobante';
+<<<<<<< HEAD
     const marca = (col: Columna | 'IVA') => (f.marca && col === marcaEn ? ` marca ${f.marca}` : '');
+=======
+    const marca = (col: Columna) => (f.marca && col === marcaEn ? ` marca ${f.marca}` : '');
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     const tipo = texto(f.datos['Tipo']);
     const razon = texto(f.datos['Razón social']);
     const nro = texto(f.datos['Comprobante']);
@@ -457,7 +509,11 @@ function grilla(grupos: Grupo[], marcado?: Marcado): string {
       <td class="cuit${marca('CUIT')}${copiar(cuitTexto)}">${esc(cuitTexto)}</td>
       <td class="razon" title="${esc(razon)}">${esc(razon)}</td>
       ${conNota ? `<td>${f.nota ? `<span class="ve-nota ve-nota-${f.nota.tono}">${esc(f.nota.texto)}</span>` : ''}</td>` : ''}
+<<<<<<< HEAD
       ${conMontos ? celdaIva(f) : conIva ? `<td class="num${marca('IVA')}">${esc(importe(f.datos['IVA'])) || '-'}</td>` : ''}
+=======
+      ${conMontos ? celdaIva(f) : ''}
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
       ${conMontos ? celdaConSigno(montosConSigno(f).total, marca('Total')) : `<td class="num${marca('Total')}">${esc(importe(f.datos['Total']))}</td>`}
       ${corr}
     </tr>`;
@@ -480,7 +536,11 @@ function grilla(grupos: Grupo[], marcado?: Marcado): string {
           const { op, fila, incluida } = g.subir;
           const m = montosConSigno(g.filas[0]);
           const montos = ` data-iva="${m.iva}" data-total="${m.total}"`;
+<<<<<<< HEAD
           return `<td class="hecho" rowspan="${g.filas.length}"><input type="checkbox" data-incluir data-op="${esc(op)}" data-fila="${esc(fila)}"${montos}${esLiquidacion(g) ? ' data-liquidacion' : esSinExtracto(g) ? ' data-sin-extracto' : ''} aria-label="Subir a Xubio"${incluida ? ' checked' : ''}${bloqueo}></td>`;
+=======
+          return `<td class="hecho" rowspan="${g.filas.length}"><input type="checkbox" data-incluir data-op="${esc(op)}" data-fila="${esc(fila)}"${montos}${esLiquidacion(g) ? ' data-liquidacion' : ''} aria-label="Subir a Xubio"${incluida ? ' checked' : ''}${bloqueo}></td>`;
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         }
         if (!g.clave) return `<td class="hecho" rowspan="${g.filas.length}"></td>`;
         return `<td class="hecho" rowspan="${g.filas.length}"><input type="checkbox" data-hecho="${esc(g.clave)}" aria-label="Cargado / resuelto"${hecha ? ' checked' : ''}${bloqueo}></td>`;
@@ -598,19 +658,31 @@ function filasDe(e: Advertencia): FilaVista[] {
 
 // --- Bloque «Error»: los mal cargados en Xubio, de a pares ----------------------------
 
+<<<<<<< HEAD
 type ClaseError = 'letra' | 'tipo' | 'importe' | 'iva' | 'cuit' | 'numero' | 'duplicado';
+=======
+type ClaseError = 'letra' | 'tipo' | 'importe' | 'cuit' | 'numero' | 'duplicado';
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 const CLASE_ERROR: Partial<Record<Advertencia['tipo'], ClaseError>> = {
   letra_distinta: 'letra',
   tipo_distinto: 'tipo',
   importe_distinto: 'importe',
+<<<<<<< HEAD
   iva_distinto: 'iva',
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   cuit_distinto: 'cuit',
   numero_distinto: 'numero',
   duplicado: 'duplicado',
 };
+<<<<<<< HEAD
 const ORDEN_ERROR: readonly ClaseError[] = ['letra', 'tipo', 'importe', 'iva', 'cuit', 'numero', 'duplicado'];
 const NOMBRE_ERROR: Record<ClaseError, string> = { letra: 'Letra', tipo: 'Tipo', importe: 'Importe', iva: 'IVA', cuit: 'CUIT', numero: 'Número', duplicado: 'Repetido' };
+=======
+const ORDEN_ERROR: readonly ClaseError[] = ['letra', 'tipo', 'importe', 'cuit', 'numero', 'duplicado'];
+const NOMBRE_ERROR: Record<ClaseError, string> = { letra: 'Letra', tipo: 'Tipo', importe: 'Importe', cuit: 'CUIT', numero: 'Número', duplicado: 'Repetido' };
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 /** «Letra: A → C», con el valor de Xubio en rojo y el de ARCA en verde. `antes` y `despues` ya escapados. */
 function cambio(etiqueta: string, antes: string, despues: string, extra = ''): string {
@@ -658,7 +730,11 @@ function gruposError(e: Advertencia): Grupo[] {
       };
     });
   }
+<<<<<<< HEAD
   const marcaEn: FilaVista['marcaEn'] = clase === 'tipo' ? 'Tipo' : clase === 'cuit' ? 'CUIT' : clase === 'numero' ? 'Comprobante' : clase === 'iva' ? 'IVA' : 'Total';
+=======
+  const marcaEn: FilaVista['marcaEn'] = clase === 'tipo' ? 'Tipo' : clase === 'cuit' ? 'CUIT' : clase === 'numero' ? 'Comprobante' : 'Total';
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   return paresDe(e).map(({ arca, xubio }) => {
     let correccion: string;
     if (clase === 'tipo') {
@@ -667,10 +743,13 @@ function gruposError(e: Advertencia): Grupo[] {
       correccion = cambio('CUIT', esc(cuit(xubio['CUIT'])), esc(cuit(arca['CUIT'])));
     } else if (clase === 'numero') {
       correccion = cambio('Número', esc(texto(xubio['Comprobante'])), esc(texto(arca['Comprobante'])));
+<<<<<<< HEAD
     } else if (clase === 'iva') {
       const nx = Math.abs(aNumero(xubio['IVA']) ?? 0);
       const na = Math.abs(aNumero(arca['IVA']) ?? 0);
       correccion = cambio('IVA', esc(pesos(nx)), esc(pesos(na)), ` <span class="ve-diferencia">(${esc(pesos(na - nx))})</span>`);
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     } else {
       const nx = aNumero(xubio['Total']);
       // En otra moneda se compara (y se corrige) con el total en pesos.
@@ -725,8 +804,12 @@ const NRO_COMPROBANTE = /([A-Za-z])[-\s]*(\d+)[-\s]*(\d+)/;
 /** El cambio de un par (letra, tipo, importe o CUIT); null si no se puede armar. */
 function cambioDe(e: Advertencia, g: Grupo): CambioPar | null {
   // El número distinto es una sospecha: se confirma con la factura, no se aplica solo.
+<<<<<<< HEAD
   // El IVA tampoco: hay que ver qué alícuota y qué neto corresponden.
   if (!g.clase || g.clase === 'duplicado' || g.clase === 'numero' || g.clase === 'iva' || g.filas.length < 2 || !e.operacion) return null;
+=======
+  if (!g.clase || g.clase === 'duplicado' || g.clase === 'numero' || g.filas.length < 2 || !e.operacion) return null;
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   const campo: CampoCambio = g.clase;
   const arca = g.filas[0].datos;
   const xubio = g.filas[1].datos;
@@ -840,6 +923,7 @@ export interface ContextoVentana {
   cuenta?: string;
   /** Con el backend en esta PC: le pide que apriete Ctrl+V en Gmail cuando se abra. */
   pegarEnGmail?: () => Promise<void>;
+<<<<<<< HEAD
   /** Con Gmail conectado: deja el mail en «Borradores» (con el Excel, si va) y devuelve la cuenta. */
   guardarBorrador?: (m: MailArmado, adjunto?: { cliente: string; operacion: string | null }) => Promise<{ cuenta: string; aviso: string }>;
   /** La cuenta donde quedan los borradores (vacía si no está conectada). */
@@ -848,6 +932,8 @@ export interface ContextoVentana {
   conectarYGuardar?: (m: MailArmado, adjunto?: { cliente: string; operacion: string | null }) => void;
   /** Abre la ventana para conectar Gmail (solo con el backend en esta PC). */
   configurarGmail?: () => void;
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   /** El momento con el que se arman los saludos: la hora para el de arriba, el día para el final (por defecto, ahora). */
   hoy?: Date;
   /**
@@ -915,6 +1001,7 @@ export interface MailArmado {
   urlConTexto: string | null;
   html: string;
   texto: string;
+<<<<<<< HEAD
   /** Las partes, para juntar varios mails en uno («Subir todos a Gmail»). */
   partes?: PartesMail;
 }
@@ -927,6 +1014,8 @@ interface PartesMail {
   seccionTexto: string[];
   cliente: string;
   libroPropio: boolean;
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 }
 
 const MAIL_VALIDO = /^[^@\s,]+@[^@\s,]+\.[^@\s,]+$/;
@@ -953,14 +1042,22 @@ const adjuntos = new Map<string, { cliente: string; operacion: string | null }>(
 /** Columnas de importe: «62.502,25»; en cero, vacías o nulas (Factura C) «-». */
 const COLUMNAS_IMPORTE = /neto|exent|iva|total|suma|diferencia|tributo/i;
 /** Códigos y documentos: centrados en la tabla del mail. */
+<<<<<<< HEAD
 const COLUMNAS_CODIGO = /punto de venta|número desde|numero desde|nro\. doc|cuit|comprobante/i;
+=======
+const COLUMNAS_CODIGO = /punto de venta|número desde|numero desde|autoriz|tipo doc|nro\. doc|cuit|comprobante/i;
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 function celdaMail(columna: string, v: CeldaVista['valor'] | undefined): string {
   if (v === null || v === undefined || v === '') return COLUMNAS_IMPORTE.test(columna) ? '-' : '';
   if (COLUMNAS_IMPORTE.test(columna)) {
     const n = aNumero(v);
     if (n === null) return String(v);
+<<<<<<< HEAD
     return n === 0 ? '-' : importeAr(n);
+=======
+    return n === 0 ? '-' : n.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   }
   // Punto de venta, número, CAE y CUIT: enteros, sin separadores de miles.
   if (typeof v === 'number') return String(v);
@@ -971,6 +1068,7 @@ function celdaMail(columna: string, v: CeldaVista['valor'] | undefined): string 
 export interface TablaMail {
   columnas: string[];
   datos: string[][];
+<<<<<<< HEAD
   /** Las filas de total al pie. */
   totales: string[][];
   /** Un segundo cuadro, solo para avisar: lo que no figura en ARCA por un motivo conocido. */
@@ -996,6 +1094,8 @@ function totalesMail(columnas: readonly string[], datos: readonly string[][], gr
       return i ? '' : distintos.length > 1 ? `TOTAL ${g}` : 'TOTAL';
     }),
   );
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 }
 
 /** «IVA 21%», «IVA 10,5%»…: el IVA de una alícuota (el número es el porcentaje). */
@@ -1003,6 +1103,7 @@ const COLUMNA_ALICUOTA = /^\s*(?:imp\.?\s*)?iva\s*(\d+(?:[.,]\d+)?)\s*%?\s*$/i;
 /** Las tres columnas de ARCA que en el mail van juntas en «Comprobante». */
 const PARTES_COMPROBANTE = ['Tipo', 'Punto de Venta', 'Número Desde'] as const;
 
+<<<<<<< HEAD
 /** Columnas de ARCA que al cliente no le sirven: no van en el mail. */
 const FUERA_DEL_MAIL = /autoriz|^tipo doc/i;
 
@@ -1036,6 +1137,8 @@ function columnasIva(filas: readonly { detalle: readonly IvaAlicuota[]; total: C
   };
 }
 
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 /** «30707310657» → «30-70731065-7». Lo que no tiene 11 dígitos (un DNI) queda igual. */
 function cuitConGuiones(v: CeldaVista['valor'] | undefined): string {
   const t = v === null || v === undefined ? '' : String(v).trim();
@@ -1058,24 +1161,35 @@ function comprobanteMail(tipo: CeldaVista['valor'] | undefined, pv: CeldaVista['
 /**
  * La tabla del mail: las columnas de ARCA si vinieron; si no (controles viejos), las de la vista.
  * Con las de ARCA: Tipo, Punto de Venta y Número Desde van juntas en «Comprobante»; el
+<<<<<<< HEAD
  * documento, con guiones; el IVA, en una columna por alícuota; y no van el código de
  * autorización ni el tipo de documento. Las notas de crédito restan, y al pie va el total.
+=======
+ * documento, con guiones; y la celda IVA dice el porcentaje de cada alícuota (varias, una
+ * debajo de la otra).
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
  */
 export function tablaMail(filas: FilaConError[]): TablaMail {
   const conMail = filas.find((f) => f.mail?.length);
   const base = (conMail?.mail ?? filas[0]?.fila ?? []).map((c) => c.columna);
   const alicuotas = base.filter((c) => COLUMNA_ALICUOTA.test(c));
   const juntar = PARTES_COMPROBANTE.every((c) => base.includes(c));
+<<<<<<< HEAD
   const celdas = filas.map((f) => restarNc((conMail ? f.mail : undefined) ?? f.fila));
   // «Moneda» solo se muestra si hay alguna que no sea pesos.
   const monedas = celdas.map((fila) => texto(fila.find((c) => c.columna === 'Moneda')?.valor).trim()).map((m) => (/^(|\$|-|pes|ars)$/i.test(m) ? '$' : m));
   const conMoneda = monedas.some((m) => m !== '$');
   const columnas = base.flatMap((c) => {
     if (alicuotas.includes(c) || FUERA_DEL_MAIL.test(c) || (c === 'Moneda' && !conMoneda)) return [];
+=======
+  const columnas = base.flatMap((c) => {
+    if (alicuotas.includes(c)) return [];
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     if (juntar && c === 'Tipo') return ['Comprobante'];
     if (juntar && (PARTES_COMPROBANTE as readonly string[]).includes(c)) return [];
     return [c];
   });
+<<<<<<< HEAD
   const iva = columnasIva(celdas.map((fila) => ({ detalle: desgloseDeFila(fila), total: fila.find((c) => c.columna === 'IVA')?.valor })));
   const datos = celdas.map((fila, i) => {
     const valores: Record<string, CeldaVista['valor']> = {};
@@ -1089,6 +1203,25 @@ export function tablaMail(filas: FilaConError[]): TablaMail {
   });
   const titulos = columnas.flatMap((c) => (c === 'IVA' ? iva.columnas : [c]));
   return { columnas: titulos, datos, totales: totalesMail(titulos, datos, monedas) };
+=======
+  const datos = filas.map((f) => {
+    const valores: Record<string, CeldaVista['valor']> = {};
+    for (const c of (conMail ? f.mail : undefined) ?? f.fila) valores[c.columna] = c.valor;
+    return columnas.map((col) => {
+      if (juntar && col === 'Comprobante') return comprobanteMail(valores['Tipo'], valores['Punto de Venta'], valores['Número Desde']);
+      if (/^nro\. doc/i.test(col)) return cuitConGuiones(valores[col]);
+      if (col === 'IVA' && alicuotas.length) {
+        const partes = alicuotas
+          .map((a) => [a.match(COLUMNA_ALICUOTA)![1], aNumero(valores[a] ?? null)] as const)
+          .filter(([, n]) => n)
+          .map(([pct, n]) => `${pct}%: ${celdaMail('IVA', n)}`);
+        if (partes.length) return partes.join('\n');
+      }
+      return celdaMail(col, valores[col]);
+    });
+  });
+  return { columnas, datos };
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 }
 
 // Plantilla oficial del estudio: todas las celdas con borde, para que al pegar
@@ -1137,17 +1270,27 @@ export function armarMail(e: Advertencia, ctx: ContextoVentana, tabla?: TablaMai
   if (ctx.libroPropio?.(e.cliente)) pedido.splice(0, pedido.length, ...pedido.map(sinXubio));
   const saludo = saludoInicial(ctx.hoy);
   const cierre = ['Quedamos a la espera, muchas gracias.', saludoFinal(ctx.hoy)];
+<<<<<<< HEAD
   const cuadroMail: TablaMail = tabla ?? tablaMail((e.comprobantes as FilaConError[]).filter((f) => 'fila' in f && !f.motivo));
 
   const parrafo = (t: string) => `<p style="margin:0 0 12px">${esc(t)}</p>`;
   // border="1" además del estilo: si Gmail descarta algún estilo al pegar, los bordes quedan.
   const cuadro = ({ columnas, datos, totales }: TablaMail, estilos = columnas.map(estiloTd)) =>
+=======
+  const { columnas, datos } = tabla ?? tablaMail((e.comprobantes as FilaConError[]).filter((f) => 'fila' in f && !f.motivo));
+  const estilos = columnas.map(estiloTd);
+
+  const parrafo = (t: string) => `<p style="margin:0 0 12px">${esc(t)}</p>`;
+  // border="1" además del estilo: si Gmail descarta algún estilo al pegar, los bordes quedan.
+  const cuadro =
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     `<table border="1" cellspacing="0" cellpadding="5" style="${ESTILO_TABLA}"><thead><tr>` +
     columnas.map((c) => `<th style="${ESTILO_TH}">${esc(c)}</th>`).join('') +
     '</tr></thead><tbody>' +
     datos
       .map((fila, n) => `<tr${n % 2 ? ` style="${FONDO_PAR}"` : ''}>` + fila.map((v, i) => `<td style="${estilos[i]}">${esc(v).replace(/\n/g, '<br>')}</td>`).join('') + '</tr>')
       .join('') +
+<<<<<<< HEAD
     totales
       .map((fila) => '<tr style="background-color:#e2e8f0">' + fila.map((v, i) => `<td style="${estilos[i]};font-weight:bold">${esc(v)}</td>`).join('') + '</tr>')
       .join('') +
@@ -1167,6 +1310,28 @@ export function armarMail(e: Advertencia, ctx: ContextoVentana, tabla?: TablaMai
   ];
   const partes: PartesMail = { saludo, cierre, seccionHtml, seccionTexto, cliente: e.cliente, libroPropio: !!ctx.libroPropio?.(e.cliente) };
   const { html, texto } = cuerpoMail(partes.saludo, [partes], partes.cierre);
+=======
+    '</tbody></table>';
+  const html =
+    '<div style="font-family:Arial,sans-serif;font-size:13px">' +
+    parrafo(saludo) +
+    pedido.map(parrafo).join('') +
+    cuadro +
+    '<br>' +
+    cierre.map(parrafo).join('') +
+    '</div>';
+  const texto = [
+    saludo,
+    '',
+    ...pedido.flatMap((t) => [t, '']),
+    columnas.join(' | '),
+    ...datos.map((f) => f.map((v) => v.replace(/\n/g, ' / ') || ' ').join(' | ')),
+    '',
+    ...cierre.flatMap((t) => [t, '']),
+  ]
+    .join('\n')
+    .trimEnd();
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
   const asuntoBase =
     aviso === 'a_cargar' && e.tipo !== 'total_no_cierra' && e.tipo !== 'faltante_en_arca'
@@ -1177,6 +1342,7 @@ export function armarMail(e: Advertencia, ctx: ContextoVentana, tabla?: TablaMai
   const base = { cuenta: ctx.cuenta, para, asunto };
   const url = urlComposeGmail(base);
   const urlConTexto = texto.length <= MAX_CUERPO_URL ? urlComposeGmail({ ...base, cuerpo: texto }) : null;
+<<<<<<< HEAD
   return { url, para, urlConTexto, html, texto, partes };
 }
 
@@ -1209,6 +1375,9 @@ export function unirMails(mails: readonly MailArmado[], ctx: ContextoVentana): M
   const base = { cuenta: ctx.cuenta, para, asunto };
   const urlConTexto = texto.length <= MAX_CUERPO_URL ? urlComposeGmail({ ...base, cuerpo: texto }) : null;
   return { url: urlComposeGmail(base), para, urlConTexto, html, texto };
+=======
+  return { url, para, urlConTexto, html, texto };
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 }
 
 /**
@@ -1267,7 +1436,11 @@ export async function copiarMailConFormato(m: Pick<MailArmado, 'html' | 'texto'>
 }
 
 /** Aviso discreto abajo a la derecha, por encima de la ventana de hallazgos. */
+<<<<<<< HEAD
 export function avisoMail(texto: string, tipo: 'ok' | 'error' = 'ok', enlace?: { texto: string; url: string }): HTMLElement {
+=======
+export function avisoMail(texto: string, tipo: 'ok' | 'error' = 'ok'): HTMLElement {
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   document.querySelector('.ve-aviso-mail')?.remove();
   const aviso = document.createElement('div');
   aviso.className = 've-aviso-mail';
@@ -1277,6 +1450,7 @@ export function avisoMail(texto: string, tipo: 'ok' | 'error' = 'ok', enlace?: {
     'position:fixed;right:20px;bottom:20px;z-index:2000;max-width:min(420px,calc(100vw / var(--zoom) - 40px));padding:12px 16px;' +
     'border-radius:10px;font:600 14px/1.4 system-ui,sans-serif;color:#fff;box-shadow:0 8px 24px rgba(15,23,42,.3);' +
     `background:${tipo === 'ok' ? 'var(--color-ok)' : 'var(--color-error-texto)'}`;
+<<<<<<< HEAD
   if (enlace) {
     const a = document.createElement('a');
     a.textContent = enlace.texto;
@@ -1288,6 +1462,10 @@ export function avisoMail(texto: string, tipo: 'ok' | 'error' = 'ok', enlace?: {
   }
   document.body.appendChild(aviso);
   setTimeout(() => aviso.remove(), enlace ? 12000 : 6000);
+=======
+  document.body.appendChild(aviso);
+  setTimeout(() => aviso.remove(), 6000);
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   return aviso;
 }
 
@@ -1329,6 +1507,7 @@ export async function abrirMail(m: MailArmado, pegar?: () => Promise<void>, adju
   window.open(m.urlConTexto ?? m.url, '_blank', 'noopener,noreferrer');
 }
 
+<<<<<<< HEAD
 /** El asunto con el que se armó el mail. */
 export function asuntoDe(m: Pick<MailArmado, 'url'>): string {
   return new URL(m.url).searchParams.get('su') ?? '';
@@ -1374,6 +1553,8 @@ export async function guardarEnBorradores(m: MailArmado, boton: HTMLElement, gua
   }
 }
 
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 /**
  * La opción manual, para los casos especiales: copia el mail con la tabla y NO abre
  * Gmail. Se pega donde haga falta (otra cuenta, Outlook, un mail ya empezado) y se
@@ -1384,7 +1565,11 @@ export async function copiarSinAbrir(m: MailArmado, adjunto = ''): Promise<boole
     avisoMail('No se pudo copiar el correo. Probá con «Consultar al cliente», que abre Gmail con el texto.', 'error');
     return false;
   }
+<<<<<<< HEAD
   const asunto = asuntoDe(m);
+=======
+  const asunto = new URL(m.url).searchParams.get('su') ?? '';
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   const datos = [m.para && `Para: ${m.para}`, asunto && `Asunto: ${asunto}`].filter(Boolean).join(' · ');
   avisoMail(`Correo con tabla copiado. Pegalo con Ctrl + V donde lo vayas a mandar y editalo antes de enviarlo.${datos ? ` ${datos.replace(/\.?$/, '.')}` : ''}${adjunto}`);
   return true;
@@ -1395,6 +1580,7 @@ function botonMail(e: Advertencia, canEdit: boolean, tabla?: TablaMail, conOpera
   // Con Ventas y Compras en el mismo bloque hay un mail por operación: el botón dice cuál.
   const nombre = aviso === 'cargadas' ? 'Avisar que se cargaron' : aviso === 'a_cargar' ? 'Pedir que las carguen' : 'Consultar al cliente';
   const texto = `✉ ${nombre}${conOperacion && e.operacion ? ` · ${esc(e.operacion)}` : ''}`;
+<<<<<<< HEAD
   if (!canEdit) return `<button type="button" class="ve-boton ve-boton-gmail" disabled title="${BLOQUEADO}">${texto}</button>`;
   const email = contexto.emails[e.cliente];
   const aBorradores = !!(contexto.guardarBorrador ?? contexto.conectarYGuardar);
@@ -1405,22 +1591,35 @@ function botonMail(e: Advertencia, canEdit: boolean, tabla?: TablaMail, conOpera
     : email
       ? `Abre Gmail con un mail a ${email}`
       : 'El cliente no tiene email cargado: se abre Gmail sin destinatario (cargalo en Clientes)';
+=======
+  if (!canEdit) return `<button type="button" class="ve-boton" disabled title="${BLOQUEADO}">${texto}</button>`;
+  const destino = contexto.emails[e.cliente]
+    ? `Abre Gmail con un mail a ${contexto.emails[e.cliente]}`
+    : 'El cliente no tiene email cargado: se abre Gmail sin destinatario (cargalo en Clientes)';
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   const m = armarMail(e, contexto, tabla, aviso);
   const queDice =
     aviso === 'cargadas'
       ? 'Avisa que ya las cargamos en Xubio y pide percepciones, centro de costo y forma de pago'
       : aviso === 'a_cargar'
+<<<<<<< HEAD
         ? `Le pide al cliente que las cargue él en Xubio${aBorradores ? ', con el Excel de las partidas adjunto' : ' y descarga el Excel de las partidas para adjuntarlo'}`
         : '';
   const ayudaBase = `${queDice ? `${queDice}. ` : ''}${destino}. ${aBorradores ? 'No se envía: lo revisás y lo mandás vos.' : 'El mail con la tabla queda copiado: pegalo en Gmail con Ctrl + V.'}`;
   // Con otros clientes en la ventana, el de MATERIALES igual habla de su Libro IVA.
   const ayuda = contexto.libroPropio?.(e.cliente) ? sinXubio(ayudaBase) : ayudaBase;
+=======
+        ? 'Le pide al cliente que las cargue él en Xubio y descarga el Excel de las partidas para adjuntarlo'
+        : '';
+  const ayuda = `${queDice ? `${queDice}. ` : ''}${destino}. El mail con la tabla queda copiado: pegalo en Gmail con Ctrl+V.`;
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   const id = String(mailsArmados.size + 1);
   mailsArmados.set(id, m);
   // Al pedir que las carguen, va con el Excel de las partidas (se descarga para adjuntarlo).
   if (aviso === 'a_cargar') adjuntos.set(id, { cliente: e.cliente, operacion: e.operacion ?? null });
   // Debajo, cómo sigue: Gmail se abre adelante y tapa el aviso de «copiado».
   return (
+<<<<<<< HEAD
     `<span class="ve-mail-con-pista"><a class="ve-boton ve-boton-gmail" data-mail="${id}"${aviso ? ` data-aviso="${aviso}"` : ''} href="${esc(m.url)}" target="_blank" rel="noopener noreferrer" title="${esc(ayuda)}">${texto}</a>` +
     `<button type="button" class="ve-mail-manual" data-mail-copiar="${id}" title="Caso especial: copia el mail con la tabla sin abrir Gmail, para mandarlo desde otro lado o cambiarlo antes">Solo copiar</button></span>`
   );
@@ -1451,6 +1650,11 @@ function lineaMails(ctx: ContextoVentana): string {
 function mailsDelGrupo(grupo: HTMLElement): HTMLElement[] {
   return [...grupo.querySelectorAll<HTMLElement>('a[data-mail]')].filter(
     (a) => !a.closest('[data-bloque="subir"]') && !a.closest('.ve-mail-op[hidden]'),
+=======
+    `<span class="ve-mail-con-pista"><a class="ve-boton" data-mail="${id}" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer" title="${esc(ayuda)}">${texto}</a>` +
+    '<span class="ve-mail-pista">Copia el mensaje: pegalo en Gmail con <kbd>Ctrl</kbd> + <kbd>V</kbd></span>' +
+    `<button type="button" class="ve-mail-manual" data-mail-copiar="${id}" title="Copia el mail con la tabla sin abrir Gmail: para mandarlo desde otro lado o cambiarlo antes">Caso especial: solo copiar el mail</button></span>`
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
   );
 }
 
@@ -1516,6 +1720,7 @@ function notaMas(mostrados: number, total: number, hoja?: string | null): string
 }
 
 /**
+<<<<<<< HEAD
  * Todos los bloques se leen igual: arriba qué es, cuántos y qué hacer; después una barra
  * con todo lo que se puede tocar (filtros a la izquierda, acciones a la derecha) y la tabla.
  */
@@ -1547,6 +1752,8 @@ function bloque(b: {
 }
 
 /**
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
  * Lo que no cruzó, de un lado, tal como está en el Excel: una fila por comprobante,
  * con su observación si el control ya la explicó. Sin la hoja (no se pudo leer),
  * todas las del hallazgo con su observación.
@@ -1601,7 +1808,12 @@ function libroDe(ops: readonly string[]): string {
 
 /**
  * «Subir a Xubio»: partidas de ARCA no encontradas en el Libro IVA, tal como están en
+<<<<<<< HEAD
  * la hoja «Faltantes en Libro IVA» del Excel (lo mismo que sube el botón).
+=======
+ * la hoja «Faltantes en Libro IVA» del Excel (lo mismo que sube el botón). Va arriba
+ * de todo, siempre abierto.
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
  */
 function bloqueSubir(
   items: readonly Advertencia[],
@@ -1645,6 +1857,7 @@ function bloqueSubir(
   const avisoLiq = liquidaciones.length
     ? `<div class="ve-aviso-liq" role="note"><strong>⚠ No subas a Xubio ${liquidaciones.length === 1 ? 'la liquidación bancaria' : `las ${liquidaciones.length} liquidaciones bancarias`}${bancos.length ? ` (${esc(bancos.join(', '))})` : ''}.</strong> ${liquidaciones.length === 1 ? 'Ya está cargada' : 'Ya están cargadas'} en Xubio dentro del extracto del banco: el control encontró ese extracto con la misma CUIT. Si ${liquidaciones.length === 1 ? 'la subís, queda repetida' : 'las subís, quedan repetidas'}. Por eso ${liquidaciones.length === 1 ? 'viene destildada' : 'vienen destildadas'}.</div>`
     : '';
+<<<<<<< HEAD
   const sinExtracto = grupos.filter(esSinExtracto);
   const bancosSin = [...new Set(sinExtracto.map((g) => texto(g.filas[0].datos['Razón social']).trim()).filter(Boolean))];
   const avisoSin = sinExtracto.length
@@ -1661,6 +1874,20 @@ function bloqueSubir(
     acciones: filasAcciones.join(''),
     cuerpo: `${avisoLiq}${avisoSin}${grilla(grupos, marcado)}${notaMas(grupos.length, n, hoja)}`,
   });
+=======
+  return `
+    <details class="ve-error ve-subir ve-bloque ve-prioridad" data-bloque="subir" open>
+      <summary tabindex="-1">
+        <span class="ve-insignias"><span class="ve-insignia">Subir a Xubio</span></span>
+        <span class="ve-cab">
+          <span class="ve-titulo">Partidas de ARCA no encontradas en el ${esc(libroDe(ops))}${cantidadTexto(n)}</span>
+          <span class="ve-que-hacer">${queHacer}</span>
+        </span>
+        <span class="ve-derecha"><span class="ve-metas">${meta}</span></span>
+      </summary>
+      <div class="ve-cuerpo">${filasAcciones.length ? `<div class="ve-barra-subir">${filasAcciones.join('')}</div>` : ''}${avisoLiq}${grilla(grupos, marcado)}${notaMas(grupos.length, n, hoja)}</div>
+    </details>`;
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 }
 
 /** Los importes de una partida del Libro IVA leída del Excel (los controles viejos no los traen). */
@@ -1678,6 +1905,7 @@ const COLUMNAS_IMPORTES: readonly { titulo: string; valor: (i: ImportesFila) => 
   { titulo: 'Otros tributos', valor: (i) => i.otros },
 ];
 
+<<<<<<< HEAD
 /**
  * Los cuadros del mail de «A revisar»: el de lo que hay que consultar al cliente, con el
  * neto, el IVA (una columna por alícuota) y los demás importes si el Excel del control los trae; y aparte, solo para
@@ -1715,6 +1943,38 @@ function cuadroRevisar(filas: readonly FilaVista[], conOp: boolean): TablaMail {
     ...(conMotivo ? [f.nota?.texto ?? ''] : []),
   ]);
   return { columnas, datos, totales: totalesMail(columnas, datos, filas.map((f) => (conOp ? (f.op ?? '').toUpperCase() : ''))) };
+=======
+/** La celda IVA del mail: el porcentaje de cada alícuota (una debajo de la otra), como la de ARCA. */
+function celdaIvaMail(f: FilaVista): string {
+  const partes = (f.ivaDetalle ?? []).filter((a) => a.monto).map((a) => `${a.alicuota}: ${celdaMail('IVA', a.monto)}`);
+  return partes.length ? partes.join('\n') : celdaMail('IVA', f.importes?.iva ?? null);
+}
+
+/**
+ * El cuadro del mail de «A revisar»: solo lo que hay que consultar al cliente, con el
+ * neto, el IVA y los demás importes si el Excel del control los trae. No van las filas
+ * con observación: las normales (tiques, del exterior, liquidaciones bancarias) ni las
+ * que ya están en «Error» (letra, tipo, importe… distinto), que se corrigen ahí.
+ * `conOp`: con Ventas y Compras juntas, una primera columna dice de cuál es cada una.
+ */
+function tablaRevisar(grupos: Grupo[], conOp = false): TablaMail {
+  const filas = grupos.map((g) => g.filas[0]).filter((f) => !f.nota);
+  const conImportes = filas.some((f) => f.importes);
+  const importes = conImportes ? COLUMNAS_IMPORTES.filter((c) => c.siempre || filas.some((f) => f.importes && c.valor(f.importes))) : [];
+  return {
+    columnas: [...(conOp ? ['Operación'] : []), 'Fecha', 'Tipo', 'Comprobante', 'CUIT', 'Razón social', ...importes.map((c) => c.titulo), 'Total'],
+    datos: filas.map((f) => [
+      ...(conOp ? [f.op ?? ''] : []),
+      texto(f.datos['Fecha']),
+      abreviarTipo(texto(f.datos['Tipo'])),
+      texto(f.datos['Comprobante']),
+      cuit(f.datos['CUIT']),
+      texto(f.datos['Razón social']),
+      ...importes.map((c) => (c.titulo === 'IVA' ? celdaIvaMail(f) : celdaMail(c.titulo, f.importes ? c.valor(f.importes) : null))),
+      importe(f.datos['Total']),
+    ]),
+  };
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 }
 
 /** «A revisar»: partidas del Libro IVA no encontradas en ARCA, tal como están en el Excel. */
@@ -1756,6 +2016,7 @@ function bloqueRevisar(items: readonly Advertencia[], cliente: string, hojas: Fa
     n > explicadas
       ? 'Consultalas con el cliente: pueden ser facturas manuales (CAI), tiques o errores de tipeo.'
       : 'Ya están explicadas: mirá la observación de cada una.';
+<<<<<<< HEAD
   return bloque({
     clase: 've-aviso ve-bloque',
     atributos: 'data-bloque="revisar"',
@@ -1768,6 +2029,20 @@ function bloqueRevisar(items: readonly Advertencia[], cliente: string, hojas: Fa
     acciones: mails,
     cuerpo: `${grilla(grupos, marcado)}${notaMas(grupos.length, n, hoja)}`,
   });
+=======
+  return `
+    <details class="ve-error ve-aviso ve-bloque" data-bloque="revisar" open>
+      <summary>
+        <span class="ve-insignias"><span class="ve-insignia">A revisar</span></span>
+        <span class="ve-cab">
+          <span class="ve-titulo">Partidas del ${esc(libroDe(ops))} no encontradas en ARCA${cantidadTexto(n)}</span>
+          <span class="ve-que-hacer">${queHacer}</span>
+        </span>
+        <span class="ve-derecha">${meta}${mails ? `<span class="ve-acciones">${mails}</span>` : ''}${plegar(n)}</span>
+      </summary>
+      <div class="ve-cuerpo">${pills}${grilla(grupos, marcado)}${notaMas(grupos.length, n, hoja)}</div>
+    </details>`;
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 }
 
 /** 2. «Error»: letra, tipo, importe, CUIT y repetidos en una sola tabla de pares. */
@@ -1786,6 +2061,7 @@ function bloqueError(items: readonly Advertencia[], marcado: Marcado): string {
           ${porClase.map(([c, k]) => `<button type="button" class="ve-pill" data-pill="${c}" aria-pressed="false">${NOMBRE_ERROR[c]} (${k})</button>`).join('')}
         </div>`
       : '';
+<<<<<<< HEAD
   const conAplicar = marcado.conAplicar && grupos.some((g) => g.aplicar);
   return bloque({
     clase: 've-mal ve-bloque',
@@ -1803,6 +2079,32 @@ function bloqueError(items: readonly Advertencia[], marcado: Marcado): string {
       : '',
     cuerpo: `${grilla(grupos, marcado)}${notaMas(grupos.length, n, 'Libro Iva')}`,
   });
+=======
+  return `
+    <details class="ve-error ve-mal ve-bloque" data-bloque="error" open>
+      <summary>
+        <span class="ve-insignias"><span class="ve-insignia">Error</span></span>
+        <span class="ve-cab">
+          <span class="ve-titulo">Comprobantes con diferencias en Xubio${cantidadTexto(n)}</span>
+          <span class="ve-que-hacer">${
+            marcado.conAplicar && grupos.some((g) => g.aplicar)
+              ? 'Tildá los que querés corregir con el dato de ARCA y tocá «Aplicar cambios»: se corrige el Libro IVA, se vuelve a cruzar y queda un Excel nuevo.'
+              : 'Corregilos en Xubio con el dato de ARCA.'
+          }</span>
+        </span>
+        <span class="ve-derecha">${metaOperacion(errores)}${plegar(n)}</span>
+      </summary>
+      <div class="ve-cuerpo">
+        ${pills}
+        ${grilla(grupos, marcado)}${notaMas(grupos.length, n, 'Libro Iva')}
+        ${
+          marcado.conAplicar && grupos.some((g) => g.aplicar)
+            ? `<div class="ve-aplicar"><span class="ve-aplicar-estado" data-aplicar-cuenta aria-live="polite"></span><button type="button" class="ve-boton-aplicar" data-aplicar-btn${marcado.canEdit ? '' : ` disabled title="${BLOQUEADO}"`}>Aplicar cambios</button></div>`
+            : ''
+        }
+      </div>
+    </details>`;
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 }
 
 /** Lo que no es un comprobante (ARCA vacío, un paso que falló…): una tarjeta suelta, arriba. */
@@ -1847,6 +2149,7 @@ function tarjeta(e: Advertencia, canEdit: boolean): string {
   const n = e.total;
   const { botones, etiquetas } = botonesYEtiquetas(e, canEdit);
   const orden = ordenDe(e);
+<<<<<<< HEAD
   return bloque({
     clase: `ve-${clase}`,
     atributos: `data-suelta="${verDeSuelta(e)}"${e.operacion ? ` data-op="${esc(e.operacion)}"` : ''}`,
@@ -1858,6 +2161,24 @@ function tarjeta(e: Advertencia, canEdit: boolean): string {
     acciones: botones,
     cuerpo: `${e.detalle ? `<p class="ve-detalle">${esc(e.detalle)}</p>` : ''}${e.tipo === 'total_no_cierra' ? grillaSuma(e) : grilla([{ filas: filasDe(e) }])}`,
   });
+=======
+  return `
+    <details class="ve-error ve-${clase}" data-suelta="${verDeSuelta(e)}"${e.operacion ? ` data-op="${esc(e.operacion)}"` : ''} open>
+      <summary>
+        <span class="ve-insignias"><span class="ve-insignia">${clase === 'grave' ? 'Grave' : clase === 'aviso' ? 'A revisar' : 'Error'}</span></span>
+        <span class="ve-cab">
+          <span class="ve-titulo">${esc(e.titulo)}${n ? cantidadTexto(n) : ''}</span>
+          ${orden ? `<span class="ve-que-hacer">${esc(orden.orden)}</span>` : ''}
+          ${etiquetas ? `<span class="ve-etiquetas">${etiquetas}</span>` : ''}
+        </span>
+        <span class="ve-derecha">${e.operacion && !e.titulo.includes(e.operacion) ? `<span class="ve-meta">${esc(e.operacion)}</span>` : ''}${botones}${plegar(n)}</span>
+      </summary>
+      <div class="ve-cuerpo">
+        ${e.detalle ? `<p class="ve-detalle">${esc(e.detalle)}</p>` : ''}
+        ${e.tipo === 'total_no_cierra' ? grillaSuma(e) : grilla([{ filas: filasDe(e) }])}
+      </div>
+    </details>`;
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 }
 
 function esSuelta(e: Advertencia): boolean {
@@ -1913,6 +2234,7 @@ function conteoCliente(errores: readonly Advertencia[], hojas: HojasExcel | unde
   return { todos: error + n.soloArca + revisar, error, subir: n.soloArca, revisar };
 }
 
+<<<<<<< HEAD
 /** «ARCA 52 · Libro IVA Ventas 51 · diferencia 1»: para ver enseguida si no trajeron lo mismo. */
 export function textoCantidades(r: ResumenOperacion): string {
   const fuera = r.fuera_de_arca ?? 0;
@@ -1928,6 +2250,12 @@ export function textoCantidades(r: ResumenOperacion): string {
  * juntos) y, al lado, cuánto coincide en cada operación que se corrió.
  * `interactivo`: la fila filtra la lista de abajo a ese cliente. Con un solo cliente no
  * se repite el nombre: ya está debajo del título.
+=======
+/**
+ * La tira de KPIs: una tarjeta por cliente con cuánto hay que gestionar (Ventas y
+ * Compras juntos) y, adentro, cuánto coincide en cada operación que se corrió.
+ * `interactivo`: la tarjeta filtra la lista de abajo a ese cliente.
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
  */
 function bloqueResumen(
   resumenes: readonly ResumenOperacion[],
@@ -1948,9 +2276,14 @@ function bloqueResumen(
         return {
           pendientes,
           html: `<span class="ve-kpi-mod${pendientes ? ' ve-kpi-mod-mal' : ''}">
+<<<<<<< HEAD
             <span class="ve-kpi-mod-cab"><span class="ve-kpi-op">${esc(r.operacion)}</span><span class="ve-kpi-mod-estado">${pendientes ? `${pendientes} a gestionar` : '✓ Al día'}</span></span>
             <span class="ve-kpi-num"><b>${r.coinciden}</b> de ${r.arca} comprobantes de ARCA coinciden con Xubio</span>
             <span class="ve-kpi-cant" title="Cuántos comprobantes trajo cada uno en el período">${textoCantidades(r)}</span>
+=======
+            <span class="ve-kpi-op">${esc(r.operacion)}</span>
+            <span class="ve-kpi-num"><b>${r.coinciden}</b> de ${r.arca} comprobantes de ARCA coinciden con Xubio</span>
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
           </span>`,
         };
       });
@@ -1963,7 +2296,11 @@ function bloqueResumen(
         : '';
       const cuerpo = modulos.length ? modulos.map((m) => m.html).join('') : '<span class="ve-kpi-num">Sin resultado del cruce</span>';
       return `<li class="ve-kpi ${ok ? 've-kpi-ok' : 've-kpi-mal'}"${filtro}>
+<<<<<<< HEAD
         <span class="ve-kpi-cab"${porCliente.size === 1 ? ' hidden' : ''}><span class="ve-kpi-nombre" title="${esc(cliente)}">${esc(cliente)}</span><span class="ve-kpi-estado">${ok ? '✓ Sin pendientes' : `${pendientes} a gestionar`}</span></span>
+=======
+        <span class="ve-kpi-cab"><span class="ve-kpi-nombre" title="${esc(cliente)}">${esc(cliente)}</span><span class="ve-kpi-estado">${ok ? '✓ Sin pendientes' : `${pendientes} a gestionar`}</span></span>
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         <span class="ve-kpi-mods">${cuerpo}</span>
       </li>`;
     })
@@ -2049,6 +2386,7 @@ export function mostrarVentanaDeErrores(
   // Con tarjetas, la lista es de a un cliente: no se mezclan empresas. Sin tarjetas
   // (la ventana de un solo hallazgo) se ve todo lo que vino.
   const conTarjetas = hayAlgo && resumenes.length > 0;
+<<<<<<< HEAD
   // Con un solo cliente no hay nada que elegir: ni filas para tocar ni «Ver otro cliente».
   const conEleccion = conTarjetas && new Set([...porCliente.keys(), ...resumenes.map((r) => r.cliente)]).size > 1;
   const barra =
@@ -2056,6 +2394,13 @@ export function mostrarVentanaDeErrores(
       ? `<div class="ve-barra">${filtrosGlobales(conteoTotal)}${
           conEleccion
             ? '<span class="ve-filtro-tarjeta" data-filtro-tarjeta hidden><b data-filtro-nombre></b><button type="button" class="ve-limpiar" data-limpiar>← Ver otro cliente</button></span>'
+=======
+  const barra =
+    hayAlgo && conteoTotal.todos > 0
+      ? `<div class="ve-barra">${filtrosGlobales(conteoTotal)}${
+          conTarjetas
+            ? '<span class="ve-filtro-tarjeta" data-filtro-tarjeta hidden><b data-filtro-nombre></b><button type="button" class="ve-limpiar" data-limpiar>Ver otro cliente ✕</button></span>'
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
             : ''
         }</div>`
       : '';
@@ -2072,6 +2417,7 @@ export function mostrarVentanaDeErrores(
     .map(
       ([cliente, items]) => {
         const marcado: Marcado = { canEdit, hechas, ejecucionId, cliente, conAplicar: !!aplicar };
+<<<<<<< HEAD
         // En el mismo orden que los filtros: Error, Subir a Xubio, A revisar.
         const sueltas = (ver: string) => items.filter((e) => esSuelta(e) && verDeSuelta(e) === ver).map((e) => tarjeta(e, canEdit)).join('');
         return `<section class="ve-grupo" data-cliente="${esc(cliente)}">
@@ -2081,6 +2427,13 @@ export function mostrarVentanaDeErrores(
         ${bloqueError(items, marcado)}
         ${bloqueSubir(items, cliente, excelDelCliente(hojas?.sinLibro, cliente), canEdit, registrar, !!alSubirAXubio, marcado)}
         ${sueltas('revisar')}
+=======
+        return `<section class="ve-grupo" data-cliente="${esc(cliente)}">
+        ${unSoloCliente ? '' : `<p class="ve-cliente">${esc(cliente)}</p>`}
+        ${items.filter(esSuelta).map((e) => tarjeta(e, canEdit)).join('')}
+        ${bloqueSubir(items, cliente, excelDelCliente(hojas?.sinLibro, cliente), canEdit, registrar, !!alSubirAXubio, marcado)}
+        ${bloqueError(items, marcado)}
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         ${bloqueRevisar(items, cliente, excelDelCliente(hojas?.sinArca, cliente), marcado)}
       </section>`;
       },
@@ -2109,13 +2462,21 @@ export function mostrarVentanaDeErrores(
             ? `<div class="ve-grave-aviso" role="alert"><span class="ve-grave-icono" aria-hidden="true">!</span><span><strong>El control terminó con ${graves === 1 ? 'un error grave' : `${graves} errores graves`}.</strong> Hasta corregirlo, el resultado no es confiable.</span></div>`
             : ''
         }
+<<<<<<< HEAD
         ${bloqueResumen(resumenes, [...porCliente.keys()], errores, hojas, conEleccion)}
+=======
+        ${bloqueResumen(resumenes, [...porCliente.keys()], errores, hojas, conTarjetas)}
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         ${guia}
         ${barra}
         ${vacio}
         ${lista}
       </div>`),
+<<<<<<< HEAD
     width: 'min(1480px, 94vw)',
+=======
+    width: 'min(1080px, calc(96vw / var(--zoom)))',
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     customClass: { popup: 've-popup' },
     confirmButtonText: 'Cerrar',
     showCloseButton: true,
@@ -2124,6 +2485,7 @@ export function mostrarVentanaDeErrores(
     focusConfirm: true,
     didOpen: (popup) => {
       sacarTooltipIva = instalarTooltipIva(popup);
+<<<<<<< HEAD
       for (const b of popup.querySelectorAll('[data-gmail]')) {
         b.addEventListener('click', (ev) => {
           ev.preventDefault();
@@ -2131,6 +2493,8 @@ export function mostrarVentanaDeErrores(
           contexto.configurarGmail?.();
         });
       }
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
       // «Subir a Xubio»: cierra la ventana y sube.
       for (const b of popup.querySelectorAll<HTMLButtonElement>('button[data-subir]')) {
         b.addEventListener('click', (ev) => {
@@ -2298,8 +2662,11 @@ export function mostrarVentanaDeErrores(
           sincronizar(grupoDe(caja));
           if (caja.checked && caja.hasAttribute('data-liquidacion')) {
             avisoMail(`Ojo: es una liquidación bancaria, ${POR_QUE_LIQUIDACION}.`, 'error');
+<<<<<<< HEAD
           } else if (caja.checked && caja.hasAttribute('data-sin-extracto')) {
             avisoMail(`Ojo: es una liquidación bancaria, ${POR_QUE_SIN_EXTRACTO}.`, 'error');
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
           }
         });
       }
@@ -2314,8 +2681,11 @@ export function mostrarVentanaDeErrores(
           const liq = todas.closest('table')?.querySelectorAll('input[data-liquidacion]').length ?? 0;
           if (todas.checked && liq) {
             avisoMail(`Ojo: tildaste ${liq === 1 ? 'una liquidación bancaria' : `${liq} liquidaciones bancarias`}: ${POR_QUE_LIQUIDACION}.`, 'error');
+<<<<<<< HEAD
           } else if (todas.checked && todas.closest('table')?.querySelector('input[data-sin-extracto]')) {
             avisoMail(`Ojo: tildaste liquidaciones bancarias: ${POR_QUE_SIN_EXTRACTO}.`, 'error');
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
           }
         });
       }
@@ -2323,7 +2693,11 @@ export function mostrarVentanaDeErrores(
       const contarAplicar = () => {
         const n = aplicar?.contar() ?? 0;
         for (const cuenta of popup.querySelectorAll('[data-aplicar-cuenta]')) {
+<<<<<<< HEAD
           cuenta.textContent = n ? `${n} ${n === 1 ? 'tildado' : 'tildados'}` : 'Ninguno tildado';
+=======
+          cuenta.textContent = n ? `${n} ${n === 1 ? 'cambio seleccionado listo' : 'cambios seleccionados listos'} para aplicar` : 'Tildá los pares que querés corregir con el dato de ARCA.';
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         }
         for (const b of popup.querySelectorAll<HTMLButtonElement>('button[data-aplicar-btn]')) {
           b.textContent = n ? `Aplicar cambios (${n})` : 'Aplicar cambios';
@@ -2375,6 +2749,7 @@ export function mostrarVentanaDeErrores(
         if (!boton || !m) return;
         ev.preventDefault();
         const adjunto = adjuntos.get(id);
+<<<<<<< HEAD
         const aBorradores = contexto.guardarBorrador;
         if (aBorradores && !boton.dataset['mailCopiar']) {
           void guardarEnBorradores(m, boton, () => aBorradores(m, adjunto));
@@ -2385,6 +2760,8 @@ export function mostrarVentanaDeErrores(
           contexto.conectarYGuardar(m, adjunto);
           return;
         }
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
         const descargar = adjunto && contexto.descargarExcelFaltantes;
         const avisoAdjunto = descargar ? ' El Excel de las partidas se descargó: adjuntalo al mail.' : '';
         if (boton.dataset['mailCopiar']) void copiarSinAbrir(m, avisoAdjunto);
@@ -2395,6 +2772,7 @@ export function mostrarVentanaDeErrores(
           );
         }
       });
+<<<<<<< HEAD
       // «Todo en un solo mail»: con más de un mail en el cliente, todos juntos en uno.
       for (const grupo of popup.querySelectorAll<HTMLElement>('.ve-grupo')) {
         const linea = grupo.querySelector<HTMLElement>('[data-mails]');
@@ -2416,6 +2794,8 @@ export function mostrarVentanaDeErrores(
           } else if (m) void abrirMail(m, contexto.pegarEnGmail, ` Van ${mails.length} avisos en un solo mail.`);
         });
       }
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
       // Copia rápida: clic en el comprobante o la CUIT.
       popup.addEventListener('click', (ev) => {
         const celda = (ev.target as HTMLElement).closest<HTMLElement>('[data-copiar]');
@@ -2428,6 +2808,15 @@ export function mostrarVentanaDeErrores(
           })
           .catch(() => undefined);
       });
+<<<<<<< HEAD
+=======
+      // La prioritaria no se pliega (los botones de adentro siguen andando).
+      for (const d of popup.querySelectorAll<HTMLDetailsElement>('details.ve-prioridad')) {
+        d.querySelector('summary')?.addEventListener('click', (ev) => {
+          if (!(ev.target as HTMLElement).closest('a, button')) ev.preventDefault();
+        });
+      }
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     },
     // Sin animación: si la pestaña está atrás (mirando el Chrome del bot), el
     // navegador congela las animaciones y la ventana quedaba transparente.

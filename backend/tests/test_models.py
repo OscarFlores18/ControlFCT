@@ -37,3 +37,12 @@ def test_desde_posterior_a_hasta():
 def test_exige_ventas_o_compras():
     with pytest.raises(ValidationError):
         JobRequest(**_base(ventas=False, compras=False))
+<<<<<<< HEAD
+=======
+
+
+def test_la_clave_no_se_serializa():
+    req = JobRequest(**_base(xubio_user="u", xubio_pass="super-secreta"))
+    assert "super-secreta" not in req.model_dump_json()
+    assert req.xubio_pass == "super-secreta"
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf

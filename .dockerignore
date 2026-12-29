@@ -15,7 +15,10 @@ frontend/node_modules
 frontend/dist
 frontend/.angular
 *.xlsx
+<<<<<<< HEAD
 !backend/app/auditor/plantillas/*.xlsx
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 *.csv
 debug_log.txt
 # App de escritorio: no van a la imagen de la página

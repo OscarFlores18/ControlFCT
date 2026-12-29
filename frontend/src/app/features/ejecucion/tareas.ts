@@ -11,10 +11,17 @@ import { sinXubio } from './sin-xubio';
 export type GrupoTarea = 'prioridad' | 'primero' | 'xubio' | 'cliente';
 
 export const GRUPOS: readonly { id: GrupoTarea; titulo: string; ayuda: string }[] = [
+<<<<<<< HEAD
   { id: 'prioridad', titulo: 'Cargar en Xubio', ayuda: 'Están en ARCA y no en el Libro IVA.' },
   { id: 'primero', titulo: 'Resolver y volver a correr', ayuda: 'Hasta resolverlo, el resultado del control no es confiable.' },
   { id: 'xubio', titulo: 'Corregir en Xubio', ayuda: 'Están en los dos lados, pero con algún dato distinto.' },
   { id: 'cliente', titulo: 'Consultar al cliente', ayuda: 'Lo que solo el cliente puede aclarar.' },
+=======
+  { id: 'prioridad', titulo: 'Faltantes en IVA', ayuda: 'Están en ARCA y no en el Libro IVA: cargalos en Xubio.' },
+  { id: 'primero', titulo: 'Primero', ayuda: 'Sin esto el control no sirve: corregilo y volvé a correrlo.' },
+  { id: 'xubio', titulo: 'En Xubio', ayuda: 'Para que el Libro IVA quede igual que ARCA.' },
+  { id: 'cliente', titulo: 'Con el cliente', ayuda: 'Lo que solo el cliente puede aclarar.' },
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 ];
 
 /** Adónde lleva el botón de la tarea. «reintentar» arma un control nuevo con ese cliente. */
@@ -46,7 +53,11 @@ function comprobantes(n: number): string {
  */
 /** Errores que llegan de a pares de filas (ARCA, Xubio) por cada comprobante. */
 export function esDePares(a: Pick<Advertencia, 'tipo'>): boolean {
+<<<<<<< HEAD
   return a.tipo === 'tipo_distinto' || a.tipo === 'cuit_distinto' || a.tipo === 'numero_distinto' || a.tipo === 'importe_distinto' || a.tipo === 'iva_distinto';
+=======
+  return a.tipo === 'tipo_distinto' || a.tipo === 'cuit_distinto' || a.tipo === 'numero_distinto' || a.tipo === 'importe_distinto';
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 }
 
 /** Cuántos comprobantes abarca el hallazgo: en los de a pares, uno por par (no por fila). */
@@ -98,8 +109,11 @@ function ordenConXubio(a: Advertencia): { grupo: GrupoTarea; orden: string; dest
       return { grupo: 'xubio', orden: `Revisá el número de ${comprobantes(n)} en Xubio` };
     case 'importe_distinto':
       return { grupo: 'xubio', orden: `Corregí el importe de ${comprobantes(n)} en Xubio` };
+<<<<<<< HEAD
     case 'iva_distinto':
       return { grupo: 'xubio', orden: `Corregí el IVA de ${comprobantes(n)} en Xubio` };
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
     case 'total_no_cierra':
       return { grupo: 'cliente', orden: `Consultale al cliente la diferencia de ${comprobantes(n)} cuyas columnas en ARCA no suman el total` };
     case 'letra_distinta':
@@ -119,7 +133,11 @@ function ordenConXubio(a: Advertencia): { grupo: GrupoTarea; orden: string; dest
     case 'arca_vacio':
       return { grupo: 'primero', orden: 'Revisá el CUIT representado del cliente y volvé a correr el control', destino: CLIENTES };
     case 'xubio_vacio':
+<<<<<<< HEAD
       // La app ya confirmó la empresa antes de pedir el libro: lo normal es que el mes no esté cargado.
+=======
+      // El bot ya confirmó la empresa antes de abrir el libro: lo normal es que el mes no esté cargado.
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
       return { grupo: 'prioridad', orden: 'Cargá en Xubio los comprobantes del período: Xubio no tiene ninguno', destino: { texto: 'Ir a Subir a Xubio', ruta: '/convertir-aux' } };
     case 'paso_error': {
       const accion = (a.acciones[0] ?? '').toLowerCase();
@@ -128,7 +146,12 @@ function ordenConXubio(a: Advertencia): { grupo: GrupoTarea; orden: string; dest
         return { grupo, orden: 'Volvé a correr el control; si ARCA vuelve a fallar, revisá el CUIT de ingreso y la clave fiscal', destino: REINTENTAR };
       }
       if (accion.includes('clave de arca')) return { grupo, orden: 'Corregí el CUIT de ingreso o la clave fiscal de ARCA y volvé a correrlo', destino: CLIENTES };
+<<<<<<< HEAD
       if (/(credencial|clave|empresa).*xubio/.test(accion)) return { grupo, orden: 'Revisá el Client ID y el Secret ID de la API de Xubio del cliente y volvé a correrlo', destino: CLIENTES };
+=======
+      if (accion.includes('clave de xubio')) return { grupo, orden: 'Revisá el usuario y la clave de Xubio y volvé a correrlo', destino: REINTENTAR };
+      if (accion.includes('empresa')) return { grupo, orden: 'Revisá que la empresa exista en Xubio con el mismo nombre y volvé a correrlo', destino: REINTENTAR };
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
       return { grupo, orden: `Volvé a correr el control (${a.titulo.replace(/:.*$/, '')})`, destino: REINTENTAR };
     }
     default:

@@ -16,7 +16,11 @@ import pytest
 
 from backend.app.bots import xubio
 
+<<<<<<< HEAD
 PRINCIPAL = """<!doctype html><html><meta charset="utf-8"><body>
+=======
+PRINCIPAL = """<!doctype html><html><body>
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 <nav><a href="#" id="menu">Compras</a></nav>
 <div id="sub" hidden><a href="#" id="listado">Comprobantes de Compra</a></div>
 <div id="pantalla" hidden>
@@ -35,6 +39,7 @@ PRINCIPAL = """<!doctype html><html><meta charset="utf-8"><body>
   };
 </script></body></html>"""
 
+<<<<<<< HEAD
 # Como la pantalla real (2026-12-21): abre el formulario, al rato lo cambia por la
 # última importación, y «Nueva Importación» trae otro vacío. RESULTADO lo reemplaza
 # cada prueba: un cartel, o «TABLA:estado,estado» para la tabla del final.
@@ -64,6 +69,22 @@ IFRAME = """<!doctype html><html><meta charset="utf-8"><body><div id="app"></div
   };
   formulario();
   setTimeout(() => mostrar(['Exitosa']), 1000);
+=======
+# RESULTADO lo reemplaza cada prueba: lo que «Xubio» contesta al importar.
+IFRAME = """<!doctype html><html><body>
+<input type="file" id="archivo">
+<p id="nombre"></p>
+<button id="importar" disabled>Importar</button>
+<div id="modal" role="dialog" hidden>¿Desea importar los comprobantes? <button id="si">Aceptar</button></div>
+<div id="res" class="alert" hidden></div>
+<script>
+  archivo.onchange = () => { nombre.textContent = archivo.files[0].name; importar.disabled = false; };
+  importar.onclick = () => { modal.hidden = false; };
+  si.onclick = () => {
+    modal.hidden = true;
+    setTimeout(() => { res.textContent = 'RESULTADO'; res.hidden = false; }, 400);
+  };
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 </script></body></html>"""
 
 
@@ -110,6 +131,7 @@ def test_aprieta_importar_confirma_y_lee_el_resultado(pagina, tmp_path):
     assert r["importado"] is True
     assert r["mensaje"] == "Se importaron 2 comprobantes correctamente."
     assert any("pidió confirmar" in linea for linea in registro)
+<<<<<<< HEAD
     marco = pagina.frame_locator("iframe")
     assert marco.locator("#asignacion").inner_text() == "Producto más usado"
 
@@ -132,6 +154,8 @@ def test_sin_producto_mas_usado_no_importa(pagina, tmp_path, monkeypatch):
     pagina.goto("https://xubio.test/NXV/")
     r = xubio.importar_arca(pagina, "Compras", _zip(tmp_path), log=lambda _: None, espera_ms=4_000)
     assert r["importado"] is False and "Producto más usado" in r["mensaje"]
+=======
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 
 
 def test_si_xubio_da_error_lo_dice(pagina, tmp_path):

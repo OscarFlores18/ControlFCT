@@ -9,7 +9,11 @@ export interface FotoPeriodo {
   operaciones: { ventas: boolean; compras: boolean };
 }
 
+<<<<<<< HEAD
 /** Lo armado en Nuevo control al irse a otra pantalla. */
+=======
+/** Lo armado en Nuevo control al irse a otra pantalla (sin la contraseña de Xubio). */
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 export interface BorradorControl {
   clientes: string[];
   /** Lo que mostraba el panel: lo de todos o lo de `clienteActivo`. */
@@ -19,6 +23,10 @@ export interface BorradorControl {
   porCliente: Record<string, FotoPeriodo>;
   periodoDelLibro: string | null;
   avisoFechasLibros: string | null;
+<<<<<<< HEAD
+=======
+  avisoUltimo: string | null;
+>>>>>>> def3c07f482f4b70b1830d2b8f3e66f92b4294bf
 }
 
 /**
