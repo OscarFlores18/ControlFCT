@@ -222,11 +222,19 @@ def buscar_actualizacion(forzar: bool = False) -> dict:
     return actualizacion_srv.buscar(forzar=forzar)
 
 
+def _liquidacion_ocupada() -> bool:
+    if not config.SOLO_LOCAL:
+        return False
+    from .... import liquidacion
+
+    return liquidacion.ocupada()
+
+
 @router.post("/actualizacion/instalar")
 def instalar_actualizacion() -> dict:
     """Baja el instalador nuevo, lo ejecuta y cierra la app (se vuelve a abrir sola)."""
     try:
-        return actualizacion_srv.instalar(hay_control_corriendo=ejecuciones_srv.activa() is not None)
+        return actualizacion_srv.instalar(hay_control_corriendo=ejecuciones_srv.activa() is not None or _liquidacion_ocupada())
     except actualizacion_srv.ErrorActualizacion as exc:
         raise HTTPException(status_code=exc.status, detail={"mensaje": exc.mensaje}) from exc
 

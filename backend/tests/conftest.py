@@ -12,6 +12,15 @@ from backend.app.core import config
 from backend.app.main import create_app
 
 
+@pytest.fixture(autouse=True)
+def sin_lo_de_esta_pc(monkeypatch):
+    """Que no dependan de la contraseña de Clientes de esta PC ni le pregunten a Gemini."""
+    from backend.app.extraccion.conversor import rubro
+
+    monkeypatch.delenv("MODULONUEVO_CLIENTES_CLAVE", raising=False)
+    monkeypatch.setattr(rubro, "_preguntar", lambda *_a, **_k: "")
+
+
 @pytest.fixture
 def entorno(tmp_path, monkeypatch):
     """Backend con datos, salidas y logs dentro de `tmp_path`."""

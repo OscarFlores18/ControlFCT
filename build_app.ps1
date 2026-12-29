@@ -116,6 +116,10 @@ $argumentos = @(
     '--add-data', "$(Join-Path $raiz 'backend\app\extraccion\conversor\plantillas');backend\app\extraccion\conversor\plantillas",
     # La plantilla del FO 04-01 que se deja, en blanco, junto a cada AUX (ver auxiliar_blanco.py).
     '--add-data', "$(Join-Path $raiz 'backend\app\auditor\plantillas');backend\app\auditor\plantillas",
+    # El logo de las hojas de Liquidación.
+    '--add-data', "$(Join-Path $raiz 'backend\liquidacion\recursos');backend\liquidacion\recursos",
+    # Las claves de Liquidación, en el Administrador de credenciales de Windows.
+    '--collect-submodules', 'keyring.backends',
     # Rutas y servicios del backend que se importan por nombre.
     '--collect-submodules', 'backend',
     '--collect-submodules', 'uvicorn',

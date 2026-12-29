@@ -134,7 +134,7 @@ def instalar(hay_control_corriendo: bool, salir=None) -> dict:
     if not puede_instalar():
         raise ErrorActualizacion("Solo la app de escritorio instalada se puede actualizar sola.", 400)
     if hay_control_corriendo:
-        raise ErrorActualizacion("Hay un control corriendo: esperá a que termine para actualizar.")
+        raise ErrorActualizacion("Hay un control corriendo o un bot trabajando: esperá a que termine para actualizar.")
     if estado()["estado"] in ("bajando", "instalando"):
         return estado()
     info = buscar(forzar=True)

@@ -45,6 +45,9 @@
             <span class="cf-tab-badge !bg-red-600" title="No se pudo leer: entrá para ver por qué">No se leyó</span>
           }
         </a>
+        @if (enEstaPc()) {
+          <a routerLink="/liquidacion" routerLinkActive="activo" ariaCurrentWhenActive="page" class="cf-tab">Liquidación</a>
+        }
         <a routerLink="/clientes" routerLinkActive="activo" ariaCurrentWhenActive="page" class="cf-tab">
           Clientes
           @if (clientes.lista().length) {

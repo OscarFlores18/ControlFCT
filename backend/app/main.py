@@ -27,6 +27,9 @@ from .services.credenciales import ServicioCredenciales
 from .services.jobs import JobManager
 from .version import VERSION
 
+if config.SOLO_LOCAL:
+    from .. import liquidacion
+
 
 def _servir_front(app: FastAPI, carpeta: Path) -> None:
     """Sirve el build de Angular en el mismo dominio que la API (sin CORS).
@@ -230,6 +233,13 @@ def create_app() -> FastAPI:
             servicio=servicio_credenciales,
         )
 
+        if config.SOLO_LOCAL and config.EMPAQUETADO:
+            try:
+                if liquidacion.traer_lo_anterior(liquidacion.APP_ANTERIOR, config.DATA_DIR / "liquidacion"):
+                    logger.info("Se copiaron los datos de la app Liquidación IVA e IIBB.")
+            except OSError:
+                logger.exception("No se pudieron copiar los datos de la app Liquidación IVA e IIBB")
+
         app.state.clientes = clientes
         app.state.credenciales_xubio = credenciales_xubio
         app.state.jobs = manager
@@ -240,6 +250,8 @@ def create_app() -> FastAPI:
             yield
         finally:
             logger.info("Deteniendo backend...")
+            if config.SOLO_LOCAL:
+                liquidacion.detener()
             manager.stop()
 
     app = FastAPI(
@@ -280,6 +292,8 @@ def create_app() -> FastAPI:
     _version_web(app)
     _proteger(app)
     _solo_esta_pc(app)
+    if config.SOLO_LOCAL:
+        liquidacion.montar(app)
     app.include_router(api_router)
     _servir_front(app, config.FRONT_DIST)
     return app

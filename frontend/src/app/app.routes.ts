@@ -24,6 +24,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/ejecucion/ejecucion').then((m) => m.EjecucionPantalla),
   },
   {
+    // Liquidación de IVA e IIBB: solo en la PC (ver backend/liquidacion).
+    path: 'liquidacion',
+    loadChildren: () => import('./features/liquidacion/rutas').then((m) => m.RUTAS_LIQUIDACION),
+  },
+  {
     path: 'clientes',
     title: 'Clientes · Control de Facturas',
     loadComponent: () => import('./features/clientes/clientes').then((m) => m.ClientesPantalla),
