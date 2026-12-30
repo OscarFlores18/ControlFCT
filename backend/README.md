@@ -12,7 +12,8 @@ backend/
 │   │   └── routes/
 │   │       ├── health.py
 │   │       ├── jobs.py          # crear/consultar/cancelar/descargar
-│   │       └── web.py           # contrato del frontend (clientes, ajustes, ejecuciones)
+│   │       ├── web.py           # contrato del frontend: junta los web_*.py, uno por tema
+│   │       └── liquidacion/     # /api/liquidacion, un archivo por pantalla (solo en la PC)
 │   ├── auditor/
 │   │   └── cruce_fo.py          # cruce ARCA <-> Xubio (FO 04-01)
 │   ├── bots/
@@ -27,7 +28,17 @@ backend/
 │   │   ├── libro_iva.py         # arma el Libro IVA Ventas/Compras en Excel
 │   │   ├── lectura.py           # lee el CSV de ARCA y el .xls del Conversor
 │   │   └── carga.py             # crea los comprobantes sin repetir los que ya están
+│   ├── extraccion/              # comprobantes desde PDF, fotos, CSV y .xls
+│   ├── imputacion/              # cuentas y productos de Xubio
+│   ├── liquidacion/             # Liquidación de IVA e IIBB
+│   │   ├── modelos.py           # lo que manda la pantalla, ya revisado
+│   │   ├── almacen.py           # sus clientes y liquidaciones (data/liquidacion)
+│   │   ├── lectores.py          # lee los archivos de ARCA, ARBA, AGIP, SIFERE y Xubio
+│   │   ├── calculo.py           # IVA e IIBB del mes
+│   │   ├── descargas.py …       # los bots en segundo plano (padron, provision_xubio, deducciones_sifere)
+│   │   └── bots/                # cada sitio
 │   ├── core/
+│   │   ├── archivos_json.py     # guardar un JSON sin dejarlo a medias (toda la app)
 │   │   ├── base_xubio.py        # tablas: tokens, lotes, excepciones y eventos
 │   │   ├── config.py            # rutas y CORS por variables de entorno
 │   │   ├── errors.py            # errores tipados
@@ -41,7 +52,7 @@ backend/
 │   │   ├── ejecuciones.py       # ejecuciones web (pasos, pausa, archivos)
 │   │   └── jobs.py              # cola + worker + cancelación
 │   └── main.py                  # FastAPI + lifespan
-├── tests/                       # pytest (incluye Excel sintético del auditor)
+├── tests/                       # pytest (Excel sintético del auditor; liquidacion/)
 ├── data/                        # config.json (no versionado)
 ├── logs/                        # backend.log
 ├── salidas/                     # salida por defecto de los jobs

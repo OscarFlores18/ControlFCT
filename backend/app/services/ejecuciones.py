@@ -40,7 +40,7 @@ from playwright.sync_api import TimeoutError as PlaywrightTimeout
 from ..auditor import procesar_cruce
 from ..auditor.auxiliar_blanco import PREFIJO as PREFIJO_AUXILIAR
 from ..auditor.auxiliar_blanco import crear_auxiliar, nombre_auxiliar
-from ..auditor.corregir_libro import LibroIlegible, corregir_libro
+from ..auditor.corregir_libro import LibroIlegible, corregir_libro, desgloses_de_arca
 from ..bots.arca import DemasiadosComprobantes, FiltroNoDisponible
 from ..bots.sesiones import GestorSesiones
 from ..core import base_datos, config
@@ -1946,7 +1946,11 @@ def _aplicar_en(ej: Ejecucion, indice: int, operacion: str, cambios: list[dict])
     except OSError as exc:
         raise ErrorEjecucion(f"No se pudo leer el Libro IVA de {cli.nombre}: {exc}", 422) from exc
     try:
-        hecho = corregir_libro(origen, ruta_libro, [{k: v for k, v in c.items() if k not in ("cliente", "operacion")} for c in cambios])
+        # Con el desglose de ARCA, corregir un importe corrige también el neto y el IVA.
+        de_arca = desgloses_de_arca(carpeta / arca) if any(c.get("campo") == "importe" for c in cambios) else None
+        hecho = corregir_libro(
+            origen, ruta_libro, [{k: v for k, v in c.items() if k not in ("cliente", "operacion")} for c in cambios], de_arca,
+        )
     except ArchivoEnUso as exc:
         raise ErrorEjecucion(f"{cli.nombre} · {operacion}: {exc}", 409) from exc
     except (LibroIlegible, OSError) as exc:

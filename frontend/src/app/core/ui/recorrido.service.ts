@@ -13,7 +13,7 @@ export interface PasoRecorrido {
 const AYUDA: PasoRecorrido = {
   objetivo: 'ayuda-recorrido',
   titulo: '¿Te perdiste?',
-  texto: 'Tocá este «?» en cualquier pantalla y te la explico de nuevo, paso a paso.',
+  texto: 'Tocá «Guía» en cualquier pantalla y te la explico de nuevo, paso a paso.',
   puntos: [
     'Los «?» chiquitos al lado de cada dato explican qué es ese dato.',
     'Con las flechas ← → del teclado pasás de paso; con Esc cerrás la ayuda.',
@@ -22,22 +22,57 @@ const AYUDA: PasoRecorrido = {
 
 /** El recorrido de cada pantalla (por el primer tramo de la ruta). */
 const RECORRIDOS: Record<string, PasoRecorrido[]> = {
+  liquidacion: [
+    {
+      objetivo: '',
+      titulo: 'Liquidación',
+      texto: 'Es un área aparte del control de facturas, con sus propios clientes. Las secciones están en la barra de arriba.',
+      puntos: [
+        '«Liquidaciones»: el IVA y los Ingresos Brutos de un cliente en un mes.',
+        '«Proyecciones»: cuánto IVA va a dar el mes, antes de cerrarlo.',
+        '«Provisión IIBB»: arma el asiento y lo crea en Xubio.',
+        '«Deducciones»: baja las de ARCA y las lleva a SIFERE.',
+        '«Clientes y claves»: coeficientes, alícuotas y las claves de cada sitio.',
+        'Para volver al control de facturas, tocá «Control», arriba a la derecha.',
+      ],
+    },
+  ],
+  tablero: [
+    {
+      objetivo: '',
+      titulo: 'El tablero del mes',
+      texto: 'Acá ves de una cómo viene cada cliente y qué le falta. Sale solo de los controles que ya corriste: no hay que cargar nada.',
+    },
+    { objetivo: 'tb-mes', titulo: 'El mes', texto: 'Arranca en el mes anterior, que es el que se suele trabajar. Con las flechas cambiás.' },
+    {
+      objetivo: 'tb-resumen',
+      titulo: 'En qué está cada uno',
+      texto: 'Tocá una tarjeta para ver solo esos clientes y tocala de nuevo para ver todos.',
+      puntos: [
+        '«Con pendientes»: hay comprobantes para cargar, corregir o consultar.',
+        '«Subidos, falta confirmar»: ya los cargaste; otro control confirma que no falta nada.',
+        '«Por controlar»: falta controlar Compras, Ventas o los últimos días del mes.',
+        '«Listos»: el control no encontró nada pendiente.',
+      ],
+    },
+    { objetivo: 'tb-lista', titulo: 'Qué hacer', texto: 'El botón de cada fila te lleva a lo que sigue: ver los pendientes o armar el control con el cliente y el mes ya puestos.' },
+  ],
   control: [
     {
       objetivo: '',
-      titulo: 'Nuevo control',
+      titulo: 'Controles',
       texto: 'Acá armás el control: la app baja Mis Comprobantes de ARCA, baja el Libro IVA de Xubio y los cruza. Al final te deja un Excel (AUX) por cliente y operación con todo lo que no coincide.',
-      puntos: ['Son 3 pasos: elegir los clientes, elegir el período y ejecutar.', 'Mientras corre podés seguir usando la PC: los bots trabajan solos.'],
+      puntos: ['Ya viene puesto lo de siempre: el mes anterior, Ventas y Compras. Tildás los clientes y ejecutás.', 'Mientras corre podés seguir usando la PC: los bots trabajan solos.'],
     },
     {
       objetivo: 'clientes',
-      titulo: 'Elegí los clientes',
-      texto: 'A la izquierda están los «Disponibles»: tocá uno y pasa a «A procesar». Se controlan en ese orden.',
+      titulo: 'Tildá los clientes',
+      texto: 'Tocá un cliente para tildarlo y tocalo de nuevo para sacarlo. Se controlan en el orden en que los elegiste.',
       puntos: [
-        'Buscá por nombre o CUIT; con Enter sumás el primero que aparece.',
-        '«Sumar todos» pasa todos los que se ven en la lista.',
-        'Un «!» quiere decir que al cliente le faltan datos (clave de ARCA, CUIT…). Se cargan en «Clientes».',
-        'En «A procesar», tocá un cliente para ponerle un período u operaciones distintos a los demás.',
+        'Buscá por nombre o CUIT; si queda uno solo, con Enter se tilda.',
+        '«Elegir todos» tilda todos los que se ven en la lista.',
+        'Los grupos juntan a los que controlás siempre juntos: tocá uno para ver solo esos y «Elegir el grupo» los tilda.',
+        '«Faltan datos» quiere decir que al cliente le falta la clave de ARCA, el CUIT… Se cargan en «Clientes».',
       ],
     },
     {
@@ -51,9 +86,9 @@ const RECORRIDOS: Record<string, PasoRecorrido[]> = {
       titulo: 'Período y operaciones',
       texto: 'Qué mes se controla y si son ventas, compras o las dos.',
       puntos: [
-        'Lo normal es «Mes completo». También hay año entero o un rango de fechas.',
+        'Con las flechas cambiás de mes. También hay año entero o un rango de fechas.',
         'Si el mes no terminó, se baja hasta hoy. Un mes que no empezó no se puede elegir.',
-        'Arriba elegís para quién: «Todos» o un cliente puntual. Lo que cambies para un cliente vale solo para él.',
+        'Para darle otro período a un solo cliente, tocá el calendario al lado de su nombre, en «Se van a ejecutar».',
       ],
     },
     {
@@ -61,9 +96,9 @@ const RECORRIDOS: Record<string, PasoRecorrido[]> = {
       titulo: 'Ejecutar',
       texto: 'Arranca los bots y te lleva a la pantalla del control para ver el avance.',
       puntos: [
-        'Si falta algo (clientes, período, operaciones), abajo te dice qué.',
+        'Arriba del botón dice qué se va a controlar o, si falta algo, qué.',
         'Atajo: Ctrl + Enter.',
-        'La próxima vez se cargan solos los clientes y el período del último control.',
+        'La próxima vez se cargan solos los clientes del último control.',
       ],
     },
   ],
@@ -114,10 +149,10 @@ const RECORRIDOS: Record<string, PasoRecorrido[]> = {
     {
       objetivo: 'clientes-ej',
       titulo: 'Clientes y archivos',
-      texto: 'Cada cliente con sus pasos (ARCA, Xubio, auditoría) y los archivos del control.',
+      texto: 'Cada cliente y los Excel que dejó el control. Los pasos (ARCA, Xubio, auditoría) se ven mientras corre o si alguno falló.',
       puntos: [
-        'El ojo abre el Excel acá mismo, con sus hojas y fórmulas, sin descargarlo.',
-        'Con la flecha lo descargás; también podés bajar todos juntos.',
+        '«Ver» abre el Excel acá mismo, con sus hojas y fórmulas, sin descargarlo.',
+        '«Descargar» lo guarda en tu computadora; también podés bajar todos juntos.',
         'El AUX es el Excel del control: ARCA, el Libro IVA y los faltantes, con los totales y la diferencia abajo de todo.',
       ],
     },
@@ -125,7 +160,7 @@ const RECORRIDOS: Record<string, PasoRecorrido[]> = {
       objetivo: 'historial',
       titulo: 'Historial',
       texto: 'Todos los controles, del más nuevo al más viejo: la fecha, el cliente, el mes y cuántos clientes terminaron bien. Tocá uno para abrirlo.',
-      puntos: ['«Buscar / por mes» muestra cada mes con sus clientes: qué está al día, qué falta y a quién no controlaste.', 'Con «Borrar», arriba a la derecha del control, lo sacás de la lista; los Excel quedan en las carpetas.'],
+      puntos: ['«Buscar o ver por mes» muestra cada mes con sus clientes: qué está al día, qué falta y a quién no controlaste.', 'Con el tacho, arriba a la derecha del control, lo sacás de la lista; los Excel quedan en las carpetas.'],
     },
   ],
   'convertir-aux': [
@@ -137,7 +172,7 @@ const RECORRIDOS: Record<string, PasoRecorrido[]> = {
     {
       objetivo: 'elegir',
       titulo: 'Elegí qué subir',
-      texto: 'Lo más fácil: en el control, «⬆ Subir a Xubio» trae acá solo los comprobantes que dejaste tildados.',
+      texto: 'Lo más fácil: en el control, «Subir a Xubio» trae acá solo los comprobantes que dejaste tildados.',
       puntos: ['Si no, arrastrá los Excel «AUX - Control de facturas…» que dejó el control en la carpeta del cliente.'],
     },
     {
@@ -148,8 +183,8 @@ const RECORRIDOS: Record<string, PasoRecorrido[]> = {
     {
       objetivo: 'resultado',
       titulo: 'Subilos',
-      texto: 'Confirmá la empresa y tocá «Subir a Xubio»: la app los carga por la API de Xubio y te dice cómo le fue a cada uno. Los que ya están no se repiten.',
-      puntos: ['Si preferís, descargá el archivo y lo importás a mano en Xubio.'],
+      texto: 'Confirmá la empresa y tocá «Subir»: la app los carga en Xubio y te dice cómo le fue a cada uno. Los que ya están no se repiten.',
+      puntos: ['Si preferís hacerlo a mano, abajo está el archivo para importar en Xubio.'],
     },
   ],
   'pasar-a-excel': [
@@ -199,7 +234,7 @@ const RECORRIDOS: Record<string, PasoRecorrido[]> = {
     {
       objetivo: 'nuevo-cliente',
       titulo: 'Agregar clientes',
-      texto: 'Elegí cómo cargarlos: uno a mano, desde un Excel, desde un JSON (archivo o texto) o los del estudio. Aparece solo lo de la forma que elijas. De cada cliente hacen falta:',
+      texto: '«Agregar cliente» abre la ficha de uno. «Cargar varios» los trae de un Excel, de un JSON o de la lista del estudio. De cada cliente hacen falta:',
       puntos: [
         'El nombre del cliente (también es el de su carpeta).',
         'El Client ID y el Secret ID de la API de Xubio de esa empresa.',
@@ -211,7 +246,7 @@ const RECORRIDOS: Record<string, PasoRecorrido[]> = {
       objetivo: 'lista-clientes',
       titulo: 'Listado',
       texto: 'Tocá un cliente para editarlo.',
-      puntos: ['«Faltan» quiere decir que le faltan datos para correr el control.'],
+      puntos: ['En «Datos» dice qué le falta para poder correr el control.', 'Los botones de arriba muestran solo los que tienen algo pendiente.'],
     },
   ],
 };

@@ -41,13 +41,14 @@ La clave de conciliación es `LETRA-PTOVTA-NUMERO` (ej. `A-00012-00000123`).
 La pestaña **Liquidación** es la app «Liquidación IVA e IIBB», ahora adentro de Control de
 Facturas: Liquidaciones, Proyecciones de IVA, Provisión de IIBB, Deducciones ARCA y sus clientes.
 
-- Código aparte: `backend/liquidacion`, `frontend/src/app/features/liquidacion` y
-  `frontend/src/styles-liquidacion.css`. La API cuelga de `/api/liquidacion`.
+- Comparte el backend con Control de Facturas: los cálculos y los bots están en `backend/app/liquidacion`,
+  sus rutas (`/api/liquidacion`) en `backend/app/api/routes/liquidacion` y las pantallas en
+  `frontend/src/app/features/liquidacion` (estilos: `frontend/src/styles/liquidacion.css`).
 - Datos en `data/liquidacion`. La app instalada copia, la primera vez, lo que había en
   `Documentos\LiquidacionIVA\datos`; de ahí no borra nada.
 - Las claves siguen en el Administrador de credenciales de Windows, así que solo funciona en la PC:
   la versión web no muestra la pestaña.
-- Pruebas: `python -m pytest backend/tests_liquidacion`.
+- Pruebas: `python -m pytest backend/tests/liquidacion`.
 
 ## Requisitos
 
@@ -448,14 +449,17 @@ sintéticos de ARCA y Xubio. Correrlos sin la variable `MODULONUEVO_CLIENTES_CLA
 ModuloNuevo/
 ├── backend/
 │   ├── app/
-│   │   ├── api/            # endpoints HTTP (routes/web_*.py: uno por tema)
+│   │   ├── api/            # endpoints HTTP (routes/: uno por tema; routes/liquidacion/)
 │   │   ├── auditor/        # cruce FO 04-01
 │   │   ├── bots/           # ARCA (navegador)
 │   │   ├── xubio_api/      # Xubio: Libro IVA y carga de comprobantes por API
 │   │   ├── core/           # config, modelos, errores, storage, logging
+│   │   ├── extraccion/     # comprobantes desde PDF, fotos, CSV y .xls
+│   │   ├── imputacion/     # cuentas y productos de Xubio
+│   │   ├── liquidacion/    # Liquidación de IVA e IIBB: cálculos, datos y bots
 │   │   ├── services/       # orquestación + cola de jobs
 │   │   └── main.py         # FastAPI
-│   ├── tests/
+│   ├── tests/              # pytest (tests/liquidacion/: los de Liquidación)
 │   ├── requirements.txt
 │   └── README.md
 ├── frontend/               # Angular 22

@@ -1,0 +1,3545 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------------------
+   Sistema de diseño compartido con el módulo «Bot modulo Arca» (Mis Facilidades):
+   tema claro (fondo blanco), encabezado arriba, tarjetas, paneles, tablas y badges `mf-*`.
+   Tailwind queda para la grilla y los espaciados; el aspecto sale de acá.
+
+   Índice (buscar el título «--- X ---»):
+     Variables (@theme)        colores, estados suaves (ok / error / aviso / info)
+     Piezas comunes            Botones y campos · Layout · Tarjetas · Paneles · Tablas ·
+                               Listas · Badges y avisos · Diálogos · Pie · Encabezado ·
+                               Zona para soltar archivos · Pantallas vacías · Ayuda «?» ·
+                               Recorrido guiado
+     Por pantalla              Nuevo control (nc-*) · Ejecuciones (ej-*, tr-*) ·
+                               Clientes (cl-*) · Subir a Xubio (fx-*) · Perspectiva (pf-*)
+     Vista compacta            al final: ajusta los mismos bloques para que todo entre
+                               en el alto de la ventana (pisa espaciados de arriba).
+
+   Colores de estado: siempre con las variables --color-{ok,error,aviso,info}-{suave,borde}
+   y --color-*-texto. No usar hex sueltos: así los avisos se ven igual en toda la app.
+   --------------------------------------------------------------------------- */
+
+@theme {
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, monospace;
+
+  --color-fondo: #f4f6f8;
+  --color-panel: #ffffff;
+  --color-panel-alt: #f7f8fa;
+  --color-borde: #dfe3e9;
+  /* Textos chicos un poco más grandes que el text-xs de Tailwind (0.75rem): se leen mejor. */
+  --text-xs: 0.8rem;
+  --text-xs--line-height: 1.15rem;
+  --color-texto: #18212f;
+  --color-tenue: #5d6675;
+  --color-acento: #1c55c4;
+  --color-acento-fuerte: #16449e;
+  --color-vivo: #3b7bea;
+  --color-marino: #14264a;
+  /* Estados: el color fuerte es solo para la línea de la izquierda, los íconos y
+     los bordes de un campo inválido; los fondos y bordes de avisos y badges son
+     las versiones «suave» y «borde», para que avisen sin gritar. */
+  --color-ok: #2e7d57;
+  --color-error: #b3393b;
+  --color-aviso: #b7791f;
+  /* Texto de los badges y avisos sobre su fondo tenue. */
+  --color-acento-texto: #1a4fb8;
+  --color-ok-texto: #25643f;
+  --color-error-texto: #92292b;
+  --color-aviso-texto: #8a5a12;
+  --color-ok-suave: #edf5f0;
+  --color-ok-borde: #cfe5d8;
+  --color-error-suave: #f9eeee;
+  --color-error-borde: #f0d4d4;
+  --color-aviso-suave: #fbf5ea;
+  --color-aviso-borde: #eedfbf;
+  --color-info-suave: #f3f7fd;
+  --color-info-borde: #d6e2f6;
+  /* Texto secundario más fuerte que el tenue, bordes de campos y fondo de lo elegido. */
+  --color-suave: #4b5563;
+  --color-borde-input: #cdd2d9;
+  --color-acento-fondo: #eaf1fd;
+  /* Diferencias de IVA: el mismo celeste que el AUX (AZUL_IVA en cruce_fo.py). */
+  --color-iva: #cce8ff;
+}
+
+:root {
+  --ancho-max: 2200px;
+  --margen-lateral: clamp(1rem, calc(2.4vw / var(--zoom)), 2.25rem);
+  --fondo-pagina: var(--color-fondo);
+  color-scheme: light;
+}
+
+/* Cuánto se agranda toda la app (letra, botones y espacios a la par) en monitores grandes,
+   igual que Reportes Monotributo. Los `vh`/`vw` se dividen por --zoom para seguir ocupando
+   la ventana entera; lo que se ubica midiendo con JS usa core/ui/zoom.ts. */
+:root { --zoom: 1; }
+@media (min-width: 1800px) and (min-height: 850px) { :root { --zoom: 1.1; } }
+@media (min-width: 2300px) and (min-height: 1100px) { :root { --zoom: 1.25; } }
+@media (min-width: 3400px) and (min-height: 1700px) { :root { --zoom: 1.6; } }
+
+/* Liquidación es otro tema: mismas piezas, en petróleo (lo marca cabecera.ts). */
+html[data-area='liquidacion'] {
+  --color-acento: #0f6f80;
+  --color-acento-fuerte: #0b5665;
+  --color-acento-texto: #0b5f6e;
+  --color-acento-fondo: #e6f3f5;
+  --color-vivo: #1f9fb3;
+  --color-marino: #0d4450;
+  --color-info-suave: #eff7f8;
+  --color-info-borde: #c9e2e6;
+}
+
+html {
+  zoom: var(--zoom);
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--fondo-pagina);
+  color: var(--color-texto);
+  font-family: var(--font-sans);
+  font-size: 15.5px;
+  line-height: 1.45;
+}
+
+code {
+  background: var(--color-panel-alt);
+  border: 1px solid var(--color-borde);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 0.9em;
+}
+
+/* --- Botones y campos ----------------------------------------------------- */
+
+.mf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  background: var(--color-acento);
+  color: #fff;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 10px 22px;
+  font-size: 1rem;
+  font-weight: 700;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  font-family: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.mf-btn:hover:not(:disabled) {
+  background: var(--color-acento-fuerte);
+}
+
+.mf-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.mf-btn:disabled {
+  /* En gris: un botón apagado no tiene que parecer un color desteñido del activo. */
+  opacity: 0.6;
+  filter: grayscale(0.9);
+  cursor: default;
+  box-shadow: none;
+}
+
+.mf-btn:focus-visible,
+.mf-input:focus-visible,
+.mf-select:focus-visible {
+  outline: 2px solid var(--color-acento);
+  outline-offset: 2px;
+}
+
+.mf-btn-suave {
+  background: var(--color-panel);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
+  border-color: var(--color-borde-input);
+  color: var(--color-texto);
+}
+
+.mf-btn-suave:hover:not(:disabled) {
+  background: var(--color-panel-alt);
+}
+
+.mf-btn-peligro {
+  background: transparent;
+  box-shadow: none;
+  border-color: var(--color-error-borde);
+  color: var(--color-error-texto);
+}
+
+.mf-btn-peligro:hover:not(:disabled) {
+  background: var(--color-error-suave);
+  filter: none;
+  box-shadow: none;
+}
+
+.mf-btn-ok {
+  background: var(--color-ok);
+}
+
+.mf-btn-ok:hover:not(:disabled) {
+  background: var(--color-ok-texto);
+}
+
+.mf-btn-grande {
+  min-height: 52px;
+  padding: 13px 32px;
+  font-size: 1.1rem;
+  border-radius: 12px;
+}
+
+/* Secundario: igual de fácil de apuntar (40px de alto), solo un poco más discreto. */
+.mf-btn-chico {
+  min-height: 40px;
+  padding: 8px 16px;
+  font-size: 0.94rem;
+  border-radius: 9px;
+}
+
+/* Acciones chicas dentro de títulos y cabeceras de listas */
+.mf-btn-mini {
+  min-height: 34px;
+  gap: 6px;
+  padding: 5px 13px;
+  border-radius: 8px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* Pantalla táctil: todo botón llega a 44px, el mínimo cómodo para el dedo. */
+@media (pointer: coarse) {
+  .mf-btn-chico,
+  .mf-btn-mini {
+    min-height: 44px;
+  }
+}
+
+.mf-btn:disabled {
+  cursor: not-allowed;
+}
+
+.mf-btn-link {
+  min-height: 32px;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  padding: 2px 4px;
+  color: var(--color-acento);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mf-btn-link:hover {
+  text-decoration: underline;
+}
+
+.mf-btn-link:focus-visible {
+  outline: 2px solid var(--color-acento);
+  outline-offset: 2px;
+}
+
+.mf-select,
+.mf-input {
+  background: var(--color-panel-alt);
+  color: var(--color-texto);
+  border: 1px solid var(--color-borde);
+  border-radius: 8px;
+  min-height: 42px;
+  padding: 9px 12px;
+  font-size: 0.95rem;
+  font-family: inherit;
+  width: 100%;
+  min-width: 0;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+/* Campos que crecen con su contenido (ej. «noviembre de 2026» en el selector de
+   mes): toman el ancho del texto, con un mínimo para cuando están vacíos y sin
+   pasarse del contenedor. Sin `field-sizing` (Firefox) queda el ancho por
+   defecto del navegador, que ya alcanza para el texto. */
+.mf-input.mf-ajustable,
+.mf-select.mf-ajustable {
+  field-sizing: content;
+  width: auto;
+  min-width: var(--min-ancho, 8.5rem);
+  max-width: 100%;
+}
+
+.mf-select:hover,
+.mf-input:hover {
+  border-color: color-mix(in srgb, var(--color-acento) 45%, transparent);
+}
+
+.mf-select:focus,
+.mf-input:focus {
+  background: var(--color-panel);
+  border-color: var(--color-acento);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-acento) 15%, transparent);
+}
+
+.mf-input::placeholder {
+  color: var(--color-tenue);
+}
+
+.mf-input[aria-invalid='true'],
+.mf-select[aria-invalid='true'] {
+  border-color: var(--color-error);
+  box-shadow: 0 0 0 3px rgba(197, 48, 48, 0.12);
+}
+
+
+.mf-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-tenue);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.mf-check input,
+input[type='checkbox'] {
+  accent-color: var(--color-acento);
+}
+
+.mf-check input {
+  width: 18px;
+  height: 18px;
+}
+
+.mf-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mf-campo > span:first-child {
+  color: var(--color-tenue);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.mf-campo em {
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: 0.8;
+}
+
+/* --- Layout --------------------------------------------------------------- */
+
+.mf-main {
+  flex: 1 0 auto;
+  width: 100%;
+  /* Usa todo el ancho de la pantalla: el tope solo evita renglones eternos en
+     monitores ultra anchos. El margen crece un poco con la pantalla. */
+  max-width: var(--ancho-max);
+  margin: 0 auto;
+  padding: 18px var(--margen-lateral) 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  /* Lo absoluto de adentro (los .sr-only de las tablas) se ubica acá y no contra la ventana:
+     si no, estiraba la página y quedaba un espacio vacío al final. */
+  position: relative;
+}
+
+/* La pantalla de cada ruta apila sus bloques (avisos, tarjetas, paneles) con aire entre sí. */
+.mf-main > router-outlet + * {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mf-vacio {
+  color: var(--color-tenue);
+  text-align: center;
+  padding: 48px 0;
+}
+
+/* --- Tarjetas ------------------------------------------------------------- */
+
+.mf-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.mf-card {
+  background: var(--color-panel);
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mf-card-alerta {
+  border-color: var(--color-error);
+  background: linear-gradient(180deg, var(--color-error-suave), var(--color-panel));
+}
+
+.mf-card-ok {
+  border-color: var(--color-ok-borde);
+  background: linear-gradient(180deg, var(--color-ok-suave), var(--color-panel));
+}
+
+.mf-card-num {
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.mf-card-etiq {
+  color: var(--color-tenue);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+/* --- Paneles -------------------------------------------------------------- */
+
+.mf-panel {
+  background: var(--color-panel);
+  border: 1px solid var(--color-borde);
+  box-shadow: 0 2px 8px rgba(30, 58, 138, 0.06);
+  border-radius: 14px;
+  padding: 16px 18px;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.mf-panel:hover,
+.mf-panel:focus-within {
+  border-color: color-mix(in srgb, var(--color-acento) 35%, transparent);
+  box-shadow: 0 6px 18px rgba(30, 58, 138, 0.1);
+}
+
+/* Tarjeta con filo de color arriba (como «Vencen» / «Vencidas sin pagar»). */
+.mf-panel-acento {
+  border-top: 3px solid var(--color-marino);
+  background: var(--color-panel);
+}
+
+.mf-panel-alerta {
+  border-top: 3px solid var(--color-error);
+  background: var(--color-error-suave);
+}
+
+.mf-panel-titulo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.mf-panel-titulo h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.mf-panel-titulo .mf-sub {
+  font-size: 0.86rem;
+}
+
+.mf-panel h3 {
+  font-size: 0.8rem;
+  margin: 18px 0 8px;
+  color: var(--color-tenue);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.mf-paso {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--color-vivo), var(--color-acento));
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.mf-sub {
+  color: var(--color-tenue);
+  font-size: 0.92rem;
+}
+
+.mf-filtros {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+/* --- Tablas --------------------------------------------------------------- */
+
+.mf-scroll {
+  overflow-x: auto;
+  /* Lo que va posicionado adentro (los textos «sr-only» de los encabezados) queda
+     dentro del scroll: si no, se escapa al costado y estira la página en celular. */
+  position: relative;
+}
+
+.mf-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.mf-tabla th {
+  text-align: left;
+  color: var(--color-tenue);
+  font-weight: 600;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--color-borde);
+  white-space: nowrap;
+}
+
+.mf-tabla td {
+  padding: 8px 10px;
+  border-bottom: 1px solid #edf0f4;
+  white-space: nowrap;
+}
+
+.mf-tabla .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.mf-fila {
+  cursor: pointer;
+}
+
+.mf-fila:hover {
+  background: var(--color-panel-alt);
+}
+
+.mf-fila-activa {
+  background: color-mix(in srgb, var(--color-acento) 8%, transparent);
+  box-shadow: inset 3px 0 0 var(--color-acento);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.mf-tenue {
+  color: var(--color-tenue);
+}
+
+/* --- Listas seleccionables (clientes) ------------------------------------- */
+
+.mf-lista {
+  background: var(--color-fondo);
+  border: 1px solid var(--color-borde);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.mf-lista-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--color-borde);
+  color: var(--color-tenue);
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.mf-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.mf-item:hover {
+  background: color-mix(in srgb, var(--color-acento) 10%, transparent);
+}
+
+.mf-item-elegido {
+  background: color-mix(in srgb, var(--color-acento) 7%, transparent);
+  box-shadow: inset 3px 0 0 var(--color-acento);
+  cursor: default;
+}
+
+/* Fila del Libro IVA: naranja con «!» mientras falta el archivo, verde con «✓» cuando está. */
+.ct-libro {
+  --c: #ea580c;
+  --c-texto: #9a3412;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1.5px dashed var(--c);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--c) 9%, var(--color-panel));
+}
+
+.ct-libro::before {
+  content: '!' / '';
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--c);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.ct-libro-estado {
+  color: var(--c-texto);
+  font-weight: 600;
+}
+
+.ct-libro-ok {
+  --c: var(--color-ok);
+  --c-texto: var(--color-ok-texto);
+  border-style: solid;
+}
+
+.ct-libro-ok::before {
+  content: '✓' / '';
+}
+
+/* Los dos Libros IVA no cubren las mismas fechas. */
+
+/* Ya hay uno cargado: el otro es opcional, no falta nada. */
+.ct-libro-opcional {
+  --c: #94a3b8;
+  --c-texto: var(--color-tenue);
+  background: transparent;
+}
+
+.ct-libro-opcional::before {
+  content: '+' / '';
+}
+
+/* Con un archivo arrastrado encima: se puede soltar ahí. */
+.ct-libro-encima {
+  --c: var(--color-acento);
+  --c-texto: var(--color-acento-texto);
+  border-style: dashed;
+  background: color-mix(in srgb, var(--c) 9%, var(--color-panel));
+}
+
+.ct-libro-encima::before {
+  content: '↓' / '';
+}
+
+/* Período u operaciones propios de un cliente (fila de «A procesar»). */
+
+.mf-icono-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  font-size: 1rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  background: none;
+  color: var(--color-tenue);
+  cursor: pointer;
+}
+
+.mf-icono-btn:hover:not(:disabled) {
+  color: var(--color-texto);
+  border-color: var(--color-borde);
+  background: var(--color-panel-alt);
+}
+
+.mf-icono-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.mf-icono-btn-peligro:hover:not(:disabled) {
+  color: var(--color-error-texto);
+  border-color: var(--color-error-borde);
+}
+
+/* --- Opciones tipo tarjeta (operaciones y pasos) ---------------------------- */
+
+.mf-opcion {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--color-borde);
+  background: var(--color-panel-alt);
+  color: var(--color-tenue);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mf-opcion:hover {
+  border-color: color-mix(in srgb, var(--color-acento) 50%, transparent);
+}
+
+.mf-opcion.activa {
+  color: var(--color-texto);
+  border-color: var(--color-acento);
+  background: color-mix(in srgb, var(--color-acento) 7%, transparent);
+}
+
+.mf-opcion b {
+  display: block;
+  color: var(--color-texto);
+}
+
+/* --- Badges y avisos ------------------------------------------------------ */
+
+.mf-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  border: 1px solid var(--color-borde);
+  background: var(--color-panel-alt);
+  color: var(--color-tenue);
+  white-space: nowrap;
+}
+
+.mf-badge-acento {
+  color: var(--color-acento-texto);
+  background: color-mix(in srgb, var(--color-acento) 10%, transparent);
+  border-color: color-mix(in srgb, var(--color-acento) 35%, transparent);
+}
+
+.mf-badge-ok {
+  color: var(--color-ok-texto);
+  background: var(--color-ok-suave);
+  border-color: var(--color-ok-borde);
+}
+
+.mf-badge-error {
+  color: var(--color-error-texto);
+  background: var(--color-error-suave);
+  border-color: var(--color-error-borde);
+}
+
+.mf-badge-aviso {
+  color: var(--color-aviso-texto);
+  background: var(--color-aviso-suave);
+  border-color: var(--color-aviso-borde);
+}
+
+.mf-badge-tenue {
+  opacity: 0.7;
+}
+
+.mf-punto {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.mf-latido {
+  animation: mf-latido 1.4s ease-in-out infinite;
+}
+
+@keyframes mf-latido {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mf-latido {
+    animation: none;
+  }
+}
+
+.mf-aviso {
+  border: 1px solid var(--color-info-borde);
+  border-left: 3px solid var(--color-acento);
+  background: var(--color-info-suave);
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 0.9rem;
+}
+
+.mf-aviso p {
+  margin: 4px 0 0;
+}
+
+.mf-aviso ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.mf-aviso-error {
+  border-color: var(--color-error-borde);
+  border-left-color: var(--color-error);
+  background: var(--color-error-suave);
+}
+
+.mf-aviso-ok {
+  border-color: var(--color-ok-borde);
+  border-left-color: var(--color-ok);
+  background: var(--color-ok-suave);
+}
+
+.mf-aviso-alerta {
+  border-color: var(--color-aviso-borde);
+  border-left-color: var(--color-aviso);
+  background: var(--color-aviso-suave);
+}
+
+.mf-ayuda {
+  color: var(--color-tenue);
+  font-size: 0.82rem;
+}
+
+.mf-aviso-chico {
+  color: var(--color-aviso);
+  font-size: 0.82rem;
+}
+
+.mf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mf-chip {
+  background: var(--color-panel-alt);
+  border: 1px solid var(--color-borde);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 0.82rem;
+}
+
+.mf-chip b {
+  color: var(--color-tenue);
+  font-weight: 600;
+  margin-right: 4px;
+}
+
+.mf-barra {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--color-panel-alt);
+  border: 1px solid var(--color-borde);
+  overflow: hidden;
+}
+
+.mf-barra-relleno {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-vivo), var(--color-acento));
+  transition: width 0.3s ease;
+}
+
+/* --- Diálogos ------------------------------------------------------------- */
+
+.mf-dialogo {
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+  background: var(--color-panel);
+  color: var(--color-texto);
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18);
+}
+
+.mf-dialogo::backdrop {
+  background: rgba(15, 23, 42, 0.35);
+}
+
+/* --- Pie ------------------------------------------------------------------ */
+
+.mf-pie {
+  color: var(--color-tenue);
+  font-size: 0.84rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 2px;
+}
+
+.mf-sep {
+  opacity: 0.5;
+}
+
+@media (max-width: 720px) {
+  .mf-main {
+    padding: 16px 12px 32px;
+  }
+  .mf-filtros {
+    margin-left: 0;
+  }
+}
+
+/* --- Nuevo control compacto ------------------------------------------------ */
+
+.mf-campo-etiqueta {
+  padding: 0;
+  margin-bottom: 4px;
+  color: var(--color-tenue);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.mf-segmentado {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+  background: var(--color-panel-alt);
+  max-width: 100%;
+}
+
+.mf-segmentado label {
+  padding: 7px 16px;
+  border-radius: 7px;
+  color: var(--color-tenue);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.mf-segmentado label:hover:not(.activo) {
+  background: color-mix(in srgb, var(--color-acento) 10%, transparent);
+  color: var(--color-acento-texto);
+}
+
+.mf-segmentado label.activo {
+  background: linear-gradient(135deg, var(--color-acento), var(--color-acento-fuerte));
+  color: #fff;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--color-acento) 30%, transparent);
+}
+
+.mf-segmentado label:has(input:focus-visible) {
+  outline: 2px solid var(--color-acento);
+  outline-offset: 1px;
+}
+
+.mf-segmentado-invalido {
+  border-color: var(--color-error);
+}
+
+/* En pantallas angostas las opciones se reparten el ancho en vez de salirse. */
+@media (max-width: 480px) {
+  .mf-segmentado {
+    display: flex;
+  }
+  .mf-segmentado label {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 7px 8px;
+    text-align: center;
+    white-space: normal;
+  }
+}
+
+.mf-grupo-invalido {
+  box-shadow: inset 0 -2px 0 var(--color-error);
+}
+
+/* La barra de ejecutar queda pegada abajo mientras se completa el formulario. */
+.mf-barra-accion {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 18px;
+  border: 1px solid color-mix(in srgb, var(--color-acento) 30%, transparent);
+  border-radius: 14px;
+  background: linear-gradient(90deg, var(--color-panel) 0%, var(--color-acento-fondo) 100%);
+  box-shadow: 0 -4px 16px rgba(30, 58, 138, 0.1);
+}
+
+/* --- Encabezado (como el de Reportes Monotributo) ---------------------------
+   Una sola fila: marca, secciones del área y acciones. En el celular las
+   secciones van abajo, al alcance del pulgar. La arma cabecera.ts. */
+
+.cf-header {
+  position: relative;
+  z-index: 40;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  height: 4.75rem;
+  padding: 0 var(--margen-lateral);
+  background: var(--color-marino);
+  color: #fff;
+}
+
+.cf-marca { display: flex; flex: none; align-items: center; gap: 0.7rem; color: #fff; text-decoration: none; }
+.cf-marca-logo { display: grid; flex: none; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 10px; background: var(--color-acento); }
+.cf-header > app-buscador { display: contents; }
+.cf-marca-titulo { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
+
+.cf-nav { display: flex; align-items: center; gap: 0.35rem; margin-left: 0.75rem; }
+.cf-tab,
+.cf-accion,
+.cf-cambio {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 3.1rem;
+  padding: 0 0.95rem;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: rgb(255 255 255 / 0.84);
+  font: inherit;
+  font-size: 1.02rem;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+.cf-tab:hover,
+.cf-accion:hover { background: rgb(255 255 255 / 0.1); color: #fff; }
+.cf-tab.activo { background: #fff; color: var(--color-marino); font-weight: 650; }
+.cf-header :is(a, button):focus-visible { outline: 2px solid #9cbcff; outline-offset: 2px; }
+
+/* Algo está trabajando en esa sección: una luz verde que late. */
+.cf-vivo { display: inline-flex; }
+.cf-luz { width: 0.72rem; height: 0.72rem; border-radius: 50%; background: #22c55e; box-shadow: 0 0 6px 1px rgb(34 197 94 / 0.85); }
+/* La onda se mueve con transform y opacity: no obliga a redibujar la barra todo el tiempo. */
+.cf-luz::after { content: ''; display: block; width: 100%; height: 100%; border-radius: 50%; background: #22c55e; animation: cf-luz 1.6s ease-out infinite; }
+@keyframes cf-luz {
+  0% { opacity: 0.65; transform: scale(1); }
+  75%, 100% { opacity: 0; transform: scale(2.6); }
+}
+@media (prefers-reduced-motion: reduce) { .cf-luz::after { animation: none; } }
+.cf-tab-badge { padding: 0.05rem 0.5rem; border-radius: 999px; background: rgb(255 255 255 / 0.16); color: inherit; font-size: 0.8rem; font-weight: 650; }
+.cf-tab.activo .cf-tab-badge { background: var(--color-acento-fondo); color: var(--color-acento-texto); }
+.cf-tab .cf-tab-ok, .cf-tab.activo .cf-tab-ok { background: var(--color-ok); color: #fff; }
+.cf-tab .cf-tab-error, .cf-tab.activo .cf-tab-error { background: var(--color-error); color: #fff; }
+
+.cf-acciones { display: flex; align-items: center; gap: 0.2rem; min-width: 0; margin-left: auto; }
+.cf-accion { padding: 0 0.75rem; }
+.cf-usuario { overflow: hidden; max-width: 16rem; padding: 0 0.6rem; font-size: 0.92rem; text-overflow: ellipsis; white-space: nowrap; }
+/* Lleva a la otra área: con el color de allá. */
+.cf-cambio { min-height: 2.6rem; margin-left: 0.5rem; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28); background: #0f6f80; color: #fff; font-weight: 600; }
+.cf-cambio[data-area='control'] { background: #1c55c4; }
+.cf-cambio:hover { filter: brightness(1.15); }
+
+/* Notebook: entra todo en una fila sin achicar la letra de las secciones. */
+@media (max-width: 1599px) {
+  .cf-tab-num { display: none; }
+  .cf-nav { gap: 0.15rem; margin-left: 0.25rem; }
+  .cf-tab { padding: 0 0.8rem; }
+}
+@media (max-width: 1429px) {
+  .cf-texto-guia { display: none; }
+}
+@media (max-width: 1349px) {
+  .cf-marca-titulo, .cf-texto-buscar { display: none; }
+}
+@media (max-width: 1099px) {
+  .cf-tab { padding: 0 0.6rem; font-size: 0.92rem; }
+  .cf-tab > app-icono, .cf-cambio > span { display: none; }
+}
+@media (max-width: 999px) {
+  .cf-header { height: 3.75rem; }
+  .cf-marca-titulo { display: inline; }
+  .cf-marca-logo { width: 2.2rem; height: 2.2rem; }
+  .cf-accion { justify-content: center; width: 2.75rem; padding: 0; }
+  .cf-accion > span, .cf-usuario { display: none; }
+  .cf-nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 41;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0;
+    margin: 0;
+    padding: 0.3rem 0.3rem calc(0.3rem + env(safe-area-inset-bottom, 0px));
+    background: var(--color-marino);
+  }
+  .cf-tab { flex-direction: column; justify-content: center; gap: 0.2rem; min-height: 3.4rem; padding: 0 0.1rem; font-size: 0.74rem; line-height: 1.1; text-align: center; white-space: normal; }
+  .cf-tab > app-icono { display: inline-flex; }
+  .cf-vivo { position: absolute; top: 0.2rem; right: 0.9rem; }
+  .cf-tab-ok, .cf-tab-error { position: absolute; top: 0; right: 0; font-size: 0.66rem; }
+  app-root > .cf-header ~ .mf-main { padding-bottom: 5rem; }
+  .cf-header ~ .cf-flotante { bottom: 5rem; }
+}
+@media (max-width: 480px) {
+  .cf-header { gap: 0.4rem; }
+  .cf-tab { font-size: 0.68rem; letter-spacing: -0.01em; }
+  .cf-marca-titulo { font-size: 1rem; }
+}
+
+
+/* Botón flotante para ir al final / volver arriba. */
+.cf-flotante {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-marino);
+  color: #fff;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  box-shadow: 0 6px 16px rgba(20, 38, 74, 0.35);
+  cursor: pointer;
+}
+
+.cf-flotante:hover {
+  filter: brightness(1.15);
+}
+
+/* --- Entrada suave de las pantallas ---------------------------------------- */
+
+.mf-main > * {
+  animation: mf-entrar 0.3s ease;
+}
+
+@keyframes mf-entrar {
+  from {
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mf-main > * {
+    animation: none;
+  }
+  .mf-btn,
+  .mf-panel {
+    transition: none;
+  }
+}
+
+/* --- Monitoreo de la ejecución (dashboard) --------------------------------- */
+
+.ej-pildora {
+  padding: 5px 14px;
+  font-size: 0.9rem;
+}
+
+/* Encabezado del control: título + estado, una línea de datos y la acción a la derecha. */
+.ej-cab-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Angosto: el botón baja en vez de apretar el título. */
+.ej-cab-info {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .ej-pestana {
+    flex: 1;
+    justify-content: center;
+    padding: 10px 8px;
+    font-size: 0.88rem;
+  }
+}
+
+.ej-cab .ej-pildora {
+  padding: 4px 12px;
+  font-size: 0.88rem;
+}
+
+/* Encabezado con más aire: título grande y pestañas cómodas de tocar. */
+.mf-panel.ej-cab {
+  padding: 24px 28px;
+}
+
+.ej-cab .mf-titulo-pantalla {
+  font-size: 1.75rem;
+}
+
+.ej-cab .mf-sub {
+  font-size: 0.98rem;
+}
+
+/* Mientras corre: quién se procesa, cuántos van y la barra, en un recuadro. */
+.ej-vivo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-borde);
+  border-radius: 12px;
+  background: var(--color-panel-alt);
+}
+
+.ej-vivo .mf-barra {
+  height: 9px;
+  border: 0;
+  background: var(--color-borde);
+}
+
+.ej-vivo-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.ej-vivo-fila > .ej-spinner {
+  flex: none;
+  color: var(--color-acento);
+}
+
+.ej-vivo-texto {
+  flex: 1 1 220px;
+  min-width: 0;
+  margin: 0;
+}
+
+.ej-vivo-texto > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ej-vivo-texto small {
+  color: var(--color-tenue);
+  font-size: 0.85rem;
+}
+
+/* Pestañas: «Qué hay que hacer» y «Clientes y archivos», al pie del encabezado. */
+.ej-pestanas {
+  display: flex;
+  gap: 4px;
+  margin: 20px -28px -24px;
+  padding: 0 16px;
+  overflow: auto hidden;
+  scrollbar-width: none;
+  border-top: 1px solid var(--color-borde);
+}
+
+.ej-pestana {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 18px;
+  border: 0;
+  background: none;
+  color: var(--color-tenue);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.ej-pestana::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: transparent;
+  transition: background-color 0.15s;
+}
+
+.ej-pestana:hover { color: var(--color-texto); }
+.ej-pestana:hover::after { background: var(--color-borde); }
+.ej-pestana[aria-selected='true'] { color: var(--color-acento); }
+.ej-pestana[aria-selected='true']::after { background: var(--color-acento); }
+
+.ej-pestana:focus-visible {
+  outline: 2px solid var(--color-acento);
+  outline-offset: -4px;
+  border-radius: 8px;
+}
+
+.ej-pestana-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--color-aviso-borde);
+  background: var(--color-aviso-suave);
+  color: var(--color-aviso-texto);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.ej-pestana-num-grave { border-color: var(--color-error-borde); background: var(--color-error-suave); color: var(--color-error-texto); }
+.ej-pestana-num-ok { border-color: var(--color-ok-borde); background: var(--color-ok-suave); color: var(--color-ok-texto); }
+.ej-pestana-num-tenue { border-color: var(--color-borde); background: var(--color-borde); color: var(--color-suave); }
+
+/* Dentro del cliente: lo suyo por hacer, arriba y con un solo botón. */
+.ej-cliente-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ej-cli-tareas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--color-aviso-borde);
+  border-left: 4px solid var(--color-aviso);
+  border-radius: 10px;
+  background: var(--color-aviso-suave);
+  color: var(--color-aviso-texto);
+  font-size: 0.9rem;
+}
+
+/* Filtro de tareas por cliente: una píldora por cliente (con sus pendientes) y «Todos». */
+.tr-filtro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.tr-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 38px;
+  padding: 5px 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: 999px;
+  background: var(--color-panel);
+  color: var(--color-suave);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.tr-pill:hover {
+  border-color: var(--color-acento);
+  background: var(--color-acento-fondo);
+}
+
+.tr-pill:focus-visible {
+  outline: 2px solid var(--color-acento);
+  outline-offset: 2px;
+}
+
+.tr-pill[aria-pressed='true'] {
+  border-color: var(--color-acento-fuerte);
+  background: var(--color-acento-fuerte);
+  color: #fff;
+}
+
+.tr-pill-nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tr-pill-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-panel-alt);
+  color: var(--color-suave);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.tr-pill[aria-pressed='true'] .tr-pill-num {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
+/* Línea de tiempo: ARCA -> Xubio -> Auditoría */
+
+.ej-etapa-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ej-stepper {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ej-etapa {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  --etapa: #94a3b8;
+}
+
+/* El tramo que une cada etapa con la siguiente. */
+.ej-etapa:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 21px;
+  left: calc(50% + 28px);
+  right: calc(-50% + 28px);
+  height: 3px;
+  border-radius: 999px;
+  background: var(--color-borde);
+}
+
+.ej-etapa[data-estado='ok']:not(:last-child)::after,
+.ej-etapa[data-estado='aviso']:not(:last-child)::after {
+  background: var(--color-ok);
+}
+
+.ej-etapa-icono {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 3px solid var(--etapa);
+  background: var(--color-panel);
+  color: var(--etapa);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.ej-etapa-icono svg {
+  width: 22px;
+  height: 22px;
+}
+
+.ej-etapa[data-estado='ok'] {
+  --etapa: var(--color-ok);
+}
+
+.ej-etapa[data-estado='error'] {
+  --etapa: var(--color-error);
+}
+
+.ej-etapa[data-estado='aviso'] {
+  --etapa: var(--color-aviso);
+}
+
+.ej-etapa[data-estado='procesando'] {
+  --etapa: var(--color-acento);
+}
+
+.ej-etapa[data-estado='ok'] .ej-etapa-icono,
+.ej-etapa[data-estado='error'] .ej-etapa-icono,
+.ej-etapa[data-estado='aviso'] .ej-etapa-icono {
+  background: var(--etapa);
+  color: #ffffff;
+}
+
+.ej-etapa[data-estado='procesando'] .ej-etapa-icono {
+  border-color: color-mix(in srgb, var(--color-acento) 25%, transparent);
+}
+
+.ej-etapa-nombre {
+  font-weight: 800;
+}
+
+.ej-etapa-estado {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--etapa);
+}
+
+.ej-etapa[data-estado='pendiente'] .ej-etapa-estado,
+.ej-etapa[data-estado='omitido'] .ej-etapa-estado {
+  color: var(--color-tenue);
+}
+
+.ej-etapa[data-estado='ok'] .ej-etapa-estado {
+  color: var(--color-ok-texto);
+}
+
+.ej-etapa[data-estado='error'] .ej-etapa-estado {
+  color: var(--color-error-texto);
+}
+
+.ej-etapa[data-estado='aviso'] .ej-etapa-estado {
+  color: var(--color-aviso-texto);
+}
+
+/* Acordeones: clientes */
+
+.ej-clientes,
+.ej-archivos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ej-clientes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ej-cliente {
+  border: 1px solid var(--color-borde);
+  border-radius: 12px;
+  background: var(--color-panel);
+  box-shadow: 0 2px 8px rgba(30, 58, 138, 0.06);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ej-cliente:hover,
+.ej-cliente[open] {
+  border-color: color-mix(in srgb, var(--color-acento) 40%, transparent);
+  box-shadow: 0 6px 18px rgba(30, 58, 138, 0.1);
+}
+
+.ej-cliente-error {
+  border-left: 4px solid var(--color-error);
+}
+
+.ej-cliente > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.ej-cliente > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ej-cliente > summary:focus-visible {
+  outline: 2px solid var(--color-acento);
+  outline-offset: 2px;
+}
+
+.ej-chevron {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: var(--color-acento);
+  transition: transform 0.15s ease;
+}
+
+details[open] > summary .ej-chevron {
+  transform: rotate(90deg);
+}
+
+.ej-cliente-nombre {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1.05rem;
+}
+
+.ej-cliente-cuerpo {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 16px;
+  border-top: 1px solid var(--color-borde);
+}
+
+.ej-spinner {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 3px solid color-mix(in srgb, var(--color-acento) 25%, transparent);
+  border-top-color: var(--color-acento);
+  animation: ej-girar 0.8s linear infinite;
+}
+
+@keyframes ej-girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Carpeta de archivos de un cliente */
+
+.ej-archivos li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  transition: background-color 0.12s;
+}
+
+.ej-archivos li:hover {
+  background: var(--color-panel-alt);
+}
+
+.ej-archivos .tabular-nums {
+  min-width: 52px;
+  text-align: right;
+  color: var(--color-tenue);
+  font-size: 0.82rem;
+}
+
+.ej-archivos li + li {
+  border-top: 1px solid var(--color-borde);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ej-spinner {
+    animation-duration: 2.4s;
+  }
+  .ej-chevron {
+    transition: none;
+  }
+}
+
+/* --- Pasos numerados de «Nuevo control» --------------------------------------- */
+
+.mf-paso-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--color-acento);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  vertical-align: 1px;
+}
+
+/* Atajo de mes ya elegido. */
+.mf-btn-elegido {
+  border-color: var(--color-acento) !important;
+  color: var(--color-acento-texto) !important;
+  background: color-mix(in srgb, var(--color-acento) 8%, transparent) !important;
+}
+
+/* Al saltar a una sección (#id), el encabezado fijo no la tapa. */
+[id] {
+  scroll-margin-top: 150px;
+}
+
+@media (max-width: 640px) {
+  [id] {
+    scroll-margin-top: 12px;
+  }
+}
+
+/* --- Nuevo control: el diseño de «Nuevo reporte» de Reportes de monotributo ----- */
+
+.nc-grilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+/* Disponibles y A procesar */
+.nc-nombre {
+  display: block;
+  overflow: hidden;
+  font-size: 0.86rem;
+  font-weight: 650;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Columna derecha: los datos se desplazan y «Ejecutar» queda siempre abajo */
+.nc-lado {
+  min-width: 0;
+}
+/* Los textos y opciones «sr-only» de adentro no estiran la página. */
+.nc-ejecutar {
+  position: relative;
+}
+
+.nc-ejecutar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem;
+  border-top: 1px solid var(--color-borde);
+  background: #fafbfd;
+}
+@media (min-width: 1024px) {
+  .nc-grilla {
+    grid-template-columns: minmax(0, 1fr) clamp(330px, calc(26vw / var(--zoom)), 460px);
+    align-items: start;
+  }
+}
+/* Pantalla fija al alto de la ventana: se desplazan las listas y los datos, no la página. */
+@media (min-width: 1024px) and (min-height: 600px) {
+  .mf-main > router-outlet + app-nuevo-control {
+    flex: 1 1 0;
+    min-height: 28rem;
+  }
+  .nc-grilla {
+    flex: 1 1 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    min-height: 0;
+  }
+  .nc-lado {
+    min-height: 0;
+  }
+  /* El panel ocupa todo el alto: «Ejecutar» queda abajo y las opciones crecen con la pantalla. */
+  .nc-ejecutar {
+    flex: none;
+  }
+}
+/* Período y operaciones: controles a todo el ancho, más grandes cuanto más alta la pantalla. */
+.nc-lado {
+  --nc-aire: 4px;
+}
+
+/* Notebook (poca altura): menos aire, para que «Operaciones» quede a la vista. */
+@media (min-width: 1024px) and (max-height: 800px) {
+  .nc-ejecutar {
+    gap: 0.4rem;
+    padding-block: 0.6rem;
+  }
+}
+
+/* --- Ejecuciones ---------------------------------------------------------------- */
+
+/* El historial a la izquierda y el control elegido a la derecha. */
+.ej-grilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+app-ejecucion .mf-panel.ej-resultados {
+  padding: 14px 16px !important;
+}
+
+.ej-detalle {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* «Ya los subí»: anotado, hasta que otro control lo confirme. */
+.tr-subido {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 8px 0 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--color-acento-fondo);
+  color: var(--color-acento-fuerte);
+  font-size: 0.85rem;
+}
+
+/* Etapas del cliente en la misma fila: ARCA · Xubio · Auditoría. */
+.ej-etapas {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.ej-etapa-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--color-panel-alt);
+  color: var(--color-tenue);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ej-etapa-chip svg {
+  width: 12px;
+  height: 12px;
+}
+
+.ej-etapa-chip .ej-spinner {
+  width: 10px;
+  height: 10px;
+  border-width: 2px;
+}
+
+.ej-etapa-chip[data-estado='ok'] { background: var(--color-ok-suave); color: var(--color-ok); }
+.ej-etapa-chip[data-estado='error'] { background: var(--color-error-suave); color: var(--color-error-texto); }
+.ej-etapa-chip[data-estado='procesando'] { background: var(--color-acento-fondo); color: var(--color-acento-fuerte); }
+.ej-etapa-chip[data-estado='aviso'] { background: var(--color-aviso-suave); color: var(--color-aviso-texto); }
+
+@media (max-width: 640px) {
+  .ej-cliente summary {
+    flex-wrap: wrap;
+  }
+  .ej-cliente-nombre {
+    flex-basis: calc(100% - 40px);
+  }
+}
+
+/* --- Clientes: el diseño de «Reportes de monotributo» ---------------------------
+   Los colores, botones y campos de acá valen solo en Clientes y Nuevo control. */
+
+app-clientes {
+  --cl-marca: var(--color-acento-texto);
+  --cl-marca-suave: var(--color-acento-fondo);
+  --cl-degrade: var(--color-acento);
+  --cl-sombra: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.06);
+}
+
+.mf-main > router-outlet + app-clientes {
+  gap: 0.75rem;
+}
+
+.cl-card {
+  min-width: 0;
+  background: var(--color-panel);
+  border: 1px solid var(--color-borde);
+  border-radius: 8px;
+  box-shadow: var(--cl-sombra);
+}
+
+/* Campos */
+@media (pointer: coarse) {
+  :is(app-clientes, app-nuevo-control) .mf-btn,
+  :is(app-clientes, app-nuevo-control) .mf-btn-chico {
+    min-height: 44px;
+  }
+}
+
+:is(app-clientes, app-nuevo-control) .mf-input {
+  min-height: 2.4rem;
+  padding: 0 0.85rem;
+  border-color: var(--color-borde-input);
+  border-radius: 6px;
+  background: #fff;
+}
+:is(app-clientes, app-nuevo-control) .mf-input::placeholder {
+  color: #7d8698;
+}
+:is(app-clientes, app-nuevo-control) .mf-input:focus {
+  border-color: var(--cl-marca);
+  box-shadow: 0 0 0 3px rgb(31 78 133 / 0.15);
+}
+:is(app-clientes, app-nuevo-control) .mf-input[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+app-clientes .mf-input.mf-con-ver {
+  padding-right: 2.6rem;
+}
+app-clientes section:has(#t-candado) .mf-input.mf-con-ver {
+  padding-right: 76px;
+}
+:is(app-clientes, app-nuevo-control) .mf-campo {
+  gap: 0.35rem;
+}
+:is(app-clientes, app-nuevo-control) .mf-campo > span:first-child {
+  color: var(--color-suave);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+:is(app-clientes, app-nuevo-control) .mf-ayuda {
+  font-size: 0.78rem;
+}
+
+/* Etiquetas */
+:is(app-clientes, app-nuevo-control) .mf-badge {
+  min-height: 1.4rem;
+  padding: 0 0.55rem;
+  border: 0;
+  border-radius: 4px;
+  font-size: 0.72rem;
+}
+:is(app-clientes, app-nuevo-control) .mf-badge-acento {
+  background: var(--cl-marca-suave);
+  color: var(--cl-marca);
+}
+
+.cl-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 10px;
+  background: var(--cl-marca-suave);
+  color: var(--cl-marca);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.cl-avatar-lg {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 12px;
+  font-size: 0.9rem;
+}
+
+/* Lista a la izquierda; a la derecha, el resumen o el cliente que se edita */
+.cl-grilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+}
+.cl-lado {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.cl-lado > * {
+  flex: none;
+}
+
+@media (min-width: 1024px) {
+  .cl-grilla-con-panel {
+    grid-template-columns: minmax(0, 1fr) clamp(350px, calc(27vw / var(--zoom)), 470px);
+    align-items: start;
+  }
+}
+
+/* Pantalla fija al alto de la ventana: se desplazan la tabla y el panel, cada uno por su lado. */
+@media (min-width: 1024px) and (min-height: 600px) {
+  .mf-main > router-outlet + app-clientes:has(.cl-grilla) {
+    flex: 1 1 0;
+    min-height: 26rem;
+  }
+  .cl-grilla {
+    flex: 1 1 0;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .cl-lista,
+  .cl-lado {
+    min-height: 0;
+  }
+  .cl-tabla {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .cl-lado {
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .cl-lado > .cl-form-panel {
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+}
+
+/* Listado */
+.cl-lista {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.cl-lista-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.9rem 1.25rem 0.75rem;
+}
+.cl-lista-cab h2,
+.cl-json h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.cl-buscar {
+  position: relative;
+  flex: 0 1 18rem;
+  margin-left: auto;
+}
+.cl-buscar app-icono {
+  position: absolute;
+  top: 50%;
+  left: 0.8rem;
+  transform: translateY(-50%);
+  color: var(--color-tenue);
+  pointer-events: none;
+}
+:is(app-clientes, app-nuevo-control) .cl-buscar .mf-input {
+  padding-left: 2.35rem;
+}
+
+.cl-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0 1.25rem 0.9rem;
+}
+.cl-filtro {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--color-borde);
+  border-radius: 999px;
+  background: var(--color-panel-alt);
+  color: var(--color-texto);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.cl-filtro:hover {
+  border-color: var(--color-acento);
+}
+.cl-filtro:focus-visible {
+  outline: 2px solid var(--color-acento);
+  outline-offset: 2px;
+}
+.cl-filtro.activo {
+  border-color: var(--color-acento);
+  background: var(--cl-degrade);
+  color: #fff;
+}
+.cl-filtro-num {
+  min-width: 1.3rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: rgb(15 23 42 / 0.08);
+  font-size: 0.75rem;
+  text-align: center;
+}
+.cl-filtro.activo .cl-filtro-num {
+  background: rgb(255 255 255 / 0.25);
+}
+
+.cl-tabla {
+  position: relative;
+  overflow: auto;
+  border-top: 1px solid var(--color-borde);
+  scrollbar-width: thin;
+}
+.cl-tabla table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.86rem;
+}
+.cl-tabla th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0.6rem 1rem;
+  background: var(--color-panel-alt);
+  border-bottom: 1px solid var(--color-borde);
+  color: var(--color-tenue);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.cl-tabla td {
+  padding: 0.65rem 1rem;
+  border-bottom: 1px solid var(--color-borde);
+  vertical-align: middle;
+}
+.cl-tabla th:first-child,
+.cl-tabla td:first-child {
+  padding-left: 1.25rem;
+}
+.cl-tabla tr.clicable {
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.cl-tabla tr.clicable:hover {
+  background: var(--color-panel-alt);
+}
+.cl-tabla tr.activo,
+.cl-tabla tr.activo:hover {
+  background: var(--cl-marca-suave);
+}
+.cl-nombre {
+  display: block;
+  max-width: 24rem;
+  overflow: hidden;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Debajo del nombre: el CUIT y si le falta algo. */
+.cl-datos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  margin-top: 0.15rem;
+  color: var(--color-suave);
+  font-size: 0.82rem;
+}
+.cl-datos b {
+  margin-right: 0.3rem;
+  color: var(--color-texto);
+}
+.cl-mail {
+  max-width: 16rem;
+  overflow: hidden;
+  color: var(--color-suave);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cl-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 3rem 1.5rem;
+  color: var(--color-tenue);
+  text-align: center;
+}
+.cl-vacio strong {
+  color: var(--color-texto);
+  font-size: 0.95rem;
+}
+
+/* Cuadros del costado: cargar desde Excel o JSON y el usuario del bot */
+.cl-json {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem 1rem;
+}
+/* «Agregar clientes»: las formas para elegir */
+.cl-formas {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cl-formas button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--color-borde);
+  border-radius: 11px;
+  background: var(--color-panel);
+  color: var(--color-texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.cl-formas button:hover:not(:disabled) {
+  border-color: var(--color-acento);
+  background: var(--color-panel-alt);
+}
+.cl-formas button:focus-visible {
+  outline: 2px solid var(--color-acento);
+  outline-offset: 2px;
+}
+.cl-formas button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.cl-formas strong,
+.cl-formas small {
+  display: block;
+}
+.cl-formas strong {
+  font-size: 0.92rem;
+}
+.cl-formas small {
+  color: var(--color-tenue);
+  font-size: 0.8rem;
+}
+.cl-json-cab {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+.cl-json-cab p {
+  margin: 0.1rem 0 0;
+  color: var(--color-tenue);
+  font-size: 0.8rem;
+}
+.cl-archivo {
+  width: 100%;
+  min-width: 0;
+  color: var(--color-suave);
+  font-size: 0.82rem;
+}
+.cl-archivo::file-selector-button {
+  height: 2rem;
+  margin-right: 0.6rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-borde-input);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--color-texto);
+  font: 600 0.8rem var(--font-sans);
+  cursor: pointer;
+}
+.cl-json-texto {
+  box-sizing: border-box;
+  width: 100%;
+  height: 4.75rem;
+  resize: vertical;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--color-borde);
+  border-radius: 8px;
+  background: var(--color-panel-alt);
+  color: var(--color-texto);
+  font: 0.78rem/1.5 var(--font-mono);
+}
+.cl-json-texto::placeholder {
+  color: #7d8698;
+}
+.cl-json-texto:focus {
+  outline: none;
+  border-color: var(--cl-marca);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgb(31 78 133 / 0.15);
+}
+.cl-json-texto:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.cl-json-estado {
+  font-size: 0.82rem;
+}
+.cl-json-mal {
+  color: var(--color-error-texto);
+}
+.cl-json-detectados {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  max-height: 11rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.cl-json-detectados li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.cl-json-nombre {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cl-json-pie {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+/* Alta y edición: en el costado o, en pantallas angostas, en un panel que entra por la derecha */
+.cl-form-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.cl-drawer {
+  width: min(30rem, calc(100vw / var(--zoom)));
+  max-width: none;
+  height: calc(100dvh / var(--zoom));
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: var(--color-panel);
+  color: var(--color-texto);
+  box-shadow: 0 24px 48px -12px rgb(15 23 42 / 0.25);
+}
+.cl-drawer[open] {
+  display: flex;
+  flex-direction: column;
+}
+.cl-drawer::backdrop {
+  background: rgb(17 24 39 / 0.45);
+}
+.cl-form {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+.cl-form-cab {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.9rem 1.25rem;
+  border-bottom: 1px solid var(--color-borde);
+}
+.cl-form-cab h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.cl-form-cab p {
+  margin: 0.1rem 0 0;
+  overflow: hidden;
+  color: var(--color-tenue);
+  font-size: 0.84rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cl-form-cuerpo {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 0;
+  padding: 1.1rem 1.25rem 1.25rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.cl-form-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-width: 0;
+  margin: 0;
+  padding: 1rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--color-borde);
+}
+.cl-form-grupo h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+.cl-ver {
+  position: absolute;
+  top: 50%;
+  right: 0.35rem;
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-tenue);
+  cursor: pointer;
+}
+.cl-ver:hover {
+  background: #eef0f5;
+  color: var(--color-texto);
+}
+.cl-form-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem 1.25rem;
+  border-top: 1px solid var(--color-borde);
+  background: var(--color-panel);
+}
+
+@media (max-width: 640px) {
+  .cl-buscar {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+  .cl-lista-cab,
+  .cl-filtros {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+  /* En el celular alcanza con el cliente y la clave: el resto se ve al abrirlo. */
+  .cl-tabla .cl-opcional {
+    display: none;
+  }
+  .cl-nombre {
+    max-width: 11rem;
+  }
+}
+
+/* --- Faltantes a Xubio: elegir a la izquierda, resultados a la derecha -------- */
+
+/* Cada cuadro: encabezado arriba y, debajo, el área que ocupa el resto. */
+
+/* --- Qué hay que hacer (pantalla del control) ------------------------------------ */
+.tr-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+
+/* Las cuentas del control: cuánto coincide y cuánto hay que cargar, corregir y consultar. */
+.tr-cifras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  margin: 0;
+}
+
+.tr-cifras dt {
+  color: var(--color-tenue);
+  font-size: 0.9rem;
+}
+
+.tr-cifras dd {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.tr-cifras small {
+  color: var(--color-tenue);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.tr-cifras [data-tono='error'] dd { color: var(--color-error); }
+.tr-cifras [data-tono='aviso'] dd { color: var(--color-aviso-texto); }
+.tr-cifras [data-tono='acento'] dd { color: var(--color-acento); }
+.tr-cifras [data-tono='ok'] dd { color: var(--color-ok-texto); }
+.tr-cifras [data-tono='cero'] dd { color: var(--color-tenue); }
+
+.tr-grupo {
+  margin-top: 28px;
+}
+
+.tr-grupo-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 20px;
+  min-height: 44px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--color-borde);
+}
+
+/* Con el panel adelante: .mf-panel h3 los pone chicos y en mayúsculas. */
+.mf-panel .tr-grupo-cab h3 {
+  margin: 0;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--color-texto);
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.tr-grupo-cab p,
+.tr-pista {
+  margin: 0;
+  color: var(--color-tenue);
+  font-size: 0.93rem;
+}
+
+.tr-grupo[data-grupo='primero'] .tr-grupo-cab { border-color: var(--color-error); }
+
+.tr-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Una fila por tarea, separadas por una línea (sin tarjetas adentro del panel). */
+.tr-tarea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  padding: 14px 4px;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.tr-lista > .tr-tarea:last-child { border-bottom: 0; }
+
+.tr-elegida { background: var(--color-ok-suave); }
+
+.tr-check {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--color-ok);
+  cursor: pointer;
+}
+
+.tr-texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: min(100%, 260px);
+}
+
+label.tr-texto { cursor: pointer; }
+
+.tr-orden {
+  color: var(--color-texto);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.tr-meta {
+  color: var(--color-tenue);
+  font-size: 0.93rem;
+}
+
+.tr-alerta {
+  color: var(--color-aviso-texto);
+  font-size: 0.93rem;
+  font-weight: 600;
+}
+
+.tr-acciones {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.tr-aplicando {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-acento);
+  font-weight: 600;
+}
+
+.tr-listo,
+.tr-actualizado {
+  margin: 16px 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--color-ok-suave);
+  color: var(--color-ok-texto);
+  font-size: 0.95rem;
+}
+
+.tr-actualizado summary { cursor: pointer; }
+.tr-actualizado summary span { margin-left: 8px; }
+
+.tr-arreglos {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  list-style: disc;
+  color: var(--color-texto);
+}
+
+.tr-arreglos li {
+  margin: 2px 0;
+  overflow-wrap: anywhere;
+}
+
+.tr-arreglo-antes { color: var(--color-error-texto); }
+.tr-arreglo-despues { color: var(--color-ok); }
+
+@media (max-width: 640px) {
+  .tr-tarea {
+    flex-wrap: wrap;
+  }
+
+  .tr-acciones {
+    width: 100%;
+    justify-content: flex-start;
+    padding-left: 46px;
+  }
+}
+
+/* «Qué hacer» dentro de un aviso. */
+.mf-aviso .mf-aviso-orden {
+  margin: 4px 0 0;
+  font-weight: 700;
+  color: var(--color-texto);
+}
+
+/* --- Perspectiva: «¿Cómo deseas ingresar?» --------------------------------- */
+
+.pf-pantalla {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh / var(--zoom));
+  padding: 24px 16px;
+  background: #14264a;
+}
+
+.pf-caja {
+  width: min(52rem, 100%);
+  text-align: center;
+  color: #fff;
+}
+
+.pf-marca {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.pf-titulo {
+  margin: 6px 0 28px;
+  font-size: clamp(1.6rem, calc(3vw / var(--zoom)), 2.2rem);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.pf-opciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 18px;
+}
+
+.pf-opcion {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 26px 24px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: var(--color-panel);
+  color: var(--color-texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(6, 20, 50, 0.3);
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+
+.pf-opcion:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-vivo);
+  box-shadow: 0 14px 36px rgba(6, 20, 50, 0.38);
+}
+
+.pf-opcion:focus-visible {
+  outline: 3px solid #8fb3ff;
+  outline-offset: 3px;
+}
+
+.pf-icono {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-acento) 10%, transparent);
+  color: var(--color-acento);
+}
+
+.pf-icono svg {
+  width: 24px;
+  height: 24px;
+}
+
+.pf-nombre {
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.pf-detalle {
+  color: var(--color-tenue);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.pf-nota {
+  margin: 22px 0 0;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+/* --- Faltantes en IVA: lista de comprobantes y «Subir a Xubio» a mano -------- */
+.tr-faltantes {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.tr-falt-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 28px;
+}
+
+/* Cuánta plata es lo tildado, en columnas que se comparan a ojo entre una tarea y otra. */
+.tr-sumas {
+  display: flex;
+  gap: 28px;
+  margin: 0;
+  text-align: right;
+}
+
+.tr-sumas dt {
+  color: var(--color-tenue);
+  font-size: 0.85rem;
+}
+
+.tr-sumas dd {
+  min-width: 120px;
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tr-desplegar {
+  align-self: flex-start;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--color-acento-texto);
+  font: inherit;
+  font-size: 0.93rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tr-desplegar:hover { text-decoration: underline; }
+
+.tr-falt-tabla {
+  border: 1px solid var(--color-borde);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--color-panel);
+  container-type: inline-size;
+}
+
+.tr-falt-tabla table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.93rem;
+}
+
+.tr-falt-tabla th {
+  padding: 10px 12px;
+  background: var(--color-panel-alt);
+  border-bottom: 1px solid var(--color-borde);
+  color: var(--color-tenue);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.tr-falt-tabla td {
+  padding: 11px 12px;
+  border-top: 1px solid #eef2f7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tr-falt-tabla tbody tr:first-child td { border-top: 0; }
+.tr-falt-tabla tbody tr:hover td { background: #f8fafc; }
+.tr-falt-tabla .num { font-weight: 700; }
+
+/* Tipo de comprobante como etiqueta; las notas de crédito en rojo, como en el AUX. */
+.tr-falt-tipo-et {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--color-acento-fondo);
+  color: var(--color-acento);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.tr-falt-tipo-et.nc {
+  background: #fef2f2;
+  color: #c00000;
+}
+
+/* Por clase y no por posición: los clientes sin Xubio no tienen la columna del tilde. */
+.tr-falt-tabla th.tr-falt-sel { width: 48px; }
+.tr-falt-tabla th.tr-falt-fecha { width: 112px; }
+.tr-falt-tabla th.tr-falt-tipo { width: 86px; }
+.tr-falt-tabla th.tr-falt-comp { width: 178px; }
+.tr-falt-tabla th.tr-falt-cuit { width: 140px; }
+.tr-falt-tabla th.num { width: 140px; }
+/* Checkbox por comprobante: tildados van a Xubio; el resto queda a la vista, apagado. */
+.tr-falt-tabla .tr-falt-sel { text-align: center; padding-left: 0; padding-right: 0; }
+.tr-falt-tabla .tr-falt-sel input { width: 20px; height: 20px; margin: 0; vertical-align: middle; cursor: pointer; accent-color: var(--color-acento); }
+.tr-falt-tabla .tr-falt-sel input:disabled { cursor: not-allowed; }
+.tr-falt-tabla tr.tr-falt-fuera td:not(.tr-falt-sel) { opacity: .4; }
+
+.tr-falt-tabla .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.tr-falt-mas {
+  align-self: flex-start;
+}
+
+/* Si la tarjeta es angosta, la CUIT cede su lugar a la razón social. */
+@container (max-width: 600px) {
+  .tr-falt-cuit,
+  .tr-falt-iva {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .tr-falt-tabla {
+    margin-left: 0;
+  }
+}
+
+/* Observación de la hoja del Excel: anulada, en el extracto o ya en «Error». */
+.tr-falt-nota {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--color-panel-alt);
+  color: var(--color-tenue);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+/* --- Ayuda «?» ------------------------------------------------------------- */
+.cf-ayuda {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.cf-ayuda-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-left: 4px;
+  border: 1px solid #94a3b8;
+  border-radius: 999px;
+  background: var(--color-panel);
+  color: var(--color-suave);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: help;
+}
+
+.cf-ayuda-boton:hover,
+.cf-ayuda-boton:focus-visible {
+  border-color: var(--color-acento);
+  color: var(--color-acento);
+  outline: none;
+}
+
+.cf-ayuda-globo {
+  /* Fijo (lo ubica ayuda.ts): así no lo recortan las tarjetas ni las listas que se desplazan. */
+  position: fixed;
+  z-index: 60;
+  width: max-content;
+  max-width: 260px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #1e293b;
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+}
+
+/* --- Recorrido guiado ------------------------------------------------------- */
+.cf-recorrido-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
+
+.cf-recorrido-fondo-oscuro {
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.cf-recorrido-cuenta {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--color-acento);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.cf-recorrido-lista {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--color-suave);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.cf-recorrido-lista li + li {
+  margin-top: 3px;
+}
+
+.cf-recorrido-foco {
+  position: fixed;
+  z-index: 1001;
+  border-radius: 10px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-acento) 90%, transparent), 0 0 0 9999px rgba(15, 23, 42, 0.55);
+  pointer-events: none;
+  transition: top 0.2s, left 0.2s, width 0.2s, height 0.2s;
+}
+
+.cf-recorrido-globo {
+  position: fixed;
+  z-index: 1002;
+  width: min(380px, calc(100vw / var(--zoom) - 24px));
+  max-height: calc(100vh / var(--zoom) - 16px);
+  overflow-y: auto;
+  padding: 14px 16px 12px;
+  border-radius: 12px;
+  background: var(--color-panel);
+  color: var(--color-texto);
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.3);
+}
+
+.cf-recorrido-globo h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.cf-recorrido-globo p {
+  margin: 0;
+  color: var(--color-suave);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.cf-recorrido-pie {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.cf-recorrido-puntos {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+}
+
+.cf-recorrido-puntos span {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #cbd5e1;
+}
+
+.cf-recorrido-puntos span.activo {
+  background: var(--color-acento);
+}
+
+/* --- Pantallas vacías que explican qué hacer ------------------------------- */
+.cf-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 560px;
+  margin: 8px 0;
+  padding: 18px 20px;
+  border: 1px dashed var(--color-borde);
+  border-radius: 12px;
+  background: var(--color-panel-alt);
+  color: var(--color-suave);
+  font-size: 14px;
+  white-space: normal;
+}
+
+.cf-vacio strong:first-child {
+  color: var(--color-texto);
+  font-size: 16px;
+}
+
+.cf-vacio p,
+.cf-vacio ol {
+  margin: 0;
+}
+
+.cf-vacio ol {
+  padding-left: 20px;
+  line-height: 1.6;
+  list-style: decimal;
+}
+
+/* --- Zona para soltar archivos: la misma en «Subir a Xubio» y el Conversor ---- */
+.mf-zona {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 28px 16px;
+  border: 2px dashed var(--color-borde-input);
+  border-radius: 12px;
+  background: var(--color-panel-alt);
+  text-align: center;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.mf-zona.encima,
+.mf-zona[role='button']:hover {
+  border-color: var(--color-acento);
+  background: var(--color-acento-fondo);
+}
+
+.mf-zona-icono {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 4px;
+  color: var(--color-acento);
+}
+
+.mf-zona-titulo {
+  color: var(--color-texto);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.mf-zona-sub {
+  color: var(--color-suave);
+}
+
+.mf-zona-nota {
+  color: var(--color-tenue);
+  font-size: 0.82rem;
+}
+
+
+/* --- Vista compacta: todo entra en la ventana (100vh) ------------------------
+   Mismo HTML y mismo orden; solo menos aire. La app ocupa exactamente el alto de
+   la ventana: el encabezado queda fijo arriba y el contenido se centra en el
+   resto. Si una pantalla trae más de lo que entra (historial, tablas largas),
+   se desplaza solo esa zona, nunca la página entera. */
+
+app-root {
+  height: calc(100vh / var(--zoom));
+  height: calc(100dvh / var(--zoom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+}
+
+app-root > .mf-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  justify-content: safe center;
+  gap: 12px;
+  padding: 1.15rem var(--margen-lateral) 0.5rem;
+  scrollbar-width: thin;
+}
+
+.mf-main > router-outlet,
+.liquidacion > router-outlet {
+  display: none;
+}
+.mf-main > router-outlet + * {
+  gap: 14px;
+}
+
+/* Pie */
+.mf-pie {
+  padding: 0 2px;
+  font-size: 0.74rem;
+}
+
+/* Tarjetas y títulos */
+.mf-panel,
+.mf-panel.\!py-3 {
+  padding: 8px 12px !important;
+  border-radius: 12px;
+}
+.mf-panel-titulo,
+.mf-panel-titulo.\!mb-2 {
+  margin-bottom: 6px !important;
+  gap: 8px;
+}
+.mf-panel h3 {
+  margin: 10px 0 6px;
+}
+app-encabezado h2 {
+  font-size: 1.1rem;
+}
+app-encabezado .mf-sub {
+  margin-top: 0.3rem;
+  font-size: 1rem;
+}
+
+/* Campos y botones: más bajos, igual de legibles */
+.mf-input {
+  min-height: 2.5rem;
+  padding: 5px 0.85rem;
+  font-size: 0.95rem;
+}
+.mf-campo {
+  gap: 2px;
+}
+.mf-campo-etiqueta {
+  margin-bottom: 3px;
+}
+.mf-segmentado {
+  padding: 2px;
+}
+.mf-segmentado label {
+  padding: 4px 12px;
+  font-size: 0.9rem;
+}
+.mf-lista-cab {
+  padding: 5px 10px;
+}
+.mf-item {
+  min-height: 30px;
+  padding: 4px 8px;
+}
+@media (pointer: fine) {
+  .mf-btn {
+    min-height: 2.6rem;
+    padding: 0.3rem 1rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+    border-radius: 8px;
+  }
+  .mf-btn-grande {
+    min-height: 3.1rem;
+    padding: 0.4rem 1.4rem;
+    font-size: 0.98rem;
+    border-radius: 12px;
+  }
+  .mf-btn-chico {
+    min-height: 2.25rem;
+    padding: 0.2rem 0.75rem;
+    font-size: 0.84rem;
+  }
+  .mf-btn-mini {
+    min-height: 2rem;
+    padding: 0.15rem 0.65rem;
+    font-size: 0.8rem;
+  }
+}
+
+/* «¿Cómo deseas ingresar?» ocupa la ventana; si no entra, se desplaza adentro. */
+app-root > .pf-pantalla,
+app-root > app-elegir-perfil {
+  min-height: 0;
+  flex: 1 1 auto;
+  width: 100%;
+  overflow-y: auto;
+}
+
+/* --- Subir a Xubio y Conversor de facturas: los dos cuadros ocupan todo el alto libre */
+@media (min-width: 1024px) {
+
+  /* Textos del área vacía un poco más grandes para acompañar el cuadro. */
+  app-convertir .zona:not(.con-archivos),
+  app-a-excel .zona:not(.con-archivos) {
+    gap: 12px;
+    font-size: 1.1rem;
+  }
+}
+
+/* --- Sin franjas vacías: el contenido arranca arriba y la pantalla de cada
+       ruta ocupa el alto libre (en vez de quedar centrada con aire arriba). -- */
+app-root > .mf-main {
+  justify-content: flex-start;
+}
+
+.mf-main > router-outlet + * {
+  flex: 1 0 auto;
+}
+
+/* Clientes bloqueado: el cuadro de la contraseña, más grande y al centro del espacio libre. */
+app-clientes > section:has(#t-candado) {
+  margin-block: auto;
+  width: 100%;
+  max-width: 440px;
+  padding: 28px 32px !important;
+}
+
+app-clientes #t-candado {
+  font-size: 1.125rem; /* como los títulos de sección: el de la pantalla es el más grande */
+  font-weight: 700;
+}
+
+app-clientes section:has(#t-candado) .mf-ayuda {
+  font-size: 0.95rem;
+}
+
+app-clientes section:has(#t-candado) .mf-input,
+app-clientes section:has(#t-candado) .mf-btn {
+  height: 44px;
+  font-size: 1rem;
+}
+
+/* Campo de contraseña con «Ver / Ocultar» adentro: lugar para el botón (le gana al padding de .mf-input). */
+.mf-input.mf-con-ver {
+  padding-right: 76px;
+  text-overflow: ellipsis;
+}
+
+/* Edge/WebView2 agrega su propio ojito en los campos de contraseña: ya está nuestro «Ver». */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}
+
+/* --- Título de cada pantalla (app-encabezado): el texto más grande de la página,
+   por encima de los títulos de sus secciones (17px). Igual en todas las pantallas. */
+h2.mf-titulo-pantalla {
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--color-texto);
+}
+
+/* ---- Registro del control: una línea discreta debajo del avance ---- */
+.rc-actual { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; font-size: 0.85rem; color: var(--color-tenue); }
+.rc-actual-texto { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-actual-error .rc-actual-texto { color: var(--color-error-texto); }
+.rc-actual-aviso .rc-actual-texto { color: var(--color-aviso-texto); }
+.rc-vivo { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--color-acento); animation: rc-latido 1.2s ease-in-out infinite; }
+@keyframes rc-latido { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .rc-vivo { animation: none; } }
+
+.tr-falt-tabla td.tr-falt-nc { color: #c00000; }
+
+.mf-panel.tr-panel {
+  padding: 22px 26px;
+}
+
+/* --- Ejecuciones: pantalla fija (sin scroll general) y archivos en tarjetas ---- */
+
+/* El encabezado del control: .mf-panel trae un padding con !important, por eso acá también.
+   Las pestañas usan el mismo margen negativo que el padding para quedar al ras del borde. */
+.mf-panel.ej-cab {
+  padding: 20px 24px !important;
+}
+
+.ej-pestanas {
+  margin: 18px -24px -20px;
+  padding: 0 12px;
+}
+
+.ej-pestana::after {
+  bottom: -1px;
+}
+
+@media (min-width: 1024px) {
+  app-root > .mf-main:has(> app-ejecucion) {
+    overflow: hidden;
+  }
+
+  .mf-main > app-ejecucion {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  app-ejecucion > .ej-grilla {
+    flex: 1 1 0;
+    min-height: 0;
+    grid-template-columns: 340px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  app-ejecucion > .ej-grilla-sola {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Cada columna se desplaza por dentro; la ventana queda quieta. */
+  app-ejecucion .ej-detalle {
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 6px;
+    scrollbar-width: thin;
+  }
+
+  /* El encabezado queda arriba mientras se baja por las tareas o los archivos. */
+  app-ejecucion .ej-detalle > .ej-cab {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+  }
+}
+
+/* Archivos: tarjetas una debajo de la otra, con el tipo a la vista y botones grandes. */
+
+.ej-archivos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 16px 16px;
+}
+
+.ej-archivos li.ej-archivo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: 12px;
+  background: var(--color-panel);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.ej-archivos li.ej-archivo + li.ej-archivo {
+  border-top: 1px solid var(--color-borde);
+}
+
+.ej-archivos li.ej-archivo:hover {
+  background: var(--color-panel);
+  border-color: color-mix(in srgb, var(--color-acento) 40%, transparent);
+  box-shadow: 0 4px 14px rgba(30, 58, 138, 0.08);
+}
+
+.ej-archivo-icono {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: #e8f5ee;
+  color: #1d6f42;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.ej-archivo[data-tipo='auditoria'] .ej-archivo-icono { background: #1d6f42; color: #fff; }
+.ej-archivo[data-tipo='auxiliar_blanco'] .ej-archivo-icono { background: #e3f1e8; color: #1d6f42; }
+.ej-archivo[data-tipo='arca'] .ej-archivo-icono,
+.ej-archivo[data-tipo='xubio'] .ej-archivo-icono { background: var(--color-acento-fondo); color: var(--color-acento); }
+.ej-archivo[data-tipo='otro'] .ej-archivo-icono { background: var(--color-panel-alt); color: var(--color-tenue); }
+
+.ej-archivo-nombre {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.97rem;
+  font-weight: 600;
+}
+
+.ej-archivo-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ej-archivos .ej-archivo-meta .tabular-nums {
+  min-width: 0;
+  text-align: left;
+}
+
+.ej-archivo-acciones {
+  flex: none;
+  display: flex;
+  gap: 6px;
+}
+
+.ej-archivo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+  background: var(--color-panel);
+  color: var(--color-texto);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.ej-archivo-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.ej-archivo-btn:hover:not(:disabled) {
+  border-color: var(--color-acento);
+  color: var(--color-acento);
+  background: var(--color-acento-fondo);
+}
+
+.ej-archivo-btn:focus-visible {
+  outline: 2px solid var(--color-acento);
+  outline-offset: 2px;
+}
+
+.ej-archivo-btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* --- Ejecuciones más compacta: entra más en la pantalla (mismo diseño, menos aire) -- */
+app-ejecucion .mf-panel.ej-cab { padding: 14px 20px !important; }
+app-ejecucion .ej-cab .mf-titulo-pantalla { font-size: 1.25rem; }
+app-ejecucion .ej-cab .mf-sub { font-size: 0.9rem; }
+app-ejecucion .ej-pestanas { margin: 12px -20px -14px; padding: 0 10px; }
+app-ejecucion .ej-pestana { padding: 11px 14px; font-size: 0.96rem; }
+app-ejecucion .ej-pestana-num { min-width: 22px; height: 22px; }
+
+app-ejecucion .mf-panel.tr-panel { padding: 18px 24px 8px !important; }
+app-ejecucion .tr-falt-tabla table { font-size: 0.92rem; }
+app-ejecucion .tr-falt-tabla th { padding: 7px 10px; font-size: 0.85rem; }
+app-ejecucion .tr-falt-tabla td { padding: 6px 10px; }
+app-ejecucion .tr-falt-tipo-et { padding: 1px 7px; font-size: 0.76rem; }
+
+app-ejecucion .ej-cliente > summary { min-height: 46px; padding: 8px 14px; }
+app-ejecucion .ej-cliente-cuerpo { padding: 12px; }
+app-ejecucion .ej-archivos { gap: 6px; padding: 0 12px 12px; }
+app-ejecucion .ej-archivos li.ej-archivo { padding: 7px 12px; gap: 12px; border-radius: 10px; }
+app-ejecucion .ej-archivo-icono { width: 36px; height: 36px; border-radius: 8px; font-size: 0.66rem; }
+app-ejecucion .ej-archivo-nombre { font-size: 0.92rem; }
+app-ejecucion .ej-archivo-btn { min-height: 34px; padding: 0 12px; font-size: 0.87rem; border-radius: 9px; }
+
+/* Nuevo control, columna angosta: «Mes completo · Año completo · Elegir fecha» entra en una línea. */
+
+/* Las ventanas de Ejecuciones no ocupan renglón: sin esto dejaban un hueco abajo. */
+app-ejecucion > :is(app-historial-controles, app-borrador-gmail, app-vista-archivo) {
+  position: absolute;
+}
+
+/* Borrar, Cancelar y Guardar en un solo renglón. */
+.cl-form-pie .mf-btn {
+  padding-inline: 0.8rem;
+}

@@ -18,7 +18,7 @@ from pathlib import Path
 import openpyxl
 
 from ..core.archivos_excel import guardar_excel
-from .cruce_fo import _clase_comprobante
+from .cruce_fo import _clase_comprobante, tolerancia_importe
 from .libro_iva_flexible import IMPORTES, TITULOS_GUARDADO
 
 CAMPOS = ("letra", "tipo", "importe", "cuit")
@@ -105,13 +105,93 @@ def _signo_de_nota(ws, fila: int, fila_tit: int, es_nc: bool) -> None:
             celda.value = -celda.value or 0
 
 
-def corregir_libro(origen: Path | str, destino: Path | str, cambios: list[dict]) -> dict:
+_IVAS = {"iva_21": "iva 21%", "iva_105": "iva 10,5%", "iva_27": "iva 27%", "iva_525": "iva 5%", "iva_25": "iva 2,5%"}
+_PERCEPCIONES = ("iva_no_d", "perc_iva", "perc_ib", "percepciones")
+NO_CIERRA = (
+    "Con el total de ARCA, el neto, el IVA y las percepciones de la fila no suman. "
+    "Mirá la factura y corregí esas columnas en el sistema del cliente."
+)
+
+
+def desgloses_de_arca(ruta: Path | str) -> dict[tuple[str, str, int, int], dict]:
+    """Los importes en pesos de cada comprobante de «Mis Comprobantes», por (CUIT, clase,
+    punto de venta, número). Los repetidos no van: no se sabe cuál es."""
+    wb = openpyxl.load_workbook(ruta, read_only=True, data_only=True)
+    try:
+        filas = list(wb.active.iter_rows(values_only=True))
+    finally:
+        wb.close()
+    inicio = next((i for i, f in enumerate(filas[:20]) if "Punto de Venta" in f and "Imp. Total" in f), None)
+    if inicio is None:
+        return {}
+    titulos = [str(t or "").strip().lower() for t in filas[inicio]]
+    doc = "nro. doc. emisor" if "Recibidos" in Path(ruta).name else "nro. doc. receptor"
+    salida: dict[tuple, dict] = {}
+    repetidos = set()
+    for valores in filas[inicio + 1:]:
+        f = dict(zip(titulos, valores))
+        try:
+            clave = (_digitos(f.get(doc)), _clase_comprobante(f.get("tipo")), int(f["punto de venta"]), int(f["número desde"]))
+        except (KeyError, TypeError, ValueError):
+            continue
+        if clave in salida:
+            repetidos.add(clave)
+        tc = _numero(f.get("tipo cambio")) or 1.0
+        tc = tc if tc > 1 else 1.0
+
+        def pesos(titulo, f=f, tc=tc):
+            return round(abs(_numero(f.get(titulo)) or 0.0) * tc, 2)
+
+        salida[clave] = {
+            "neto": pesos("neto gravado total"),
+            "exento": round(pesos("neto no gravado") + pesos("op. exentas"), 2),
+            **{campo: pesos(titulo) for campo, titulo in _IVAS.items()},
+            "otros": pesos("otros tributos"),
+            "tolerancia": tolerancia_importe(tc) if tc > 1 else 0.05,
+        }
+    return {k: v for k, v in salida.items() if k not in repetidos}
+
+
+def _importes_que_cierran(actual: dict[str, float], total: float, arca: dict | None) -> dict[str, float] | None:
+    """Los importes de la fila (todos en positivo) para que sumen el total de ARCA; None
+    si no hay forma segura: no se inventa a qué columna va una diferencia."""
+    partes = {c: v for c, v in actual.items() if c != "total"}
+    if abs(sum(partes.values()) - total) <= 0.05:
+        return {**partes, "total": total}
+    usadas = [c for c, v in partes.items() if v]
+    if len(usadas) == 1 and usadas[0] in ("neto", "exento"):  # una factura C: todo en una columna
+        return {**partes, usadas[0]: total, "total": total}
+    if arca is None:
+        return None
+    nuevo = {**partes, "neto": arca["neto"], "exento": arca["exento"], **{c: arca[c] for c in _IVAS}}
+    percepciones = {c: partes.get(c, 0.0) for c in _PERCEPCIONES}
+    if abs(sum(percepciones.values()) - arca["otros"]) > arca["tolerancia"]:
+        # ARCA no dice qué percepción es: solo se sabe si la fila usa una sola columna.
+        con_valor = [c for c, v in percepciones.items() if v]
+        if len(con_valor) != 1:
+            return None
+        nuevo[con_valor[0]] = arca["otros"]
+    if any(v and c not in actual for c, v in nuevo.items()):
+        return None  # el libro no tiene esa columna
+    suma = round(sum(nuevo.values()), 2)
+    if abs(suma - total) > arca["tolerancia"]:
+        return None
+    # En otra moneda los centavos no dan justo: manda la suma, así la fila cierra.
+    return {**{c: v for c, v in nuevo.items() if c in actual}, "total": suma}
+
+
+def corregir_libro(
+    origen: Path | str, destino: Path | str, cambios: list[dict], arca: dict[tuple, dict] | None = None,
+) -> dict:
     """Escribe en ``destino`` el Libro IVA de ``origen`` con los ``cambios`` aplicados.
 
     Cada cambio: ``campo`` (letra, tipo, importe o cuit), ``cuit`` (la del Libro IVA),
     ``pv``, ``numero``, ``valor_arca`` y, opcional, ``comprobante`` (como está en el
     Libro IVA, para elegir si hay dos con el mismo número). La fila se busca por
     CUIT + punto de venta + número.
+
+    ``arca`` (`desgloses_de_arca`): en el Libro IVA propio, al corregir el importe se
+    corrigen también el neto y el IVA. Si la fila no llega a sumar, no se aplica.
 
     Devuelve ``{"aplicados": [...], "no_aplicados": [{..., "motivo"}]}``.
     """
@@ -120,6 +200,8 @@ def corregir_libro(origen: Path | str, destino: Path | str, cambios: list[dict])
     fila_tit, col = _cabecera(ws)
     # «Nro comprobante»: el Libro IVA de un cliente sin Xubio (escribe FC, NC, ND).
     propio = str(ws.cell(fila_tit, col["comprobante"]).value).strip() == TITULOS_GUARDADO["comprobante"]
+
+    titulos_col = {str(ws.cell(fila_tit, c).value or "").strip().lower(): c for c in range(1, ws.max_column + 1)}
 
     filas: list[tuple[int, str, tuple[str, int, int]]] = []
     tipos_por_clase: dict[str, Counter] = {}
@@ -183,6 +265,22 @@ def corregir_libro(origen: Path | str, destino: Path | str, cambios: list[dict])
                 continue
             antes = celda.value
             previo = _numero(antes)
+            if propio:
+                col_de = {
+                    c: titulos_col[TITULOS_GUARDADO[c].lower()] for c in IMPORTES if TITULOS_GUARDADO[c].lower() in titulos_col
+                }
+                signo = -1 if previo is not None and previo < 0 else 1
+                actual = {c: signo * (_numero(ws.cell(r, k).value) or 0.0) for c, k in col_de.items()}
+                clase = _clase_comprobante(ws.cell(r, col["tipo"]).value)
+                importes = _importes_que_cierran(actual, abs(nuevo), (arca or {}).get((cuit, clase, pv, numero)))
+                if importes is None:
+                    no_aplicados.append({**cambio, "motivo": NO_CIERRA})
+                    continue
+                for c, v in importes.items():
+                    if v != actual[c]:
+                        ws.cell(r, col_de[c]).value = signo * v
+                aplicados.append({**cambio, "fila": r, "antes": antes, "despues": celda.value})
+                continue
             # Xubio puede guardar las notas de crédito en negativo: se respeta el signo.
             celda.value = -abs(nuevo) if previo is not None and previo < 0 else abs(nuevo)
         else:  # cuit

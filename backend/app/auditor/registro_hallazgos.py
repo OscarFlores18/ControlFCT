@@ -79,9 +79,11 @@ def excel_hallazgos(bloques: list[dict], periodo: str = "") -> bytes:
         if color:
             pintar(ws.max_row, color)
         if b.get("que_hacer"):
-            ws.append(["Qué hacer", b["que_hacer"]])
-            pintar(ws.max_row, AMARILLO, 1, ancho)
-            negrita(ws.max_row, 1)
+            # La orden y, debajo, un renglón por cada paso para arreglarlo.
+            for i, paso in enumerate(str(b["que_hacer"]).splitlines()):
+                ws.append(["" if i else "Qué hacer", paso])
+                pintar(ws.max_row, AMARILLO, 1, ancho)
+                negrita(ws.max_row, 1)
         if b.get("detalle"):
             ws.append(["", b["detalle"]])
         if columnas:

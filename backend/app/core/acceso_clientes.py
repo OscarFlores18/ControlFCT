@@ -23,12 +23,12 @@ import hmac
 import json
 import os
 import secrets
-import stat
 import threading
 import time
 from pathlib import Path
 
 from . import config
+from .archivos_json import escribir_json
 
 # Sin vencimiento práctico: la contraseña se pide una vez y no se vuelve a pedir.
 DURACION_S = 10 * 365 * 24 * 3600
@@ -86,15 +86,7 @@ def _verificar(clave: str) -> bool:
 
 def _crear(clave: str) -> None:
     sal = secrets.token_bytes(16)
-    ruta = _ruta()
-    ruta.parent.mkdir(parents=True, exist_ok=True)
-    temporal = ruta.with_suffix(".tmp")
-    temporal.write_text(json.dumps({"hash": _hash(clave, sal), "sal": sal.hex()}), encoding="utf-8")
-    try:
-        os.chmod(temporal, stat.S_IRUSR | stat.S_IWUSR)
-    except OSError:
-        pass
-    temporal.replace(ruta)
+    escribir_json(_ruta(), {"hash": _hash(clave, sal), "sal": sal.hex()}, privado=True)
 
 
 # --- Tokens guardados (solo su hash) -------------------------------------------
@@ -123,15 +115,7 @@ def _leer_tokens() -> dict[str, float]:
 
 
 def _guardar_tokens(tokens: dict[str, float]) -> None:
-    ruta = _ruta_sesiones()
-    ruta.parent.mkdir(parents=True, exist_ok=True)
-    temporal = ruta.with_suffix(".tmp")
-    temporal.write_text(json.dumps({"de": _huella(), "tokens": tokens}), encoding="utf-8")
-    try:
-        os.chmod(temporal, stat.S_IRUSR | stat.S_IWUSR)
-    except OSError:
-        pass
-    temporal.replace(ruta)
+    escribir_json(_ruta_sesiones(), {"de": _huella(), "tokens": tokens}, privado=True)
 
 
 def _nuevo_token() -> tuple[str, float]:

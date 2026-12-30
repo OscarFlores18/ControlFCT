@@ -28,7 +28,7 @@ import { VisorImagen } from './visor-imagen';
     .va-barra button:hover { background: var(--color-panel-alt); }
     .va-barra .pct { min-width: 46px; text-align: center; font-variant-numeric: tabular-nums; color: var(--color-suave); }
     .va-barra .sep { flex: 1; }
-    .va-barra .va-leer { color: #1d4ed8; border-color: #93c5fd; }
+    .va-barra .va-leer { color: var(--color-acento-fuerte); border-color: #93c5fd; }
     .va-barra .va-leer:disabled { opacity: .6; cursor: wait; }
     .va-foto { display: block; height: calc(100vh / var(--zoom) - 180px); min-height: 320px; }
     @media (max-width: 1000px) { .va-foto { height: calc(60vh / var(--zoom)); } }

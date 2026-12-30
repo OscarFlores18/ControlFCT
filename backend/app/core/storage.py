@@ -20,11 +20,11 @@ from __future__ import annotations
 
 import json
 import threading
-import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from .archivos_json import escribir_json
 from .crypto import cifrar, migrar_valor
 from .errors import ConfigInvalida
 from .libro_propio import usa_libro_propio
@@ -51,19 +51,7 @@ class JsonStore:
 
     def write(self, data: dict[str, Any]) -> None:
         with self._lock:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            temporal = self.path.with_suffix(self.path.suffix + ".tmp")
-            temporal.write_text(
-                json.dumps(data, indent=4, ensure_ascii=False), encoding="utf-8"
-            )
-            # En Windows, un antivirus u OneDrive puede tener tomado el archivo un instante.
-            for espera in (0.02, 0.05, 0.1, 0.2, 0.4, 0.8):
-                try:
-                    temporal.replace(self.path)
-                    return
-                except PermissionError:
-                    time.sleep(espera)
-            temporal.replace(self.path)
+            escribir_json(self.path, data, indent=4)
 
 
 # Los secretos de cada cliente en config.json: (sección, campo).

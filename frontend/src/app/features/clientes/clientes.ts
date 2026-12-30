@@ -1,5 +1,4 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import { CuitPipe, formatearCuit } from '../../core/cuit.pipe';
 import { Cliente, ClienteEntrada, mensajeDeError } from '../../core/models';
 import { AccesoClientesService } from '../../core/services/acceso-clientes.service';
@@ -10,25 +9,25 @@ import { Alerta } from '../../core/ui/alerta';
 import { Avatar } from '../../core/ui/avatar';
 import { Encabezado } from '../../core/ui/encabezado';
 import { Icono } from '../../core/ui/icono';
-import { BorradorGmail } from '../ejecucion/borrador-gmail';
+import { BorradorGmail } from '../ejecucion/hallazgos/borrador-gmail';
 import { ClienteForm } from './cliente-form';
 import { UsuarioBot } from './usuario-bot';
 import { leerClientesJson } from './clientes-json';
 import { leerClientesExcel } from './clientes-excel';
 
-/** Las formas de cargar varios clientes de una vez (la de a uno abre el formulario). */
+/** De dónde se cargan varios clientes de una vez (el de a uno abre la ficha). */
 const FORMAS = [
   {
-    id: 'excel', icono: 'XLS', opcion: 'Desde un Excel', corto: 'Varios de una vez, con nombre y CUIT.', titulo: 'Desde un Excel',
-    detalle: 'Un .xlsx o .csv con nombre y CUIT. Ese CUIT se usa como ingreso y representado; la clave fiscal se carga a mano.',
+    id: 'excel', opcion: 'Excel',
+    detalle: 'Un .xlsx o .csv con nombre y CUIT. Los que ya están se actualizan. Las claves se cargan después, en cada ficha.',
   },
   {
-    id: 'json', icono: '{ }', opcion: 'Desde un JSON', corto: 'Un archivo o pegando el texto.', titulo: 'Desde un JSON',
-    detalle: 'Uno o varios clientes, con su CUIT y su credencial de la API de Xubio (Client ID y Secret ID). También el formato del config.json.',
+    id: 'json', opcion: 'JSON',
+    detalle: 'Trae el CUIT y la credencial de la API de Xubio. De los que ya están se actualiza solo lo que traiga.',
   },
   {
-    id: 'estudio', icono: '★', opcion: 'Los del estudio', corto: 'La lista que ya trae la app.', titulo: 'Los del estudio',
-    detalle: 'Suma los clientes del estudio que falten y les copia la clave fiscal si ya la cargaste en uno. A los que ya están no los duplica.',
+    id: 'estudio', opcion: 'Del estudio',
+    detalle: 'Suma los clientes del estudio que falten y les copia la clave fiscal si ya la cargaste en uno. No duplica.',
   },
 ] as const;
 type FormaId = (typeof FORMAS)[number]['id'];
@@ -39,14 +38,17 @@ const listar = (nombres: string[]): string =>
 
 @Component({
   selector: 'app-clientes',
-  imports: [RouterLink, CuitPipe, Alerta, Avatar, Encabezado, Icono, ClienteForm, BorradorGmail, UsuarioBot],
+  imports: [CuitPipe, Alerta, Avatar, Encabezado, Icono, ClienteForm, BorradorGmail, UsuarioBot],
   template: `
-    <app-encabezado titulo="Clientes" bajada="Las empresas que se controlan y los datos para entrar a ARCA y a la API de Xubio.">
+    <app-encabezado titulo="Clientes">
       @if (acceso.desbloqueado()) {
-        @if (acceso.configurada()) {
-          @if (!sesion.conectado()) { <button type="button" class="mf-btn mf-btn-suave" (click)="bloquear()" title="Vuelve a pedir la contraseña">Bloquear</button> }
-        }
+        @if (acceso.configurada() && !sesion.conectado()) { <button type="button" class="mf-btn mf-btn-suave" (click)="bloquear()" title="Vuelve a pedir la contraseña">Bloquear</button> }
         <app-borrador-gmail [boton]="true" />
+        <button type="button" class="mf-btn mf-btn-suave" (click)="alternarLado('bot')" [attr.aria-expanded]="ladoVisible() === 'bot'" title="El usuario con el que la app entra a Xubio">Usuario de Xubio</button>
+        <span class="cl-agregar" data-tour="nuevo-cliente">
+          <button type="button" class="mf-btn mf-btn-suave" (click)="alternarLado('varios')" [attr.aria-expanded]="ladoVisible() === 'varios'" [disabled]="!perspectiva.editaClientes()" [attr.title]="bloqueoClientes()">Cargar varios</button>
+          <button type="button" class="mf-btn" (click)="abrir(null)" [disabled]="!perspectiva.editaClientes()" [attr.title]="bloqueoClientes()"><app-icono nombre="mas" [tam]="17" /> Agregar cliente</button>
+        </span>
       }
     </app-encabezado>
 
@@ -100,26 +102,21 @@ const listar = (nombres: string[]): string =>
       <app-alerta [nivel]="a.nivel" [mensajes]="a.mensajes" [descartable]="true" (cerrado)="avisoPrecarga.set(null)" />
     }
 
-    <!-- Lista a la izquierda; a la derecha el resumen o el cliente que se está editando -->
-    <div class="cl-grilla" [class.cl-grilla-con-panel]="anchoGrande()">
-      <section class="cl-card cl-lista" aria-labelledby="t-lista" data-tour="lista-clientes">
+    <!-- La lista ocupa todo; el panel de la derecha aparece solo cuando se abre algo -->
+    <div class="cl-grilla" [class.cl-grilla-con-panel]="ladoVisible()">
+      <section class="cl-card cl-lista" aria-label="Clientes" data-tour="lista-clientes">
         <div class="cl-lista-cab">
-          <h2 id="t-lista">Listado</h2>
-          <span class="mf-sub">{{ visibles().length }} de {{ store.lista().length }}</span>
           <label class="cl-buscar">
-            <app-icono nombre="buscar" [tam]="16" />
-            <input class="mf-input" type="search" [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" placeholder="Buscar nombre, CUIT o mail…" aria-label="Buscar cliente" />
+            <app-icono nombre="buscar" [tam]="18" />
+            <input class="mf-input" type="search" [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" placeholder="Buscar por nombre, CUIT o mail" aria-label="Buscar cliente" />
           </label>
-        </div>
-
-        <!-- Filtros de un clic, con su cantidad (reemplazan a las tarjetas) -->
-        <div class="cl-filtros" role="group" aria-label="Filtrar clientes">
-          @for (f of filtros(); track f.id) {
-            <button type="button" class="cl-filtro" [class.activo]="filtro() === f.id" [class.cl-filtro-alerta]="f.alerta && f.cantidad > 0"
-              [attr.aria-pressed]="filtro() === f.id" (click)="filtro.set(f.id)">
-              {{ f.texto }} <span class="cl-filtro-num">{{ f.cantidad }}</span>
-            </button>
-          }
+          <div class="cl-filtros" role="group" aria-label="Filtrar clientes">
+            @for (f of filtros(); track f.id) {
+              <button type="button" class="cl-filtro" [class.activo]="filtro() === f.id" [attr.aria-pressed]="filtro() === f.id" (click)="filtro.set(f.id)">
+                {{ f.texto }} <span class="cl-filtro-num">{{ f.cantidad }}</span>
+              </button>
+            }
+          </div>
         </div>
 
         <div class="cl-tabla">
@@ -127,62 +124,51 @@ const listar = (nombres: string[]): string =>
             <thead>
               <tr>
                 <th>Cliente</th>
+                <th class="cl-opcional">CUIT</th>
                 <th class="cl-opcional">CUIT de ingreso</th>
                 <th class="cl-opcional">Mail</th>
-                <th>Clave ARCA</th>
-                <th class="cl-opcional">API Xubio</th>
-                <th class="cl-opcional"><span class="sr-only">Acciones</span></th>
+                <th>Datos</th>
               </tr>
             </thead>
             <tbody>
               @for (c of visibles(); track c.nombre) {
-                <tr [class.clicable]="perspectiva.editaClientes()" [class.activo]="formAbierto() && editando()?.nombre === c.nombre" (click)="perspectiva.editaClientes() && abrir(c)">
+                <tr [class.clicable]="perspectiva.editaClientes()" [class.activo]="formAbierto() && editando()?.nombre === c.nombre" (click)="abrir(c)">
                   <td>
-                    <span class="flex min-w-0 items-center gap-3">
+                    <span class="cl-quien">
                       <app-avatar [nombre]="c.nombre" />
                       <span class="min-w-0">
-                        <span class="cl-nombre" [title]="c.nombre">{{ c.nombre }}</span>
-                        <span class="cl-datos">
-                          <span class="whitespace-nowrap"><b>CUIT:</b> <span class="mono">{{ c.arca.cuit_representado ? (c.arca.cuit_representado | cuit) : '—' }}</span></span>
-                          @if (c.faltantes.length) {
-                            <span class="mf-badge mf-badge-aviso" [title]="'Falta: ' + c.faltantes.join(', ')">{{ c.faltantes.length === 1 ? 'Falta 1 dato' : 'Faltan ' + c.faltantes.length + ' datos' }}</span>
-                          } @else {
-                            <span class="mf-badge mf-badge-acento">Completo</span>
-                          }
-                        </span>
+                        @if (perspectiva.editaClientes()) {
+                          <button type="button" class="cl-nombre" [title]="c.nombre" [attr.aria-label]="'Editar ' + c.nombre" (click)="$event.stopPropagation(); abrir(c)">{{ c.nombre }}</button>
+                        } @else {
+                          <span class="cl-nombre" [title]="c.nombre">{{ c.nombre }}</span>
+                        }
+                        <span class="cl-datos mono">{{ c.arca.cuit_representado ? (c.arca.cuit_representado | cuit) : 'Sin CUIT' }}</span>
                       </span>
                     </span>
                   </td>
-                  <td class="mono cl-opcional whitespace-nowrap">{{ c.arca.cuit_login ? (c.arca.cuit_login | cuit) : '—' }}</td>
-                  <td class="cl-mail cl-opcional" [title]="c.email ?? ''">
-                    @if (c.email) { {{ c.email }} } @else { <span class="mf-tenue">Sin mail</span> }
-                  </td>
+                  <td class="mono cl-opcional">{{ c.arca.cuit_representado ? (c.arca.cuit_representado | cuit) : '—' }}</td>
+                  <td class="mono cl-opcional">{{ c.arca.cuit_login ? (c.arca.cuit_login | cuit) : '—' }}</td>
+                  <td class="cl-mail cl-opcional" [title]="c.email ?? ''">{{ c.email || '—' }}</td>
                   <td>
-                    @if (c.arca.tiene_clave) { <span class="mf-badge mf-badge-ok">Cargada</span> } @else { <span class="mf-badge mf-badge-aviso">Sin clave</span> }
-                  </td>
-                  <td class="cl-opcional">
-                    @if (c.libro_propio) { <span class="mf-tenue" title="Su Libro IVA se carga a mano">No usa</span> }
-                    @else if (c.xubio?.tiene_secreto) { <span class="mf-badge mf-badge-ok">Cargada</span> }
-                    @else { <span class="mf-badge mf-badge-aviso">Sin API</span> }
-                  </td>
-                  <td class="cl-opcional text-right">
-                    <button type="button" class="mf-btn mf-btn-suave mf-btn-chico" (click)="$event.stopPropagation(); abrir(c)" [disabled]="!perspectiva.editaClientes()" [attr.title]="bloqueoClientes()" [attr.aria-label]="'Editar ' + c.nombre">Editar</button>
+                    @if (c.faltantes.length) {
+                      <span class="cl-falta" [title]="'Falta: ' + c.faltantes.join(', ')">Falta {{ queFalta(c) }}</span>
+                    } @else {
+                      <span class="cl-completo"><app-icono nombre="ok" [tam]="16" /> Completo</span>
+                    }
                   </td>
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="6">
+                  <td colspan="5">
                     <div class="cl-vacio">
                       @if (store.cargando() && !store.cargado()) {
                         Cargando clientes…
                       } @else if (busqueda() || filtro() !== 'todos') {
-                        <strong>Nada para mostrar</strong>
-                        <span>Ningún cliente coincide con la búsqueda o el filtro.</span>
+                        <strong>Ningún cliente coincide</strong>
                         <button type="button" class="mf-btn mf-btn-suave" (click)="busqueda.set(''); filtro.set('todos')">Ver todos</button>
                       } @else {
                         <strong>Todavía no hay clientes</strong>
-                        <span>Cada cliente es una empresa que vas a controlar. Necesitás su nombre, la CUIT con la que entrás a ARCA, la clave fiscal, la CUIT de la empresa y la credencial de la API de Xubio.</span>
-                        <button type="button" class="mf-btn" (click)="abrir(null)" [disabled]="!perspectiva.editaClientes()" [attr.title]="bloqueoClientes()">+ Cargar el primero</button>
+                        <span>Cargá el primero con «Agregar cliente», o varios de una vez desde un Excel.</span>
                       }
                     </div>
                   </td>
@@ -191,36 +177,30 @@ const listar = (nombres: string[]): string =>
             </tbody>
           </table>
         </div>
-        <p class="mf-ayuda cl-lista-pie">
-          Se guardan en <code>config.json</code>, el mismo archivo que usa la app de escritorio.
-          @if (perspectiva.canEdit()) { <a routerLink="/control" class="mf-btn-link">Ir a Nuevo control</a> }
-        </p>
       </section>
 
-      <aside class="cl-lado" aria-label="Detalle del cliente">
-        @if (anchoGrande() && formAbierto()) {
+      @if (ladoVisible(); as lado) {
+      <aside class="cl-lado" [attr.aria-label]="lado === 'ficha' ? 'Datos del cliente' : lado === 'bot' ? 'Usuario de Xubio' : 'Cargar varios clientes'">
+        @if (lado === 'ficha') {
           <app-cliente-form class="contents" [enPanel]="true" [(abierto)]="formAbierto" [cliente]="editando()" (guardado)="guardadoRecien.set($event)" />
+        } @else if (lado === 'bot') {
+          <app-usuario-bot (cerrar)="lado_.set(null)" />
         } @else {
-          <section class="cl-card cl-resumen" aria-labelledby="t-resumen-cl">
-            <h2 id="t-resumen-cl">Resumen</h2>
-            <dl>
-              <div><dt>Clientes</dt><dd>{{ store.lista().length }}</dd></div>
-              <div><dt>Completos</dt><dd class="cl-ok">{{ store.lista().length - store.incompletos() }}</dd></div>
-              <div><dt>Con datos faltantes</dt><dd [class.cl-mal]="store.incompletos() > 0">{{ store.incompletos() }}</dd></div>
-              <div><dt>Sin clave fiscal</dt><dd [class.cl-mal]="sinClave() > 0">{{ sinClave() }}</dd></div>
-            </dl>
-            <p class="mf-ayuda m-0">Tocá un cliente de la lista para ver y editar sus datos{{ anchoGrande() ? ' acá' : '' }}.</p>
-          </section>
-          <!-- Primero se elige cómo; recién ahí aparece lo de esa forma, y nada más -->
-          <section class="cl-card cl-json" aria-labelledby="t-agregar" data-tour="nuevo-cliente">
+          <section class="cl-card cl-json" aria-labelledby="t-agregar">
+            <header class="cl-json-cab">
+              <h2 id="t-agregar">Cargar varios clientes</h2>
+              <button type="button" class="mf-icono-btn" (click)="cerrarLado()" [disabled]="importando() || importandoExcel() || precargando()" aria-label="Cerrar"><app-icono nombre="cerrar" /></button>
+            </header>
+            <div class="mf-segmentado cl-formas" role="radiogroup" aria-label="De dónde salen">
+              @for (o of formas; track o.id) {
+                <label [class.activo]="forma().id === o.id">
+                  <input type="radio" class="sr-only" name="forma-carga" [checked]="forma().id === o.id" (change)="elegirForma(o.id)" [disabled]="importando() || importandoExcel() || precargando()" />
+                  {{ o.opcion }}
+                </label>
+              }
+            </div>
             @if (forma(); as f) {
-              <header class="cl-json-cab">
-                <button type="button" class="mf-icono-btn cl-volver" (click)="volverAElegir()" [disabled]="importando() || importandoExcel() || precargando()" aria-label="Elegir otra forma" title="Elegir otra forma"><app-icono nombre="derecha" [tam]="18" /></button>
-                <div class="min-w-0">
-                  <h2 id="t-agregar">{{ f.titulo }}</h2>
-                  <p>{{ f.detalle }}</p>
-                </div>
-              </header>
+              <p class="mf-ayuda m-0">{{ f.detalle }}</p>
               @if (f.id === 'excel') {
                 <input #inputExcel type="file" class="cl-archivo" accept=".xlsx,.xls,.csv" aria-label="Archivo Excel de clientes" aria-describedby="cl-excel-estado"
                   (change)="alElegirExcel($event)" [disabled]="!perspectiva.editaClientes() || importandoExcel()" />
@@ -241,8 +221,6 @@ const listar = (nombres: string[]): string =>
                         }
                       </ul>
                     }
-                  } @else {
-                    <span class="mf-tenue">Si ya existe, se actualiza.</span>
                   }
                 </div>
                 @if (nombreArchivoExcel()) {
@@ -280,8 +258,6 @@ const listar = (nombres: string[]): string =>
                         }
                       </ul>
                     }
-                  } @else {
-                    <span class="mf-tenue">Si el cliente ya existe, se actualiza solo lo que traiga el JSON.</span>
                   }
                 </div>
                 <div class="cl-json-pie">
@@ -299,32 +275,11 @@ const listar = (nombres: string[]): string =>
                   </button>
                 </div>
               }
-            } @else {
-              <h2 id="t-agregar">Agregar clientes</h2>
-              <p class="mf-ayuda m-0">¿Cómo los querés cargar?</p>
-              <ul class="cl-formas">
-                <li>
-                  <button type="button" (click)="abrir(null)" [disabled]="!perspectiva.editaClientes()" [attr.title]="bloqueoClientes()">
-                    <span class="cl-json-icono" aria-hidden="true"><app-icono nombre="persona" [tam]="20" /></span>
-                    <span class="min-w-0 flex-1"><strong>Uno, a mano</strong><small>Completás sus datos en un formulario.</small></span>
-                    <app-icono nombre="derecha" [tam]="16" />
-                  </button>
-                </li>
-                @for (o of formas; track o.id) {
-                  <li>
-                    <button type="button" (click)="elegirForma(o.id)" [disabled]="!perspectiva.editaClientes()" [attr.title]="bloqueoClientes()">
-                      <span class="cl-json-icono" aria-hidden="true">{{ o.icono }}</span>
-                      <span class="min-w-0 flex-1"><strong>{{ o.opcion }}</strong><small>{{ o.corto }}</small></span>
-                      <app-icono nombre="derecha" [tam]="16" />
-                    </button>
-                  </li>
-                }
-              </ul>
             }
           </section>
-          <app-usuario-bot />
         }
       </aside>
+      }
     </div>
 
     }
@@ -344,9 +299,11 @@ export class ClientesPantalla {
     this.perspectiva.editaClientes() ? null : 'Tu perfil solo permite ver y descargar',
   );
 
+  /** `?buscar=…`: el cliente elegido en el buscador de la barra. */
+  readonly buscar = input<string>();
   protected readonly busqueda = signal('');
   /** Qué clientes se muestran (los botones de arriba de la tabla). */
-  protected readonly filtro = signal<'todos' | 'completos' | 'faltantes' | 'sin_clave' | 'sin_api'>('todos');
+  protected readonly filtro = signal<'todos' | 'faltantes' | 'sin_clave' | 'sin_api'>('todos');
   /** Pantalla ancha: el cliente se edita en el panel de la derecha, no en una ventana. */
   protected readonly anchoGrande = signal(typeof matchMedia !== 'undefined' && matchMedia('(min-width: 1024px)').matches);
   protected readonly formAbierto = signal(false);
@@ -362,20 +319,44 @@ export class ClientesPantalla {
   protected readonly avisoPrecarga = signal<{ nivel: 'ok' | 'info' | 'error'; mensajes: string[] } | null>(null);
 
   protected readonly formas = FORMAS;
-  private readonly formaId = signal<FormaId | null>(null);
-  /** La forma elegida en «Agregar clientes»; null mientras se elige. */
-  protected readonly forma = computed(() => FORMAS.find((f) => f.id === this.formaId()) ?? null);
+  private readonly formaId = signal<FormaId>('excel');
+  protected readonly forma = computed(() => FORMAS.find((f) => f.id === this.formaId())!);
+
+  /** Lo que se abrió a la derecha de la lista, además de la ficha. */
+  protected readonly lado_ = signal<'varios' | 'bot' | null>(null);
+  /** La ficha manda; en pantalla chica se abre en su propia ventana. */
+  protected readonly ladoVisible = computed(() => (this.formAbierto() && this.anchoGrande() ? ('ficha' as const) : this.lado_()));
+
+  protected alternarLado(cual: 'varios' | 'bot'): void {
+    if (this.importando() || this.importandoExcel() || this.precargando()) return;
+    const abierto = this.ladoVisible() === cual;
+    this.cerrarLado();
+    if (!abierto) this.lado_.set(cual);
+  }
+
+  protected cerrarLado(): void {
+    this.formAbierto.set(false);
+    this.limpiarExcel();
+    this.limpiarJson();
+    this.lado_.set(null);
+  }
+
+  /** «la clave fiscal y la API de Xubio»: qué le falta, en pocas palabras. */
+  protected queFalta(c: Cliente): string {
+    const corto: Record<string, string> = {
+      'CUIT de ingreso a ARCA': 'la CUIT de ingreso', 'Clave fiscal': 'la clave fiscal',
+      'CUIT representado': 'la CUIT', 'Credencial de la API de Xubio': 'la API de Xubio',
+    };
+    if (c.faltantes.length > 2) return `cargar ${c.faltantes.length} datos`;
+    return c.faltantes.map((f) => corto[f] ?? f).join(' y ');
+  }
 
   protected elegirForma(id: FormaId): void {
     if (!this.perspectiva.editaClientes()) return;
     this.avisoPrecarga.set(null);
-    this.formaId.set(id);
-  }
-
-  protected volverAElegir(): void {
     this.limpiarExcel();
     this.limpiarJson();
-    this.formaId.set(null);
+    this.formaId.set(id);
   }
 
   protected readonly sinClave = computed(() => this.store.lista().filter((c) => !c.arca.tiene_clave).length);
@@ -387,7 +368,6 @@ export class ClientesPantalla {
       .lista()
       .filter((c) => {
         const f = this.filtro();
-        if (f === 'completos') return !c.faltantes.length;
         if (f === 'faltantes') return c.faltantes.length > 0;
         if (f === 'sin_clave') return !c.arca.tiene_clave;
         if (f === 'sin_api') return !c.libro_propio && !c.xubio?.tiene_secreto;
@@ -403,18 +383,22 @@ export class ClientesPantalla {
   });
 
   protected readonly filtros = computed(() => {
-    const total = this.store.lista().length;
-    const faltan = this.store.incompletos();
     return [
-      { id: 'todos' as const, texto: 'Todos', cantidad: total, alerta: false },
-      { id: 'completos' as const, texto: 'Completos', cantidad: total - faltan, alerta: false },
-      { id: 'faltantes' as const, texto: 'Con datos faltantes', cantidad: faltan, alerta: true },
-      { id: 'sin_clave' as const, texto: 'Sin clave fiscal', cantidad: this.sinClave(), alerta: true },
-      { id: 'sin_api' as const, texto: 'Sin API de Xubio', cantidad: this.store.lista().filter((c) => !c.libro_propio && !c.xubio?.tiene_secreto).length, alerta: true },
-    ];
+      { id: 'todos' as const, texto: 'Todos', cantidad: this.store.lista().length },
+      { id: 'faltantes' as const, texto: 'Incompletos', cantidad: this.store.incompletos() },
+      { id: 'sin_clave' as const, texto: 'Sin clave fiscal', cantidad: this.sinClave() },
+      { id: 'sin_api' as const, texto: 'Sin API de Xubio', cantidad: this.store.lista().filter((c) => !c.libro_propio && !c.xubio?.tiene_secreto).length },
+      // Los que están en cero no dicen nada: no se muestran.
+    ].filter((f) => f.id === 'todos' || f.cantidad > 0 || f.id === this.filtro());
   });
 
   constructor() {
+    effect(() => {
+      const q = this.buscar();
+      if (!q) return;
+      this.filtro.set('todos');
+      this.busqueda.set(q);
+    });
     if (typeof matchMedia !== 'undefined') {
       const consulta = matchMedia('(min-width: 1024px)');
       const cambiar = (e: MediaQueryListEvent) => this.anchoGrande.set(e.matches);
@@ -440,7 +424,7 @@ export class ClientesPantalla {
   }
 
   protected async bloquear(): Promise<void> {
-    this.formAbierto.set(false);
+    this.cerrarLado();
     this.avisoPrecarga.set(null);
     this.guardadoRecien.set(null);
     await this.acceso.bloquear();
@@ -462,7 +446,7 @@ export class ClientesPantalla {
       }
       const hubo = r.agregados.length || r.completados.length;
       this.avisoPrecarga.set({ nivel: hubo ? 'ok' : 'info', mensajes: mensajes.length ? mensajes : ['No había nada para agregar.'] });
-      this.volverAElegir();
+      this.cerrarLado();
     } catch (e) {
       this.avisoPrecarga.set({ nivel: 'error', mensajes: [mensajeDeError(e, 'No se pudieron precargar los clientes.')] });
     } finally {
@@ -562,7 +546,7 @@ export class ClientesPantalla {
       ...errores,
     ];
     this.avisoPrecarga.set({ nivel: errores.length ? 'error' : 'ok', mensajes });
-    if (!errores.length) this.volverAElegir();
+    if (!errores.length) this.cerrarLado();
   }
 
   // --- Desde un Excel -------------------------------------------------
@@ -640,11 +624,13 @@ export class ClientesPantalla {
       ...errores,
     ];
     this.avisoPrecarga.set({ nivel: errores.length ? 'error' : 'ok', mensajes });
-    if (!errores.length) this.volverAElegir();
+    if (!errores.length) this.cerrarLado();
   }
 
   protected abrir(c: Cliente | null): void {
     if (!this.perspectiva.editaClientes()) return;
+    if (this.importando() || this.importandoExcel() || this.precargando()) return;
+    this.cerrarLado();
     this.editando.set(c);
     this.guardadoRecien.set(null);
     this.formAbierto.set(true);

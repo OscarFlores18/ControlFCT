@@ -148,7 +148,7 @@ export class AlertasService {
       : '';
     const r = await Swal.fire({
       icon: 'question',
-      iconColor: '#2563eb',
+      iconColor: '#1c55c4',
       title: titulo,
       html: `<p class="m-0">${esc(mensaje)}</p>${lista}`,
       showCancelButton: true,

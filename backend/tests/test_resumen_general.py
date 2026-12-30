@@ -13,6 +13,7 @@ from backend.app.auditor.resumen_general import (
     AMARILLO,
     HOJA,
     NARANJA,
+    _filas_libro,
     titulo_arca_no_en_libro,
     titulo_libro_no_en_arca,
 )
@@ -101,10 +102,11 @@ def test_hoja_resumen_en_el_aux(tmp_path: Path):
     assert len(encontradas) == 3
     nc = next(f for f in encontradas if "Crédito" in f[1])
     assert nc[total] == -2831400 and nc[neto] == -2340000
-    assert nc[titulos.index("Neto Grav. IVA 21%")] == 2340000
+    # Las alícuotas, igual que los totales: la NC resta y el dólar va en pesos.
+    assert (nc[titulos.index("Neto Grav. IVA 21%")], nc[titulos.index("IVA 21%")]) == (-2340000, -491400)
     usd = next(f for f in encontradas if f[12] == "USD")
     assert usd[total] == 67760 * 1405
-    assert usd[titulos.index("Neto Grav. IVA 21%")] == 56000
+    assert usd[titulos.index("Neto Grav. IVA 21%")] == 56000 * 1405
 
     # Cada sección: título, encabezado repetido y renglones en naranja.
     assert list(filas[i_arca + 1]) == COLUMNAS_ARCA
@@ -125,12 +127,30 @@ def test_hoja_resumen_en_el_aux(tmp_path: Path):
     assert factura[titulos.index("Denominación Emisor")] == "AYSA"
     assert factura[titulos.index("Otros Tributos")] == 59252.47
     assert factura[titulos.index("Total IVA")] == 199977.08
+    assert factura[titulos.index("Neto Grav. IVA 21%")] == 740655.86
+    assert factura[titulos.index("IVA 21%")] == 199977.08
     assert _relleno(ws.cell(i_fac + 3, 1)) == NARANJA.fgColor.rgb
 
     ultima = filas[-1]
     assert ultima[0] == "TOTAL"
     letra = openpyxl.utils.get_column_letter(total + 1)
     assert ultima[total] == f"=SUM({letra}2:{letra}{len(filas) - 2})"
+    assert all(str(ultima[i]).startswith("=SUM(") for i, t in enumerate(titulos) if "%" in t)
+
+
+def test_libro_propio_con_un_solo_neto():
+    libro = pd.DataFrame([
+        {"Fecha": "01/04/2026", "Tipo": tipo, "Comprobante": "A-00001-00000001", "CUIT": "30-11111111-8", "Proveedor": "UNO",
+         "ImpNeto": 3000 * s, "No Gravado Exento": 50 * s, "IVA 21%": 420 * s, "IVA 10.5%": 105 * s, "Perc. IVA": 90 * s,
+         "Perc. IIBB": 10 * s, "Total": 3675 * s}
+        for tipo, s in (("Factura", 1), ("Nota Crédito", -1), ("Nota Crédito", 1))
+    ])
+    esperado = {
+        "Neto Grav. IVA 21%": 2000, "IVA 21%": 420, "Neto Grav. IVA 10,5%": 1000, "IVA 10,5%": 105, "Neto Gravado Total": 3000,
+        "Neto No Gravado": 50, "Otros Tributos": 100, "Total IVA": 525, "Imp. Total": 3675,
+    }
+    for fila, s in zip(_filas_libro(libro, COLUMNAS_ARCA), (1, -1, -1)):
+        assert {c: v for c, v in zip(COLUMNAS_ARCA, fila) if c in esperado} == {c: v * s for c, v in esperado.items()}
 
 
 def test_ventas_usa_sus_titulos(tmp_path: Path):

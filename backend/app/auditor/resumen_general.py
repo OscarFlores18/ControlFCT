@@ -2,12 +2,12 @@
 el estudio para liquidar.
 
 1. Los comprobantes de ARCA que están en el Libro IVA, con sus columnas
-   originales. Las seis de totales (Neto Gravado Total … Imp. Total) van en pesos
+   originales. Todos los importes (cada alícuota y los totales) van en pesos
    (USD × tipo de cambio) y con signo: las notas de crédito restan.
 2. «Partidas de ARCA no encontradas en el Libro IVA <operación>».
 3. «Partidas del Libro IVA <operación> no encontradas en ARCA», sin los
    extractos bancarios (no van en el resumen).
-4. TOTAL (SUMA) de las seis columnas.
+4. TOTAL (SUMA) de cada columna de importes.
 
 Mismos títulos y colores que las otras hojas del AUX: las secciones en naranja,
 los totales en pesos en amarillo (como «IVA/Total Ajustado»).
@@ -21,6 +21,8 @@ import re
 import pandas as pd
 from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
+
+from . import libro_iva_flexible
 
 HOJA = "Resumen"
 FORMATO_IMPORTE = '_-* #,##0.00_-;\\-* #,##0.00_-;_-* "-"??_-;_-@_-'
@@ -50,6 +52,11 @@ _TRIBUTOS_LIBRO = (
     "retención iva", "retencion iva", "percepción iva", "percepcion iva",
     "percepción iibb", "percepcion iibb", "impuestos internos",
 )
+
+
+# Libro propio (MATERIALES): un solo neto («ImpNeto») y otros nombres de percepciones.
+_NETO_PROPIO = libro_iva_flexible.COLUMNAS["neto"].lower()
+_IMPORTES_PROPIO = {libro_iva_flexible.COLUMNAS[c].lower() for c in libro_iva_flexible.IMPORTES}
 
 
 def _vacio(valor) -> bool:
@@ -112,10 +119,43 @@ def _cols_totales(columnas: list[str]) -> list[int | None]:
     return [_col_exacta(columnas, k) for k in TOTALES]
 
 
+def _alicuota(titulo) -> tuple[str, float] | None:
+    """«Neto Grav. IVA 10,5%» -> («neto», 10.5); «IVA 21%» -> («iva», 21.0)."""
+    t = str(titulo).lower().strip()
+    m = re.search(r"(\d+(?:[.,]\d+)?)\s*%$", t)
+    if not m:
+        return None
+    pct = float(m.group(1).replace(",", "."))
+    if "neto" in t and "grav" in t:
+        return "neto", pct
+    return ("iva", pct) if re.match(r"(imp\.?\s*)?iva\s*\d", t) else None
+
+
+def _cols_alicuotas(columnas: list[str]) -> dict[tuple[str, float], int]:
+    return {a: i for i, c in enumerate(columnas) if (a := _alicuota(c))}
+
+
+def _alicuotas_del_libro(r, claves: dict, neto_unico: float | None) -> dict[tuple[str, float], float]:
+    """El neto y el IVA de cada alícuota de una fila del Libro IVA. Con un solo neto
+    para todas, el de cada una sale de su IVA y la principal (21% si hay) se queda con
+    el resto, así entre todas dan el neto."""
+    valores = {a: v for k in claves.values() if (a := _alicuota(k)) and (v := _num(r[k]))}
+    if neto_unico is None:
+        return valores
+    pcts = [p for (que, p) in valores if que == "iva" and p]
+    if pcts:
+        principal = 21.0 if 21.0 in pcts else max(pcts, key=lambda p: abs(valores["iva", p]))
+        otros = {p: valores["iva", p] / (p / 100) for p in pcts if p != principal}
+        valores.update({("neto", p): v for p, v in otros.items()})
+        valores["neto", principal] = neto_unico - sum(otros.values())
+    return valores
+
+
 def _filas_arca(df_arca: pd.DataFrame, columnas: list[str]) -> list[list]:
     i_tipo = _col_exacta(columnas, "tipo")
     i_tc = _col(columnas, "tipo cambio")
     i_tot = [i for i in _cols_totales(columnas) if i is not None]
+    i_montos = [*_cols_alicuotas(columnas).values(), *i_tot]
     filas = []
     for _, r in df_arca.iterrows():
         fila = [_celda(r.get(c)) for c in columnas]
@@ -127,7 +167,7 @@ def _filas_arca(df_arca: pd.DataFrame, columnas: list[str]) -> list[list]:
         total = _num(fila[i_tot[-1]]) if i_tot else 0.0
         if total < 0:
             signo = 1
-        for i in i_tot:
+        for i in i_montos:
             if fila[i] is not None:
                 fila[i] = _celda(round(_num(fila[i]) * tc * signo, 2))
         filas.append(fila)
@@ -143,6 +183,7 @@ def _filas_libro(df_libro: pd.DataFrame, columnas: list[str]) -> list[list]:
     i_doc = _col(columnas, "nro. doc")
     i_den = _col(columnas, "denominaci")
     i_tot = _cols_totales(columnas)
+    i_alic = _cols_alicuotas(columnas)
 
     filas = []
     for _, r in df_libro.iterrows():
@@ -156,12 +197,23 @@ def _filas_libro(df_libro: pd.DataFrame, columnas: list[str]) -> list[list]:
             continue
         # La nota de crédito puede venir ya en negativo: no se invierte dos veces.
         signo = -1 if _es_nota_credito(tipo) and _num(r.get("Total")) > 0 else 1
+
+        def es_exento(k: str) -> bool:
+            return "exent" in k or "no gravado" in k
+
+        def es_iva(k: str) -> bool:
+            return k.startswith("iva") and "%" in k
+
+        propio = _NETO_PROPIO in claves
+        neto_unico = _num(r[claves[_NETO_PROPIO]]) if propio else None
         valores = (
-            suma(lambda k: k.startswith("neto gravado")),
-            suma(lambda k: "exent" in k or "no gravado" in k),
+            neto_unico if propio else suma(lambda k: k.startswith("neto gravado")),
+            suma(es_exento),
             0.0,
-            suma(lambda k: k in _TRIBUTOS_LIBRO),
-            suma(lambda k: k.startswith("iva") and "%" in k),
+            # Del libro propio, todo lo demás que suma el total (percepciones, IVA no deducible…).
+            suma(lambda k: k in _IMPORTES_PROPIO and k != _NETO_PROPIO and k != "total" and not es_exento(k) and not es_iva(k))
+            if propio else suma(lambda k: k in _TRIBUTOS_LIBRO),
+            suma(es_iva),
             _num(r.get("Total")),
         )
         fila: list = [None] * len(columnas)
@@ -179,6 +231,11 @@ def _filas_libro(df_libro: pd.DataFrame, columnas: list[str]) -> list[list]:
         for i, v in zip(i_tot, valores):
             if i is not None and v:
                 fila[i] = round(v * signo, 2)
+        for (que, pct), v in _alicuotas_del_libro(r, claves, neto_unico).items():
+            # ARCA no separa el 5,25%: va con el 5%, como en «Mis Comprobantes».
+            i = i_alic.get((que, pct), i_alic.get((que, 5.0)) if pct == 5.25 else None)
+            if i is not None:
+                fila[i] = round((fila[i] or 0) + v * signo, 2)
         filas.append(fila)
     return filas
 
@@ -204,6 +261,7 @@ def agregar_hoja_resumen(
     faltan_en_libro = _filas_arca(df_arca[no_en_libro], columnas)
     no_en_arca = _filas_libro(df_libro_no_en_arca, columnas)
     i_tot = [i + 1 for i in _cols_totales(columnas) if i is not None]
+    i_montos = [i + 1 for i in _cols_alicuotas(columnas).values()] + i_tot
 
     if HOJA in wb.sheetnames:
         del wb[HOJA]
@@ -254,7 +312,7 @@ def agregar_hoja_resumen(
     ws.append(["TOTAL"])
     fila_total = ws.max_row
     ws.cell(fila_total, 1).font = negrita
-    for col in i_tot:
+    for col in i_montos:
         letra = get_column_letter(col)
         # SUMA salta los títulos repetidos de cada sección (son texto).
         celda = ws.cell(fila_total, col, f"=SUM({letra}2:{letra}{ultima})")
@@ -265,7 +323,7 @@ def agregar_hoja_resumen(
 
     for i, c in enumerate(columnas, start=1):
         t = str(c).lower()
-        ancho = 40 if "denominaci" in t else 16 if i in i_tot else max(12, min(len(str(c)) + 2, 22))
+        ancho = 40 if "denominaci" in t else 16 if i in i_montos else max(12, min(len(str(c)) + 2, 22))
         ws.column_dimensions[get_column_letter(i)].width = ancho
     ws.freeze_panes = "A2"
     ws.sheet_view.zoomScale = 80

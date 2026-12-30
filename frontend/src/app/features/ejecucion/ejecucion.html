@@ -1,14 +1,13 @@
 @let e = ej();
 
-<app-encabezado titulo="Ejecuciones" bajada="Cada control que corrés queda acá: su avance, qué encontró y los Excel de cada cliente.">
-  @if (perspectiva.canEdit()) { <a routerLink="/control" class="mf-btn">Nuevo control</a> }
-</app-encabezado>
+<!-- El título de la página es el del control que se mira; sin ninguno, va este. -->
+@if (!e) { <app-encabezado titulo="Ejecuciones" /> }
 
 <div class="ej-grilla" [class.ej-grilla-sola]="!store.historial().length && !e">
 @if (store.historial().length || e) {
-  <app-historial-lista [actual]="e?.id ?? id()" (buscar)="historial.abrir()" />
+  <app-historial-lista [actual]="id() ?? e?.id" (buscar)="historial.abrir()" />
 }
-<div class="ej-detalle">
+<div class="ej-detalle" #detalle [class.ej-cambiando]="store.cambiando()" [attr.inert]="store.cambiando() ? '' : null" [attr.aria-busy]="store.cambiando()">
 @if (store.error(); as err) { <app-alerta nivel="error" titulo="No se pudo consultar la ejecución." [mensajes]="[err]" /> }
 
 @if (!e) {
@@ -24,7 +23,7 @@
       <p>Acá vas a ver el avance de cada control mientras corre y, al terminar, qué encontró y qué hay que hacer.</p>
       <ol>
         <li>Cargá tus clientes en <a routerLink="/clientes" class="mf-btn-link">Clientes</a> (CUIT y clave fiscal).</li>
-        <li>En <strong>Nuevo control</strong> elegí los clientes y el mes.</li>
+        <li>En <strong>Controles</strong> elegí los clientes y el mes.</li>
         <li>Apretá <strong>Ejecutar control</strong>: los bots hacen el resto.</li>
       </ol>
       <a routerLink="/control" class="mf-btn">Empezar un control →</a>
@@ -48,11 +47,11 @@
       @if (!activa() && perspectiva.canEdit() && reintento()) {
         @let r = reintento()!;
         <button type="button" class="mf-btn mf-btn-suave" (click)="reintentar()" [title]="'Arma un control nuevo con: ' + r.clientes.join(', ')">
-          ↻ Reintentar {{ r.clientes.length === 1 ? 'el que falló' : 'los ' + r.clientes.length + ' que fallaron' }}
+          <app-icono nombre="repetir" [tam]="17" /> Reintentar {{ r.clientes.length === 1 ? 'el que falló' : 'los ' + r.clientes.length + ' que fallaron' }}
         </button>
       }
       @if (!activa() && perspectiva.canEdit()) {
-        <button type="button" class="mf-btn mf-btn-peligro" (click)="historial.borrar(e)" title="Lo saca del historial. Los Excel quedan en las carpetas.">Borrar</button>
+        <button type="button" class="mf-icono-btn mf-icono-btn-peligro ej-borrar" (click)="historial.borrar(e)" aria-label="Borrar este control del historial" title="Borrar del historial (los Excel quedan en las carpetas)"><app-icono nombre="borrar" [tam]="19" /></button>
       }
       </div>
     </div>
@@ -170,7 +169,7 @@
             <div [attr.data-tono]="c.tono"><dt>{{ c.titulo }}</dt><dd>{{ c.valor }} @if (c.detalle) { <small>{{ c.detalle }}</small> }</dd></div>
           }
         </dl>
-        <button type="button" class="mf-btn mf-btn-suave" (click)="verErrores()" [disabled]="aplicando()" data-tour="hallazgos">Ver todos los hallazgos</button>
+        <button type="button" class="mf-btn mf-btn-suave" (click)="verErrores()" [disabled]="aplicando()" [attr.aria-busy]="abriendo()" data-tour="hallazgos">@if (abriendo()) { <span class="cf-spinner" aria-hidden="true"></span> } @else { <app-icono nombre="tabla" [tam]="17" /> } Ver todos los hallazgos</button>
       </header>
 
       @if (!pendientesVista()) {
@@ -226,7 +225,7 @@
                       <span class="tr-orden">{{ tarea.operacion }}: {{ faltantes.length }} {{ faltantes.length === 1 ? 'comprobante' : 'comprobantes' }}</span>
                       <span class="tr-meta">{{ tarea.cliente }}@if (!esPropio(tarea.cliente) && nTildadas < faltantes.length) { · {{ nTildadas }} {{ nTildadas === 1 ? 'tildado' : 'tildados' }} para subir }</span>
                       @if (sinExtracto(tarea.advertencia); as n) {
-                        <span class="tr-alerta">{{ n }} {{ n === 1 ? 'es liquidación bancaria' : 'son liquidaciones bancarias' }}: cargá en Xubio el extracto del banco, no la liquidación suelta.</span>
+                        <span class="tr-alerta">{{ n }} {{ n === 1 ? 'es liquidación bancaria' : 'son liquidaciones bancarias' }}: cargá en {{ esPropio(tarea.cliente) ? 'el sistema del cliente' : 'Xubio' }} el extracto del banco, no la liquidación suelta.</span>
                       }
                     </div>
                     <dl class="tr-sumas" [attr.title]="esPropio(tarea.cliente) ? null : 'Suma de lo tildado. Las notas de crédito restan.'">
@@ -339,10 +338,7 @@
   @if (vista() === 'clientes') {
   <section class="mf-panel ej-resultados" [attr.aria-labelledby]="hayTareas() ? 'tab-clientes' : 't-clientes-ej'" id="t-clientes" [attr.role]="hayTareas() ? 'tabpanel' : null" [attr.data-tour]="hayTareas() ? null : 'clientes-ej'">
     @if (!hayTareas()) {
-      <header class="ej-resultados-cab">
-        <h2 id="t-clientes-ej">Resultados por cliente</h2>
-        <p>{{ activa() ? 'Los archivos aparecen acá a medida que el bot termina cada paso.' : 'Los pasos de cada cliente y los Excel que dejó el control.' }}</p>
-      </header>
+      <h2 id="t-clientes-ej" class="sr-only">Resultados por cliente</h2>
     }
     @if (errorDescarga(); as err) { <app-alerta class="mb-2 block" nivel="error" [mensajes]="[err]" [descartable]="true" (cerrado)="errorDescarga.set(null)" /> }
     <ul class="ej-clientes">
@@ -352,6 +348,7 @@
             <summary>
               <svg class="ej-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
               <span class="ej-cliente-nombre" [title]="c.nombre">{{ c.nombre }}</span>
+              @if (activa() || !etapasBien(c.etapas)) {
               <span class="ej-etapas" [attr.aria-label]="'Pasos de ' + c.nombre">
                 @for (et of c.etapas; track et.id) {
                   <span class="ej-etapa-chip" [attr.data-estado]="et.estado" [title]="et.titulo + ': ' + textoEtapa[et.estado]">
@@ -366,104 +363,54 @@
                   </span>
                 }
               </span>
+              }
+              @if (c.archivos.length) { <span class="ej-cuantos">{{ c.archivos.length }} {{ c.archivos.length === 1 ? 'archivo' : 'archivos' }}</span> }
               <span [class]="c.insignia.clase" class="ej-pildora shrink-0"><span class="mf-punto" [class.mf-latido]="c.insignia.latido" aria-hidden="true"></span>{{ c.insignia.texto }}</span>
             </summary>
 
             <div class="ej-cliente-cuerpo">
-              <!-- Mientras corre: ARCA → Xubio (o Libro IVA, sin Xubio) → Auditoría con su estado, el paso de ahora y el avance del cliente -->
               @if (activa()) {
-                <div class="ej-cli-avance">
-                  <ol class="ej-stepper" [attr.aria-label]="'Pasos de ' + c.nombre">
-                    @for (et of c.etapas; track et.id; let n = $index) {
-                      <li class="ej-etapa" [attr.data-estado]="et.estado">
-                        <span class="ej-etapa-icono" aria-hidden="true">
-                          @switch (et.estado) {
-                            @case ('ok') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7" /></svg> }
-                            @case ('error') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg> }
-                            @case ('procesando') { <span class="ej-spinner"></span> }
-                            @case ('aviso') { ! }
-                            @case ('omitido') { – }
-                            @default { {{ n + 1 }} }
-                          }
-                        </span>
-                        <span class="ej-etapa-nombre">{{ et.titulo }}</span>
-                        <span class="ej-etapa-estado">
-                          @if (et.estado === 'procesando') { <span class="mf-punto mf-latido" aria-hidden="true"></span> }
-                          {{ textoEtapa[et.estado] }}
-                        </span>
-                      </li>
-                    }
-                  </ol>
-                  <div class="ej-cli-avance-texto" aria-live="polite">
-                    <span>
-                      @if (c.pasoActual) { Ahora: <strong>{{ c.pasoActual }}</strong> }
-                      @else if (c.origen.estado === 'pendiente') { En espera: arranca cuando termine el cliente anterior. }
-                      @else if (c.origen.estado === 'en_curso') { Preparando el siguiente paso… }
-                      @else { Terminó este cliente. }
-                    </span>
-                    <strong class="tabular-nums">{{ c.avance }}%</strong>
-                  </div>
-                  <div class="mf-barra" role="progressbar" [attr.aria-valuenow]="c.avance" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="'Avance de ' + c.nombre">
-                    <div class="mf-barra-relleno" [style.width.%]="c.avance"></div>
-                  </div>
-                </div>
+                <p class="ej-ahora" aria-live="polite">
+                  @if (c.pasoActual) { Ahora: <strong>{{ c.pasoActual }}</strong> }
+                  @else if (c.origen.estado === 'pendiente') { Arranca cuando termine el cliente anterior. }
+                  @else if (c.origen.estado === 'en_curso') { Preparando el siguiente paso… }
+                  @else { Terminó este cliente. }
+                </p>
               }
               @if (!activa() && c.pendientes) {
-                <div class="ej-cli-tareas">
-                  <span><strong>{{ c.pendientes }} {{ c.pendientes === 1 ? 'tarea' : 'tareas' }}</strong> por hacer con este cliente</span>
-                  <button type="button" class="mf-btn mf-btn-suave mf-btn-chico" (click)="verTareasDe(c.nombre)">Ver sus tareas →</button>
-                </div>
+                <button type="button" class="ej-cli-tareas" (click)="verTareasDe(c.nombre)">
+                  <strong>{{ c.pendientes }} {{ c.pendientes === 1 ? 'tarea' : 'tareas' }}</strong> por hacer con este cliente
+                  <app-icono nombre="derecha" [tam]="17" [trazo]="2.4" />
+                </button>
               }
               @for (p of c.problemas; track p.titulo) {
                 <app-alerta class="block" [nivel]="p.nivel" [titulo]="p.titulo" [mensajes]="[p.mensaje]" />
               }
 
               @if (c.archivos.length) {
-                <div class="ej-carpeta">
-                  <div class="ej-carpeta-ruta">
-                    <button type="button" class="ej-carpeta-titulo" (click)="alternarCarpeta(c.nombre)" [attr.aria-expanded]="carpetaAbierta(c.nombre)">
-                      <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" /></svg>
-                      Archivos ({{ c.archivos.length }})
-                      <span class="mf-tenue text-xs font-semibold">{{ carpetaAbierta(c.nombre) ? 'Ocultar ▴' : 'Mostrar ▾' }}</span>
-                    </button>
-                    <button type="button" class="mf-btn mf-btn-suave mf-btn-chico ml-auto" (click)="descargarTodos(c)" [disabled]="descargando() === c.indice + '/*'"
-                      title="Te pregunta en qué carpeta guardar todos los archivos del control.">
-                      {{ descargando() === c.indice + '/*' ? 'Eligiendo carpeta…' : 'Descargar todos' }}
-                    </button>
-                  </div>
-                  @if (carpetaAbierta(c.nombre)) {
-                    @for (g of c.gruposArchivos; track g.titulo) {
-                    <p class="ej-archivos-grupo">{{ g.titulo }} <span>· {{ g.archivos.length }}</span></p>
-                    <ul class="ej-archivos">
-                      @for (a of g.archivos; track a.nombre) {
-                        @let clave = c.indice + '/' + a.nombre;
-                        <li class="ej-archivo" [attr.data-tipo]="a.tipo">
-                          <span class="ej-archivo-icono" aria-hidden="true">{{ a.nombre.slice(a.nombre.lastIndexOf('.') + 1) }}</span>
-                          <span class="ej-archivo-texto">
-                            <span class="ej-archivo-nombre" [title]="a.nombre">{{ a.nombre }}</span>
-                            <span class="ej-archivo-meta">
-                              <span class="mf-badge" [class.mf-badge-ok]="a.tipo === 'auditoria'" [class.mf-badge-acento]="a.tipo === 'arca' || a.tipo === 'xubio'">{{ etiquetaDe(c.nombre, a.tipo) }}</span>
-                              <span class="tabular-nums">{{ tamanoLegible(a.tamano) }}</span>
-                            </span>
-                          </span>
-                          <span class="ej-archivo-acciones">
-                            @if (sePuedeVer(a.nombre)) {
-                              <button type="button" class="ej-archivo-btn" (click)="ver(c, a)" [attr.aria-label]="'Ver ' + a.nombre" title="Ver sin descargar">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
-                                Ver
-                              </button>
-                            }
-                            <button type="button" class="ej-archivo-btn ej-archivo-bajar" [class.ej-archivo-bajar-fuerte]="a.tipo === 'auditoria'" (click)="descargar(c, a)" [disabled]="descargando() === clave" [attr.aria-label]="'Descargar ' + a.nombre">
-                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" /></svg>
-                              {{ descargando() === clave ? 'Descargando…' : 'Descargar' }}
-                            </button>
-                          </span>
-                        </li>
-                      }
-                    </ul>
+                <ul class="ej-archivos">
+                  @for (g of c.gruposArchivos; track g.titulo) {
+                    @for (a of g.archivos; track a.nombre) {
+                      @let clave = c.indice + '/' + a.nombre;
+                      <li class="ej-archivo" [attr.data-tipo]="a.tipo">
+                        <span class="ej-archivo-icono" aria-hidden="true">{{ a.nombre.slice(a.nombre.lastIndexOf('.') + 1) }}</span>
+                        <span class="ej-archivo-nombre" [title]="a.nombre">{{ a.nombre }}</span>
+                        <span class="ej-archivo-meta">{{ etiquetaDe(c.nombre, a.tipo) }} · {{ tamanoLegible(a.tamano) }}</span>
+                        <span class="ej-archivo-acciones">
+                          @if (sePuedeVer(a.nombre)) {
+                            <button type="button" class="ej-archivo-btn" (click)="ver(c, a)" [attr.aria-label]="'Ver ' + a.nombre" title="Ver sin descargar"><app-icono nombre="ver" [tam]="17" /> Ver</button>
+                          }
+                          <button type="button" class="ej-archivo-btn ej-archivo-bajar" (click)="descargar(c, a)" [disabled]="descargando() === clave" [attr.aria-label]="'Descargar ' + a.nombre"><app-icono nombre="descargar" [tam]="17" /> {{ descargando() === clave ? 'Descargando…' : 'Descargar' }}</button>
+                        </span>
+                      </li>
                     }
                   }
-                </div>
+                </ul>
+                @if (c.archivos.length > 1) {
+                  <button type="button" class="mf-btn mf-btn-suave ej-todos" (click)="descargarTodos(c)" [disabled]="descargando() === c.indice + '/*'" title="Te pregunta en qué carpeta guardar todos los archivos del control.">
+                    <app-icono nombre="descargar" [tam]="17" /> {{ descargando() === c.indice + '/*' ? 'Eligiendo carpeta…' : 'Descargar todos' }}
+                  </button>
+                }
               } @else if (!activa() && !c.problemas.length && !c.pendientes) {
                 <p class="mf-tenue m-0 text-sm">{{ c.origen.estado === 'pendiente' ? 'Todavía no empezó.' : c.origen.estado === 'en_curso' ? 'Bajando los archivos…' : 'Sin archivos generados.' }}</p>
               }

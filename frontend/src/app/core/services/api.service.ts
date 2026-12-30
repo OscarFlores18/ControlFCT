@@ -2,8 +2,8 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, TimeoutError, catchError, firstValueFrom, throwError, timeout } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AccionPausa, Ajustes, BorradorMail, EstadoGemini, EstadoGmail, LibroPropioSubido, CambioElegido, ResultadoAplicar, Cliente, ErrorApi, ClienteEntrada, ControlesPorCliente, DetalleEjecucion, FaltantesExcel, PedidoEjecucion, ResumenEjecucion, ResultadoConversion, ArchivoSubido, ArchivoLeido, ComprobanteExtraido, LecturaExcel, Verificacion, InfoActualizacion, EstadoActualizacion, UsuarioDeLaWeb } from '../models';
-import type { BloqueRegistro } from '../../features/ejecucion/ventana-errores';
+import { AccionPausa, Ajustes, BorradorMail, EstadoGemini, EstadoGmail, LibroPropioSubido, CambioElegido, ResultadoAplicar, Cliente, ErrorApi, ClienteEntrada, GrupoClientes, ControlesPorCliente, DetalleEjecucion, FaltantesExcel, PedidoEjecucion, ResumenEjecucion, ResultadoConversion, ArchivoSubido, ArchivoLeido, ComprobanteExtraido, LecturaExcel, Verificacion, InfoActualizacion, EstadoActualizacion, UsuarioDeLaWeb } from '../models';
+import type { BloqueRegistro } from '../models';
 import type { VistaDeArchivo } from '../ui/vista-archivo';
 
 /** Los pedidos a la API, sin estado. Las pantallas usan los stores. */
@@ -15,6 +15,12 @@ export class ApiService {
   // Clientes
   clientes(): Promise<Cliente[]> {
     return firstValueFrom(this.http.get<Cliente[]>(`${this.url}/clientes`));
+  }
+  grupos(): Promise<GrupoClientes[]> {
+    return firstValueFrom(this.http.get<GrupoClientes[]>(`${this.url}/grupos`));
+  }
+  guardarGrupo(datos: { nombre: string; clientes: string[]; color: string; anterior: string }): Promise<GrupoClientes[]> {
+    return firstValueFrom(this.http.put<GrupoClientes[]>(`${this.url}/grupos`, datos).pipe(errorLegible('No se pudo guardar el grupo.')));
   }
   crearCliente(datos: ClienteEntrada): Promise<Cliente> {
     return firstValueFrom(this.http.post<Cliente>(`${this.url}/clientes`, datos));

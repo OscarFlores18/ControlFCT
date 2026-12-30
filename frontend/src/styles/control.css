@@ -1,0 +1,560 @@
+/* ---------------------------------------------------------------------------
+   Control de Facturas: el aspecto de sus cinco pantallas de todos los días.
+     Nuevo control (ct-*) · Ejecuciones (app-ejecucion) · Clientes (cl-*)
+   Subir a Xubio y Conversor llevan sus estilos en el propio componente.
+   Va después de styles/general.css (piezas comunes `mf-*`). Una sola caja por bloque: adentro
+   se separa con líneas y aire, no con más cajas.
+   --------------------------------------------------------------------------- */
+
+/* Control se ve un poco más chico que Liquidación: las mismas proporciones, entra más en la pantalla. */
+html:not([data-area='liquidacion']) { --zoom: 0.9; }
+@media (min-width: 1800px) and (min-height: 850px) { html:not([data-area='liquidacion']) { --zoom: 0.95; } }
+@media (min-width: 2300px) and (min-height: 1100px) { html:not([data-area='liquidacion']) { --zoom: 1.08; } }
+@media (min-width: 3400px) and (min-height: 1700px) { html:not([data-area='liquidacion']) { --zoom: 1.4; } }
+
+/* --- Controles ----------------------------------------------------------- */
+
+app-nuevo-control > form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.ct-grilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.ct-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--color-panel);
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+}
+.ct-error { border-color: var(--color-error); }
+
+app-nuevo-control .mf-btn-link {
+  min-height: 0;
+  padding: 0;
+  font-size: inherit;
+}
+
+/* Los grupos: cada uno con su color (--g) */
+.ct-grupos {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  max-height: 7.2rem;
+  padding: 0.8rem 1rem;
+  overflow-y: auto;
+  border-bottom: 1px solid var(--color-borde);
+  scrollbar-width: thin;
+}
+.ct-chip {
+  display: inline-flex;
+  align-items: stretch;
+  overflow: hidden;
+  border: 1px solid var(--color-borde-input);
+  border-radius: 999px;
+  background: #fff;
+}
+.ct-chip button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 0.3rem 0 1rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ct-chip button:first-child::before {
+  content: '';
+  flex: none;
+  width: 0.65rem;
+  height: 0.65rem;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: var(--g);
+}
+.ct-chip small { margin-left: 0.45rem; color: var(--color-tenue); font-size: 0.88rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.ct-chip .ct-chip-editar { padding: 0 0.85rem 0 0.45rem; color: var(--color-tenue); }
+.ct-chip .ct-chip-editar:hover { color: var(--g); }
+.ct-chip:hover { border-color: var(--g); }
+.ct-chip button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; border-radius: 999px; }
+.ct-chip.activo { border-color: var(--g); background: var(--g); color: #fff; }
+.ct-chip.activo button:first-child::before { background: #fff; }
+.ct-chip.activo :is(small, .ct-chip-editar, .ct-chip-editar:hover) { color: #fff; }
+.ct-nuevo-grupo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.5rem;
+  padding: 0 1rem 0 0.8rem;
+  border: 1px dashed var(--color-borde-input);
+  border-radius: 999px;
+  background: none;
+  color: var(--color-acento-texto);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ct-nuevo-grupo:hover { border-color: var(--color-acento); background: var(--color-acento-fondo); }
+.ct-nuevo-grupo:focus-visible { outline: 2px solid var(--color-acento); outline-offset: 1px; }
+
+/* Los clientes: una fila por cliente, se tilda tocando en cualquier parte */
+.ct-barra {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid var(--color-borde);
+}
+.ct-barra .ct-buscar { flex: 1 1 auto; min-width: 0; margin: 0; }
+.ct-barra .mf-input { width: 100%; }
+.ct-barra .mf-btn { flex: none; }
+
+.ct-filas {
+  margin: 0;
+  padding: 0;
+  max-height: 24rem;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+.ct-fila {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding-right: 1.1rem;
+  border-bottom: 1px solid #edf0f4;
+  transition: background-color 0.12s;
+}
+/* Se toca en cualquier parte de la fila, salvo el grupo. */
+.ct-fila > label {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+  min-height: 4.2rem;
+  padding: 0.5rem 0 0.5rem 1.25rem;
+  cursor: pointer;
+}
+.ct-fila:hover { background: var(--color-panel-alt); }
+.ct-fila.ct-va { background: var(--color-acento-fondo); }
+.ct-fila.ct-destacado { box-shadow: inset 4px 0 0 var(--color-aviso); }
+.ct-fila:has(.ct-tilde:focus-visible) { outline: 2px solid var(--color-acento); outline-offset: -2px; }
+.ct-tilde {
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin: 0;
+  accent-color: var(--color-acento);
+  cursor: pointer;
+}
+.ct-nombre {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ct-quien { flex: 1 1 auto; min-width: 0; }
+.ct-quien > span { display: block; }
+.ct-quien > .ct-linea { display: flex; align-items: center; gap: 0.7rem; margin-top: 0.1rem; }
+.ct-fila .ct-nombre { font-size: 1.05rem; line-height: 1.3; }
+.ct-fila .mf-badge { flex: none; }
+.ct-cuit {
+  flex: none;
+  color: var(--color-tenue);
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+.ct-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 3rem 1rem;
+  color: var(--color-tenue);
+  text-align: center;
+}
+.ct-vacio strong { color: var(--color-texto); font-size: 1.05rem; }
+
+/* La columna derecha: mes, operaciones y el botón; antes, lo que se va a ejecutar */
+.ct-bloque {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 0.75rem;
+  padding: 1rem 1.1rem;
+  border-bottom: 1px solid var(--color-borde);
+}
+.ct-bloque h2,
+.ct-elegidos h2 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+.ct-bloque fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.ct-bloque :is(.mf-input, .mf-select) { width: 100%; min-width: 0; font-weight: 600; }
+.ct-bloque-propio { background: var(--color-acento-fondo); }
+.ct-solo { display: flex; align-items: center; gap: 0.75rem; line-height: 1.3; }
+
+/* Mes · Año · Fechas: discreto, casi siempre es el mes */
+.ct-tipo { display: flex; gap: 1.1rem; margin-bottom: 0.55rem; }
+.ct-tipo label {
+  padding: 0.15rem 0;
+  border-bottom: 2px solid transparent;
+  color: var(--color-tenue);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ct-tipo label:hover { color: var(--color-texto); }
+.ct-tipo label.activo { border-color: var(--color-acento); color: var(--color-acento-texto); }
+.ct-tipo label:has(:focus-visible) { outline: 2px solid var(--color-acento); outline-offset: 2px; }
+
+.ct-mes { display: grid; grid-template-columns: 2.9rem minmax(0, 1fr) 2.9rem; gap: 0.4rem; }
+.ct-mes button {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--color-borde-input);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--color-acento-texto);
+  cursor: pointer;
+}
+.ct-mes button:hover:not(:disabled) { border-color: var(--color-acento); background: var(--color-acento-fondo); }
+.ct-mes button:focus-visible { outline: 2px solid var(--color-acento); outline-offset: 1px; }
+.ct-mes button:disabled { color: #b6bdc8; cursor: default; }
+.ct-mes .mf-input { height: 2.9rem; font-size: 1.08rem; }
+.ct-rapidos { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; margin-top: 0.45rem; }
+.ct-rapidos button {
+  min-height: 3.1rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--color-borde-input);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--color-texto);
+  font: inherit;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.ct-rapidos :is(b, small) { display: block; }
+.ct-rapidos b { font-size: 0.95rem; font-weight: 650; }
+.ct-rapidos small { color: var(--color-tenue); font-size: 0.84rem; }
+.ct-rapidos small::first-letter { text-transform: uppercase; }
+.ct-rapidos button:hover { border-color: var(--color-acento); background: var(--color-acento-fondo); }
+.ct-rapidos button:focus-visible { outline: 2px solid var(--color-acento); outline-offset: 1px; }
+.ct-rapidos button.activo { border-color: var(--color-acento); background: var(--color-acento-fondo); color: var(--color-acento-texto); }
+.ct-rapidos .activo small { color: inherit; }
+.ct-fechas { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.4rem; }
+.ct-fechas .mf-input { padding-inline: 0.5rem; font-size: 0.95rem; }
+
+.ct-ancho { display: flex; width: 100%; box-sizing: border-box; }
+.ct-ancho label { flex: 1 1 0; padding-inline: 6px; text-align: center; }
+
+.ct-nota { margin: 0; color: var(--color-suave); font-size: 0.88rem; line-height: 1.4; }
+fieldset .ct-nota { margin-top: 0.5rem; }
+.ct-nota-acento { color: var(--color-acento-texto); }
+.ct-nota-aviso { color: var(--color-aviso-texto); }
+.ct-nota-error { color: var(--color-error-texto); font-weight: 600; }
+.ct-ojo {
+  margin: 0.5rem 0 0;
+  padding: 0.5rem 0.7rem;
+  border-radius: 8px;
+  background: var(--color-aviso-suave);
+  color: var(--color-aviso-texto);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.ct-elegidos header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 4.43rem;
+  padding: 0 1.1rem;
+  border-bottom: 1px solid var(--color-borde);
+  font-size: 0.95rem;
+}
+.ct-enlaces { display: flex; gap: 1rem; white-space: nowrap; }
+.ct-num {
+  display: inline-block;
+  min-width: 1.5rem;
+  margin-left: 0.3rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 99px;
+  background: var(--color-acento-fondo);
+  color: var(--color-acento-texto);
+  font-size: 0.86rem;
+  text-align: center;
+}
+.ct-elegidos ol { margin: 0; padding: 0; overflow-y: auto; list-style: none; scrollbar-width: thin; }
+.ct-elegidos li {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 4.2rem;
+  padding: 0.5rem 0.8rem 0.5rem 1rem;
+  border-bottom: 1px solid #edf0f4;
+}
+.ct-elegidos li:hover { background: var(--color-panel-alt); }
+.ct-elegidos li.ct-activo { background: var(--color-acento-fondo); }
+.ct-elegidos li.ct-vacio { gap: 0.4rem; padding: 3rem 1rem; border: 0; background: none; }
+.ct-orden {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: var(--color-acento);
+  color: #fff;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+.ct-elegidos .ct-nombre { font-size: 1.05rem; line-height: 1.3; }
+.ct-datos { flex: 1 1 auto; min-width: 0; }
+.ct-datos > span { display: block; }
+.ct-sub { color: var(--color-tenue); font-size: 0.84rem; line-height: 1.35; }
+.ct-sub-acento { color: var(--color-acento-texto); font-weight: 600; }
+.ct-sub-aviso { color: var(--color-aviso-texto); }
+.ct-acciones { display: flex; flex: none; }
+.ct-acciones .mf-icono-btn { width: 2rem; height: 2rem; }
+/* Si la columna es angosta, con mouse, ordenar y cambiar el período aparecen al pasar por la fila; «Quitar» está siempre. */
+@media (hover: hover) and (max-width: 1599px) {
+  .ct-acciones .mf-icono-btn:not(:last-child) { width: 0; border: 0; opacity: 0; overflow: hidden; }
+  li:is(:hover, :focus-within, .ct-activo) > .ct-acciones .mf-icono-btn { width: 2rem; opacity: 1; }
+  li:is(:hover, :focus-within, .ct-activo) > .ct-acciones .mf-icono-btn:disabled { opacity: 0.3; }
+}
+
+.ct-ejecutar {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 0.6rem;
+  padding: 0.9rem 1.1rem 1.1rem;
+  margin-top: auto;
+  border-top: 1px solid var(--color-borde);
+  /* Si la columna no entra, se desplaza lo de arriba: el botón queda siempre a la vista. */
+  position: sticky;
+  bottom: 0;
+  background: #fff;
+}
+.ct-resumen { margin: 0; color: var(--color-suave); font-weight: 600; text-align: center; }
+.ct-resumen::first-letter { text-transform: uppercase; }
+.ct-boton { display: flex; align-items: center; justify-content: center; gap: 0.6rem; width: 100%; }
+.ct-boton:disabled { opacity: 1; filter: none; background: #e9edf2; color: var(--color-suave); box-shadow: none; }
+.ct-resaltar { box-shadow: inset 0 0 0 3px var(--color-acento); transition: box-shadow 0.2s; }
+
+@media (min-width: 1024px) {
+  .ct-grilla { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr) clamp(320px, calc(24vw / var(--zoom)), 420px); align-items: start; }
+}
+/* Fija al alto de la ventana: se desplazan las listas, no la página. */
+@media (min-width: 1024px) and (min-height: 600px) {
+  .mf-main > router-outlet + app-nuevo-control { flex: 1 1 0; min-height: 28rem; }
+  app-nuevo-control > form { flex: 1 1 0; min-height: 0; }
+  .ct-grilla { flex: 1 1 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; min-height: 0; }
+  .ct-card { min-height: 0; }
+  .ct-lado { overflow-y: auto; scrollbar-width: thin; }
+  .ct-filas,
+  .ct-elegidos ol { flex: 1 1 0; max-height: none; }
+}
+/* Columnas angostas: el aviso baja un renglón en vez de quedar tapado por el grupo. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .ct-quien > .ct-linea { flex-wrap: wrap; gap: 0.1rem 0.7rem; }
+}
+@media (min-width: 1024px) and (max-height: 780px) {
+  .ct-bloque { gap: 0.55rem; padding-block: 0.75rem; }
+  .ct-ejecutar { gap: 0.45rem; padding-block: 0.65rem 0.8rem; }
+}
+/* Celular: el botón queda a mano mientras se elige. */
+@media (max-width: 1023px) {
+  .ct-lado { overflow: visible; }
+  .ct-ejecutar { position: sticky; bottom: 0; background: #fff; border-radius: 0 0 14px 14px; }
+}
+@media (max-width: 560px) {
+  .ct-fila > label { gap: 0.7rem; }
+}
+
+/* --- Ejecuciones ---------------------------------------------------------- */
+
+/* El control elegido: una sola hoja, encabezado con pestañas arriba y el contenido abajo. */
+app-ejecucion .ej-detalle { gap: 0; transition: opacity 0.16s ease; }
+/* Se eligió otro: el anterior queda atenuado hasta que llega, sin vaciar la pantalla. Si llega enseguida, ni se nota. */
+app-ejecucion .ej-detalle.ej-cambiando { opacity: 0.45; transition-delay: 0.12s; cursor: progress; }
+@media (prefers-reduced-motion: reduce) { app-ejecucion .ej-detalle { transition: none; } }
+app-ejecucion .ej-detalle > .mf-panel {
+  border-radius: 0;
+  border-top-width: 0;
+  box-shadow: none;
+}
+app-ejecucion .ej-detalle > .mf-panel.ej-cab {
+  padding: 1.1rem 1.4rem !important;
+  border-top-width: 1px;
+  border-radius: 14px 14px 0 0;
+}
+app-ejecucion .ej-detalle > .mf-panel:last-of-type { border-radius: 0 0 14px 14px; }
+app-ejecucion .ej-detalle > .mf-aviso { margin-block: 0.75rem; }
+app-ejecucion .ej-cab .mf-titulo-pantalla { font-size: 1.5rem; }
+app-ejecucion .ej-cab .mf-sub { font-size: 0.95rem; }
+app-ejecucion .ej-cab .mf-btn { display: inline-flex; align-items: center; gap: 0.45rem; }
+app-ejecucion .ej-borrar { width: 2.6rem; height: 2.6rem; border-color: var(--color-borde); }
+app-ejecucion .ej-pestanas { margin: 1rem -1.4rem -1.1rem; padding: 0 0.6rem; }
+app-ejecucion .ej-pestana { padding: 0.8rem 0.8rem; font-size: 1rem; }
+
+/* Mientras corre */
+app-ejecucion .ej-vivo { padding: 0.9rem 0 0; border: 0; border-top: 1px solid var(--color-borde); border-radius: 0; background: none; }
+app-ejecucion .ej-ahora { margin: 0; color: var(--color-suave); }
+
+/* Qué hay que hacer */
+app-ejecucion .mf-panel.tr-panel { padding: 1.1rem 1.4rem 1.4rem !important; }
+app-ejecucion .tr-filtro { margin: 0 0 1rem; }
+app-ejecucion .tr-cab { gap: 0.8rem 1.5rem; }
+app-ejecucion .tr-cab .mf-btn { display: inline-flex; align-items: center; gap: 0.45rem; }
+app-ejecucion .tr-cifras { gap: 0.4rem 1.8rem; }
+app-ejecucion .tr-cifras > div { display: flex; flex-direction: row-reverse; align-items: baseline; gap: 0.45rem; }
+app-ejecucion .tr-cifras dt { font-size: 0.95rem; }
+app-ejecucion .tr-cifras dt::first-letter { text-transform: lowercase; }
+app-ejecucion .tr-cifras dd { font-size: 1.45rem; }
+app-ejecucion .tr-cifras small { font-size: 0.92rem; }
+app-ejecucion .tr-grupo { margin-top: 1.6rem; }
+app-ejecucion .tr-grupo-cab { align-items: center; min-height: 2.6rem; padding-bottom: 0.45rem; border-bottom-width: 1px; }
+app-ejecucion .tr-grupo-cab > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.7rem; }
+app-ejecucion .tr-tarea { padding: 0.8rem 0; }
+app-ejecucion .tr-faltantes { flex-wrap: nowrap; }
+app-ejecucion .tr-elegida { margin-inline: -0.7rem; padding-inline: 0.7rem; border-radius: 8px; background: var(--color-acento-fondo); }
+app-ejecucion .tr-check { accent-color: var(--color-acento); }
+app-ejecucion .tr-falt-cab { gap: 0.6rem 1.5rem; }
+app-ejecucion .tr-sumas dd { min-width: 6.5rem; }
+app-ejecucion .tr-falt-tabla { border-radius: 10px; }
+app-ejecucion .tr-falt-tabla :is(th, td) { padding: 0.5rem 0.55rem; }
+app-ejecucion .tr-falt-tabla th.tr-falt-sel { width: 2.6rem; }
+app-ejecucion .tr-falt-tabla th.tr-falt-fecha { width: 6.1rem; }
+app-ejecucion .tr-falt-tabla th.tr-falt-tipo { width: 5rem; }
+app-ejecucion .tr-falt-tabla th.tr-falt-comp { width: 11.4rem; }
+app-ejecucion .tr-falt-tabla th.tr-falt-cuit { width: 8.2rem; }
+app-ejecucion .tr-falt-tabla th.num { width: 7.6rem; }
+app-ejecucion .tr-falt-tipo-et { box-sizing: border-box; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+
+/* Clientes y archivos: una línea por cliente y otra por archivo, sin cajas adentro de cajas */
+app-ejecucion .mf-panel.ej-resultados { padding: 0 !important; overflow: hidden; }
+app-ejecucion .ej-clientes { gap: 0; }
+app-ejecucion .ej-clientes > li + li { border-top: 1px solid var(--color-borde); }
+app-ejecucion .ej-cliente,
+app-ejecucion .ej-cliente:hover,
+app-ejecucion .ej-cliente[open] { border: 0; border-radius: 0; box-shadow: none; }
+app-ejecucion .ej-cliente-error,
+app-ejecucion .ej-cliente-error[open] { box-shadow: inset 4px 0 0 var(--color-error); }
+app-ejecucion .ej-cliente > summary { min-height: 3.6rem; padding: 0.5rem 1.4rem; border-radius: 0; }
+app-ejecucion .ej-cliente > summary:hover { background: var(--color-panel-alt); }
+app-ejecucion .ej-cliente > summary:focus-visible { outline-offset: -2px; }
+app-ejecucion .ej-cuantos { flex: none; color: var(--color-tenue); font-size: 0.9rem; font-weight: 500; }
+app-ejecucion .ej-cliente-cuerpo { gap: 0.7rem; padding: 0 1.4rem 1.2rem 3.4rem; border-top: 0; }
+app-ejecucion .ej-cli-tareas {
+  justify-content: flex-start;
+  gap: 0.35rem;
+  align-self: flex-start;
+  padding: 0.45rem 0.8rem;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+app-ejecucion .ej-cli-tareas:hover { text-decoration: underline; }
+app-ejecucion .ej-cli-tareas:focus-visible { outline: 2px solid var(--color-acento); outline-offset: 2px; }
+app-ejecucion .ej-archivos { gap: 0; padding: 0; }
+app-ejecucion .ej-archivos li.ej-archivo {
+  gap: 0.8rem;
+  min-height: 3.8rem;
+  padding: 0.45rem 0;
+  border: 0;
+  border-bottom: 1px solid #edf0f4;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+app-ejecucion .ej-archivo-icono { width: 2.6rem; height: 1.6rem; border-radius: 6px; font-size: 0.68rem; }
+app-ejecucion .ej-archivo-nombre { flex: 1 1 auto; min-width: 0; font-size: 0.97rem; }
+app-ejecucion .ej-archivo-meta { flex: none; color: var(--color-tenue); font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+app-ejecucion .ej-archivo-btn { justify-content: center; gap: 0.5rem; min-height: 2.8rem; padding: 0 1.15rem; border-color: var(--color-acento); border-radius: 10px; background: #fff; color: var(--color-acento-texto); font-size: 1rem; font-weight: 650; }
+app-ejecucion .ej-archivo-btn:hover:not(:disabled) { background: var(--color-acento-fondo); color: var(--color-acento-texto); }
+app-ejecucion .ej-archivo-bajar { min-width: 9.2rem; background: var(--color-acento); color: #fff; }
+app-ejecucion .ej-archivo-bajar:hover:not(:disabled) { background: var(--color-marino); border-color: var(--color-marino); color: #fff; }
+app-ejecucion .ej-todos { display: inline-flex; align-items: center; align-self: flex-start; gap: 0.45rem; }
+
+@media (min-width: 1024px) {
+  app-ejecucion > .ej-grilla { grid-template-columns: clamp(270px, calc(21vw / var(--zoom)), 340px) minmax(0, 1fr); }
+  app-ejecucion > .ej-grilla-sola { grid-template-columns: minmax(0, 1fr); }
+  app-ejecucion .ej-detalle { padding-right: 0; border-radius: 14px; }
+}
+@media (max-width: 640px) {
+  app-ejecucion .ej-cliente-cuerpo { padding-inline: 1rem; }
+  app-ejecucion .ej-cliente > summary { padding-inline: 1rem; }
+  app-ejecucion .ej-archivos li.ej-archivo { flex-wrap: wrap; gap: 0.2rem 0.7rem; padding-block: 0.5rem; }
+  app-ejecucion .ej-archivo-nombre { flex-basis: calc(100% - 4rem); }
+  app-ejecucion .ej-archivo-meta { flex: 1 1 auto; }
+  app-ejecucion .tr-acciones { padding-left: 0; }
+  app-ejecucion .ej-pestanas { padding: 0; }
+  app-ejecucion .ej-pestana { gap: 0.4rem; padding-inline: 0.4rem; font-size: 0.9rem; }
+}
+/* Celular: primero el control; el historial, abajo. */
+@media (max-width: 1023px) {
+  app-ejecucion app-historial-lista { order: 2; }
+}
+
+/* --- Piezas comunes, más simples ------------------------------------------ */
+
+/* Los recuadros no se encienden al pasar el mouse: eso queda para lo que se puede tocar. */
+html:not([data-area='liquidacion']) .mf-panel:is(:hover, :focus-within) { border-color: var(--color-borde); }
+html:not([data-area='liquidacion']) .mf-panel { box-shadow: none; }
+.mf-segmentado label.activo { background: var(--color-acento); box-shadow: none; }
+
+/* --- Clientes (cl-*) ---------------------------------------------------------
+   La lista a todo el ancho; a la derecha, solo lo que se abre. */
+app-clientes .cl-agregar { display: inline-flex; gap: 0.6rem; }
+app-clientes .cl-card { border-radius: 14px; box-shadow: none; }
+app-clientes .cl-lista-cab { gap: 0.75rem 1.25rem; padding: 1rem 1.25rem; }
+app-clientes .cl-buscar { flex: 0 1 24rem; margin-left: 0; }
+app-clientes .cl-filtros { padding: 0; }
+app-clientes .cl-filtro { min-height: 2.25rem; background: transparent; font-size: 0.9rem; font-weight: 600; }
+app-clientes .cl-filtro:hover { background: var(--color-panel-alt); }
+app-clientes .cl-filtro.activo { border-color: var(--color-acento); background: var(--color-acento-fondo); color: var(--color-acento-texto); }
+app-clientes .cl-filtro-num, app-clientes .cl-filtro.activo .cl-filtro-num { min-width: 0; padding: 0; background: none; font-size: 0.88rem; font-weight: 500; opacity: 0.8; }
+app-clientes .cl-tabla table { font-size: 0.95rem; }
+app-clientes .cl-tabla th { font-size: 0.86rem; letter-spacing: 0; text-transform: none; color: var(--color-suave); }
+app-clientes .cl-tabla td { border-bottom-color: #edf0f4; white-space: nowrap; }
+app-clientes .cl-quien { display: flex; align-items: center; gap: 0.85rem; min-width: 0; }
+app-clientes .cl-nombre { max-width: 30rem; padding: 0; border: 0; background: none; color: var(--color-texto); font: inherit; font-size: 0.98rem; font-weight: 600; text-align: left; cursor: inherit; }
+app-clientes button.cl-nombre { cursor: pointer; }
+app-clientes button.cl-nombre:focus-visible { outline: 2px solid var(--color-acento); outline-offset: 3px; border-radius: 4px; }
+/* La CUIT va en su columna; debajo del nombre, solo cuando esa columna no entra. */
+app-clientes .cl-quien .cl-datos { display: none; }
+app-clientes .cl-falta { color: var(--color-aviso-texto); font-weight: 600; }
+app-clientes .cl-completo { display: flex; align-items: center; gap: 0.4rem; color: var(--color-tenue); }
+app-clientes .cl-completo app-icono { color: var(--color-ok); }
+app-clientes .cl-json { gap: 0.9rem; padding: 1.1rem 1.25rem 1.25rem; }
+app-clientes .cl-json-cab { align-items: center; justify-content: space-between; }
+app-clientes .cl-formas { display: flex; }
+app-clientes .cl-formas label { flex: 1 1 0; justify-content: center; text-align: center; white-space: nowrap; }
+/* Con el panel abierto la lista se angosta: quedan el nombre, la CUIT y lo que falta. */
+app-clientes .cl-grilla-con-panel :is(th, td):is(:nth-child(3), :nth-child(4)) { display: none; }
+app-clientes .cl-grilla-con-panel td[colspan] { display: table-cell; }
+@media (max-width: 640px) {
+  app-clientes .cl-quien .cl-datos { display: flex; }
+}

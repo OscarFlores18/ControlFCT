@@ -1,4 +1,4 @@
-import { Component, ElementRef, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Api } from './core/api';
 import { CuitPipe, FechaPipe, ImportePipe, MesCortoPipe, PeriodoPipe, mesAnterior, nombreMes, simple } from './core/formato';
@@ -192,6 +192,8 @@ export class Liquidaciones {
 
   protected readonly esteMes = mesAnterior(0);
   protected readonly meses = [this.esteMes, mesAnterior(1), mesAnterior(2)];
+  /** `?cliente=…`: el elegido en el buscador de la barra. */
+  readonly pedido = input<string>(undefined, { alias: 'cliente' });
   protected readonly clienteId = signal('');
   protected readonly periodo = signal(this.meses[1]);
   protected readonly futuro = computed(() => this.periodo() > this.esteMes);
@@ -224,6 +226,15 @@ export class Liquidaciones {
 
   constructor() {
     void this.traer(true);
+    effect(() => {
+      const c = this.clientes().find((x) => x.id === this.pedido());
+      if (!c) return;
+      untracked(() => {
+        this.busca.set('');
+        this.clienteId.set(c.id);
+        afterNextRender(() => this.mostrarElegido(), { injector: this.injector });
+      });
+    });
   }
 
   protected nivelDe(id: string): Nivel {

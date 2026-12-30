@@ -1,5 +1,5 @@
-<form [formGroup]="form" (ngSubmit)="ejecutar()" novalidate aria-labelledby="t-nuevo">
-  <app-encabezado id="t-nuevo" titulo="Nuevo control" [bajada]="soloPropios() ? 'Cargá el Libro IVA del sistema del cliente: el bot baja ARCA y la auditoría lo cruza con ese libro.' : 'Elegí los clientes y el período: la app baja ARCA y Xubio y arma la auditoría.'">
+<form [formGroup]="form" (ngSubmit)="ejecutar()" novalidate aria-label="Armar un control">
+  <app-encabezado titulo="Controles">
     @if (ejecucion.hayActiva()) {
       <a routerLink="/ejecuciones" class="mf-badge mf-badge-ok no-underline"><span class="mf-punto mf-latido" aria-hidden="true"></span>Control en curso · ver</a>
     }
@@ -9,328 +9,260 @@
     <app-alerta nivel="info" [mensajes]="[aviso]" [descartable]="true" (cerrado)="avisoReintento.set(null)" />
   }
 
-  <!-- A la izquierda los clientes; a la derecha el período, las operaciones y «Ejecutar», siempre a la vista. -->
-  <div class="nc-grilla">
-    <!-- 1. Clientes -->
-    <section class="nc-card" aria-labelledby="t-clientes" data-tour="clientes">
-      <header class="nc-cab">
-        <span class="nc-paso" [class.nc-paso-listo]="elegidos().length" aria-hidden="true">
-          @if (elegidos().length) { <app-icono nombre="ok" [tam]="15" [trazo]="3" /> } @else { 1 }
-        </span>
-        <div class="min-w-0 flex-1">
-          <h2 id="t-clientes">Clientes</h2>
-          <p>Tocá un cliente para sumarlo. Se controlan en el orden de la derecha.</p>
-        </div>
-        @if (sesion.puedeOperar()) { <a routerLink="/clientes" class="mf-btn-link no-underline">Administrar</a> }
+  <!-- A la izquierda los clientes, al lado los que se van a ejecutar (en orden) y a la derecha el período y el botón. -->
+  <div class="ct-grilla">
+    <section class="ct-card ct-lista" aria-labelledby="t-clientes" data-tour="clientes">
+      <header class="ct-barra">
+        <h2 id="t-clientes" class="sr-only">Clientes</h2>
+        <label class="cl-buscar ct-buscar">
+          <app-icono nombre="buscar" [tam]="18" />
+          <input class="mf-input" type="search" [formControl]="busqueda" (keydown.enter)="alEnter($event)" placeholder="Buscar cliente por nombre o CUIT" aria-label="Buscar cliente" />
+        </label>
+        <button type="button" class="mf-btn mf-btn-suave" (click)="alternarVisibles()" [disabled]="!visibles().length">{{ todosTildados() ? 'Quitar' : 'Elegir' }} {{ busqueda.value ? 'encontrados' : grupo() ? 'el grupo' : 'todos' }}</button>
       </header>
 
-      <div class="nc-listas">
-        <!-- Disponibles -->
-        <div class="nc-columna">
-          <div class="nc-columna-cab">
-            <h3>Disponibles <span>· {{ disponibles().length }}</span></h3>
-            <button type="button" class="mf-btn-link" (click)="agregarVisibles()" [disabled]="!disponibles().length">Sumar {{ busqueda.value ? 'encontrados' : 'todos' }}</button>
-          </div>
-          <div class="nc-buscador">
-            <label class="cl-buscar block">
-              <app-icono nombre="buscar" [tam]="16" />
-              <input class="mf-input" type="search" [formControl]="busqueda" (keydown.enter)="alEnter($event)" placeholder="Buscar por nombre o CUIT…" aria-label="Buscar cliente" />
-            </label>
-          </div>
-          <ul class="nc-scroll" aria-label="Clientes disponibles">
-            @for (c of disponibles(); track c.nombre) {
-              <li>
-                <button type="button" class="nc-tarjeta" [class.nc-destacado]="destacado(c.nombre)" (click)="agregar(c.nombre)" [attr.aria-label]="'Sumar ' + c.nombre">
-                  <span class="nc-foto"><app-icono nombre="persona" [tam]="24" /></span>
-                  <span class="min-w-0 flex-1">
-                    <span class="nc-nombre" [title]="c.nombre">{{ c.nombre }}</span>
-                    <span class="nc-linea">
-                      <span><b>CUIT:</b> {{ c.arca.cuit_representado ? (c.arca.cuit_representado | cuit) : '—' }}</span>
-                      @if (c.faltantes.length) { <span class="mf-badge mf-badge-aviso" [title]="'Falta: ' + c.faltantes.join(', ')">Faltan datos</span> }
-                    </span>
-                  </span>
-                  <span class="nc-sumar" aria-hidden="true">Sumar <app-icono nombre="derecha" [tam]="13" [trazo]="2.4" /></span>
-                </button>
-              </li>
-            } @empty {
-              <li class="nc-vacio">
-                @if (clientes.cargado() && !clientes.lista().length) {
-                  <strong>Todavía no cargaste clientes</strong>
-                  <span>Para controlar una empresa, primero cargá su CUIT y su clave fiscal.</span>
-                  <a routerLink="/clientes" class="mf-btn mf-btn-chico mt-1">Cargar el primero</a>
-                } @else if (clientes.cargando() && !clientes.cargado()) {
-                  Cargando clientes…
-                } @else if (busqueda.value) {
-                  <strong>Sin resultados</strong>
-                  <span>Nadie coincide con «{{ busqueda.value }}».</span>
-                } @else {
-                  <strong>Todos sumados</strong>
-                  <span>Ya están todos en la lista para procesar.</span>
-                }
-              </li>
-            }
-          </ul>
+      @if (clientes.lista().length) {
+        <div class="ct-grupos" role="group" aria-label="Grupos de clientes">
+          @for (g of grupos(); track g.nombre) {
+            @let viendo = grupo()?.nombre === g.nombre;
+            <span class="ct-chip" [class.activo]="viendo" [style.--g]="g.color">
+              <button type="button" (click)="verGrupo(g.nombre)" [attr.aria-pressed]="viendo" [title]="viendo ? 'Volver a ver todos' : 'Ver solo este grupo'">{{ g.nombre }} <small>{{ g.puestos ? g.puestos + ' de ' : '' }}{{ g.clientes.length }}</small></button>
+              <button type="button" class="ct-chip-editar" (click)="editor.editar(g.nombre)" [attr.aria-label]="'Editar el grupo ' + g.nombre" title="Editar el grupo"><app-icono nombre="editar" [tam]="15" /></button>
+            </span>
+          }
+          <button type="button" class="ct-nuevo-grupo" (click)="editor.crear()"><app-icono nombre="mas" [tam]="16" /> Nuevo grupo</button>
         </div>
+      }
 
-        <!-- A procesar -->
-        <div class="nc-columna" [class.nc-columna-error]="invalido('clientes')">
-          <div class="nc-columna-cab">
-            <h3>A procesar <span>· {{ elegidos().length }}</span><app-ayuda texto="Se controlan en este orden. Al lado de cada uno dice qué control le toca en el período (1er, 2do…): cada control nuevo guarda sus Excel en otra carpeta y no pisa los anteriores." /></h3>
-            <button type="button" class="mf-btn-link nc-link-peligro" (click)="limpiar()" [disabled]="!elegidos().length">Vaciar</button>
-          </div>
-          <ol class="nc-scroll" aria-label="Clientes a procesar, en orden">
-            @for (c of elegidos(); track c.nombre; let i = $index, primero = $first, ultimo = $last) {
-              <li class="nc-tarjeta" [class.nc-destacado]="destacado(c.nombre)" [class.nc-activo]="clienteActivo() === c.nombre"
-                (click)="verPeriodoDe(clienteActivo() === c.nombre ? null : c.nombre)" [attr.aria-current]="clienteActivo() === c.nombre ? 'true' : null"
-                [title]="clienteActivo() === c.nombre ? 'Tocá de nuevo para volver al período de todos' : 'Tocá para ver y cambiar su período y operaciones'">
-                <span class="nc-orden">{{ i + 1 }}</span>
-                <span class="nc-foto"><app-icono nombre="persona" [tam]="24" /></span>
-                <span class="min-w-0 flex-1">
-                  <span class="nc-nombre" [title]="c.nombre">{{ c.nombre }}</span>
-                  <span class="nc-linea">
-                    <span><b>CUIT:</b> {{ c.arca.cuit_representado ? (c.arca.cuit_representado | cuit) : '—' }}</span>
-                    @if (c.faltantes.length) { <span class="mf-badge mf-badge-aviso" [title]="'Falta: ' + c.faltantes.join(', ')">Faltan datos</span> }
-                    @for (e of etiquetasControl(c.nombre); track e.texto) {
-                      <span class="mf-badge" [class.mf-badge-aviso]="e.repetido" [class.mf-badge-ok]="!e.repetido" [title]="e.titulo">{{ e.texto }}</span>
-                    }
-                    @if (textoPropio(c.nombre); as propio) {
-                      <span class="mf-badge mf-badge-acento" title="Período u operaciones propios de este cliente">{{ propio }}</span>
-                    }
-                  </span>
+      <ul class="ct-filas" aria-label="Clientes">
+        @for (c of visibles(); track c.nombre) {
+          @let va = elegido(c.nombre);
+          <li class="ct-fila" [class.ct-va]="va" [class.ct-destacado]="destacado(c.nombre)">
+            <label>
+              <input type="checkbox" class="ct-tilde" [checked]="va" (change)="alternar(c.nombre)" />
+              <span class="ct-quien">
+                <span class="ct-nombre" [title]="c.nombre">{{ c.nombre }}</span>
+                <span class="ct-linea">
+                  <span class="ct-cuit">{{ c.arca.cuit_representado ? (c.arca.cuit_representado | cuit) : 'Sin CUIT' }}</span>
+                  @if (c.faltantes.length) { <span class="mf-badge mf-badge-aviso" [title]="'Falta: ' + c.faltantes.join(', ')">Faltan datos</span> }
                 </span>
-                <span class="nc-acciones">
-                  <button type="button" class="mf-icono-btn" (click)="$event.stopPropagation(); mover(i, -1)" [disabled]="primero" [attr.aria-label]="'Subir ' + c.nombre" title="Subir"><app-icono nombre="arriba" [tam]="16" /></button>
-                  <button type="button" class="mf-icono-btn" (click)="$event.stopPropagation(); mover(i, 1)" [disabled]="ultimo" [attr.aria-label]="'Bajar ' + c.nombre" title="Bajar"><app-icono nombre="abajo" [tam]="16" /></button>
-                  <button type="button" class="mf-icono-btn mf-icono-btn-peligro" (click)="$event.stopPropagation(); quitar(c.nombre)" [attr.aria-label]="'Quitar ' + c.nombre" title="Quitar"><app-icono nombre="cerrar" [tam]="15" /></button>
-                </span>
-              </li>
-            } @empty {
-              <li class="nc-vacio" [style.color]="intentado() ? 'var(--color-error-texto)' : null">
-                <strong>La lista está vacía</strong>
-                <span>Sumá clientes desde «Disponibles».<br />Con <kbd>Enter</kbd> en el buscador se suma el primero.</span>
-              </li>
+              </span>
+            </label>
+            <app-selector-grupo [cliente]="c.nombre" (nuevo)="editor.crear([c.nombre])" />
+          </li>
+        } @empty {
+          <li class="ct-vacio">
+            @if (clientes.cargado() && !clientes.lista().length) {
+              <strong>Todavía no cargaste clientes</strong>
+              <span>Para controlar una empresa, primero cargá su CUIT y su clave fiscal.</span>
+              <a routerLink="/clientes" class="mf-btn mt-1">Cargar el primero</a>
+            } @else if (clientes.cargando() && !clientes.cargado()) {
+              Cargando clientes…
+            } @else {
+              <strong>Nadie coincide con «{{ busqueda.value }}»</strong>
+              <button type="button" class="mf-btn-link" (click)="verGrupo(null)">Ver todos</button>
             }
-          </ol>
-        </div>
-      </div>
+          </li>
+        }
+      </ul>
     </section>
 
-    <!-- Columna derecha -->
-    <div class="nc-lado">
-      <div class="nc-card">
-        <div class="nc-datos">
-          <!-- Clientes sin Xubio (MATERIALES SAN FERNANDO): el Libro IVA de su sistema, a mano.
-               Va antes del período: del nombre del archivo salen la fecha y la operación. -->
-          @if (propios().length) {
-            <section aria-labelledby="t-libros" data-tour="libros" (dragover)="$event.preventDefault()" (drop)="$event.preventDefault()">
-              <header class="nc-cab">
-                <span class="nc-paso" [class.nc-paso-listo]="listo('t-libros')" aria-hidden="true">
-                  @if (listo('t-libros')) { <app-icono nombre="ok" [tam]="15" [trazo]="3" /> } @else { 2 }
-                </span>
-                <h2 id="t-libros">Libro IVA del sistema<app-ayuda lado="izquierda" texto="Estos clientes no usan Xubio: cargá o arrastrá el Excel del Libro IVA que exporta su sistema: el de Compras, el de Ventas o los dos juntos. Cuál es cada uno sale del nombre o de los comprobantes, y el período, del nombre («Libro IVA COMPRAS-msf-202611-al 24112026»). El bot baja ARCA y la auditoría lo cruza con este libro, como el programa de Control de Materiales." /></h2>
-              </header>
-              <div class="nc-cuerpo">
-                @for (c of propios(); track c.nombre) {
-                  @let cargados = librosDe(c.nombre);
-                  @let encima = libroEncima() === c.nombre;
-                  @let subiendo = subiendoLibro() === c.nombre;
-                  <!-- Todo el bloque del cliente recibe archivos: uno o los dos, cada uno se reconoce solo. -->
-                  <div role="group" [attr.aria-label]="'Libros IVA de ' + c.nombre" (dragover)="sobreLibro($event, c.nombre)" (dragleave)="salirDeLibro($event)" (drop)="soltarLibro(c.nombre, $event)">
-                    <strong class="mb-1.5 block text-sm leading-tight">{{ c.nombre }}</strong>
-                    <ul class="m-0 flex list-none flex-col gap-2 p-0">
-                      @for (x of cargados; track x.op) {
-                        <li class="nc-libro nc-libro-ok">
-                          <span class="min-w-0 flex-1">
-                            <strong class="block text-sm leading-tight">{{ x.op }}</strong>
-                            <span class="nc-libro-estado block truncate text-xs" [title]="x.libro.nombre">{{ x.libro.filas }} {{ x.libro.filas === 1 ? 'comprobante' : 'comprobantes' }} · {{ x.libro.nombre }}</span>
-                          </span>
-                          <button type="button" class="mf-icono-btn mf-icono-btn-peligro" (click)="quitarLibro(c.nombre, x.op)" [disabled]="subiendo" [attr.aria-label]="'Quitar el Libro IVA ' + x.op + ' de ' + c.nombre">✕</button>
-                        </li>
-                      }
-                      @if (cargados.length < 2 || encima || subiendo) {
-                        <li class="nc-libro" [class.nc-libro-opcional]="cargados.length" [class.nc-libro-encima]="encima">
-                          <span class="nc-libro-estado min-w-0 flex-1 text-xs">
-                            @if (encima) {
-                              Soltá uno o los dos Libros IVA
-                            } @else if (subiendo) {
-                              Leyendo el archivo…
-                            } @else if (cargados.length) {
-                              ¿También {{ cargados[0].op === 'Compras' ? 'Ventas' : 'Compras' }}? Arrastrá ese Libro IVA (opcional)
-                            } @else {
-                              Arrastrá acá uno o dos Libros IVA. Si es de Compras o de Ventas se detecta solo.
-                            }
-                          </span>
-                          <label class="mf-btn mf-btn-mini cursor-pointer" [class.mf-btn-suave]="cargados.length" [class.opacity-60]="subiendo">
-                            {{ subiendo ? 'Cargando…' : cargados.length ? 'Agregar' : 'Cargar' }}
-                            <input type="file" multiple class="sr-only" accept=".xlsx,.xls,.csv" (change)="cargarLibro(c.nombre, $event)" [disabled]="!!subiendoLibro()" [attr.aria-label]="'Cargar uno o dos Libros IVA de ' + c.nombre" />
-                          </label>
-                        </li>
-                      }
-                    </ul>
-                  </div>
+    <!-- Lo elegido, en el orden en que se controla -->
+    <section class="ct-card ct-elegidos" [class.ct-error]="invalido('clientes')" aria-labelledby="t-elegidos">
+      <header>
+        <h2 id="t-elegidos">Se van a ejecutar <span class="ct-num">{{ elegidos().length }}</span></h2>
+        <span class="ct-enlaces">
+          @if (elegidos().length > 1) { <button type="button" class="mf-btn-link" (click)="editor.crear(seleccion())" title="Para volver a elegirlos juntos de un clic">Crear grupo</button> }
+          @if (elegidos().length) { <button type="button" class="mf-btn-link" (click)="limpiar()">Vaciar</button> }
+        </span>
+      </header>
+      <ol>
+        @for (c of elegidos(); track c.nombre; let i = $index, primero = $first, ultimo = $last) {
+          @let hecho = hechoDe(c.nombre);
+          <li [class.ct-activo]="clienteActivo() === c.nombre">
+            <span class="ct-orden" aria-hidden="true">{{ i + 1 }}</span>
+            <span class="ct-datos">
+              <span class="ct-nombre" [title]="c.nombre">{{ c.nombre }}</span>
+              @if (textoPropio(c.nombre); as propio) { <span class="ct-sub ct-sub-acento">{{ propio }}</span> }
+              @if (faltaDe(c); as falta) { <span class="ct-sub ct-sub-aviso">Falta {{ falta }}: va a dar error</span> }
+              @if (hecho) {
+                <span class="ct-sub">Ya controlado · {{ hecho.texto }} <a class="mf-btn-link" [routerLink]="['/ejecuciones', hecho.id]" [attr.aria-label]="'Ver el control de ' + c.nombre">Ver</a></span>
+              } @else {
+                @for (e of etiquetasControl(c.nombre); track e.texto) {
+                  @if (e.repetido) { <span class="ct-sub" [title]="e.titulo">{{ e.texto }} de este período</span> }
                 }
-              </div>
-            </section>
-          }
-
-          <!-- Período y operaciones -->
-          <section aria-labelledby="t-parametros" data-tour="periodo">
-            <header class="nc-cab">
-              <span class="nc-paso" [class.nc-paso-listo]="listo('t-parametros')" aria-hidden="true">
-                @if (listo('t-parametros')) { <app-icono nombre="ok" [tam]="15" [trazo]="3" /> } @else { {{ propios().length ? 3 : 2 }} }
-              </span>
-              <div class="min-w-0 flex-1">
-                <h2 id="t-parametros">Período y operaciones</h2>
-                <p>Qué se baja y se compara.</p>
-              </div>
-            </header>
-            <div class="nc-cuerpo">
-              @if (elegidos().length > 1 || clienteActivo()) {
-                <div>
-                <div class="nc-para" role="tablist" aria-label="De quién es el período">
-                  <button type="button" role="tab" [attr.aria-selected]="clienteActivo() === null" [class.nc-para-activo]="clienteActivo() === null" (click)="verPeriodoDe(null)">Todos</button>
-                  @for (c of elegidos(); track c.nombre) {
-                    <button type="button" role="tab" [attr.aria-selected]="clienteActivo() === c.nombre" [class.nc-para-activo]="clienteActivo() === c.nombre"
-                      [class.nc-para-propio]="tienePropio(c.nombre)" (click)="verPeriodoDe(c.nombre)" [title]="c.nombre">{{ c.nombre }}</button>
-                  }
-                </div>
-                <p class="mf-tenue m-0 text-xs">
-                  @if (clienteActivo(); as activo) {
-                    Solo para <strong class="text-texto">{{ activo }}</strong> (los demás siguen con lo de todos).
-                    @if (tienePropio(activo)) { <button type="button" class="mf-btn-link" (click)="usarGeneral()">Usar el de todos</button> }
-                  } @else {
-                    Para todos los clientes. Tocá uno para darle otro mes u otras operaciones.
-                  }
-                </p>
-                </div>
               }
+            </span>
+            <span class="ct-acciones">
+              @if (elegidos().length > 1) {
+                <button type="button" class="mf-icono-btn" (click)="verPeriodoDe(clienteActivo() === c.nombre ? null : c.nombre)" [attr.aria-pressed]="clienteActivo() === c.nombre" [attr.aria-label]="'Otro período para ' + c.nombre" title="Darle otro período u operaciones"><app-icono nombre="calendario" [tam]="16" /></button>
+                <button type="button" class="mf-icono-btn" (click)="mover(i, -1)" [disabled]="primero" [attr.aria-label]="'Subir ' + c.nombre" title="Controlar antes"><app-icono nombre="arriba" [tam]="16" /></button>
+                <button type="button" class="mf-icono-btn" (click)="mover(i, 1)" [disabled]="ultimo" [attr.aria-label]="'Bajar ' + c.nombre" title="Controlar después"><app-icono nombre="abajo" [tam]="16" /></button>
+              }
+              <button type="button" class="mf-icono-btn mf-icono-btn-peligro" (click)="quitar(c.nombre)" [attr.aria-label]="'Quitar ' + c.nombre" title="Quitar"><app-icono nombre="cerrar" [tam]="15" /></button>
+            </span>
+          </li>
+        } @empty {
+          <li class="ct-vacio"><strong>Todavía no elegiste a nadie</strong><span>Tocá un cliente de la izquierda y aparece acá.</span></li>
+        }
+      </ol>
+    </section>
 
-              <fieldset class="m-0 border-0 p-0" formGroupName="periodo">
-                <legend class="mf-campo-etiqueta">Período<app-ayuda texto="Mes completo es lo normal. Si el mes no terminó, se baja hasta hoy. Un mes que todavía no empezó no se puede elegir." /></legend>
-                <div class="mf-segmentado nc-ancho" role="radiogroup" aria-label="Tipo de período">
-                  @for (t of tiposPeriodo; track t.id) {
-                    <label [class.activo]="modo() === t.id"><input type="radio" formControlName="modo" [value]="t.id" class="sr-only" />{{ t.texto }}</label>
-                  }
-                </div>
-                <div class="mt-2 flex flex-wrap items-center gap-2">
-                  @if (modo() === 'mes') {
-                    <input class="mf-input !w-full" type="month" [max]="mesActualIso" formControlName="mes" aria-label="Mes" [attr.aria-invalid]="invalido('periodo.mes') || form.controls.periodo.hasError('periodoFuturo')" />
-                    <!-- Ancho fijo y renglón propio: los atajos no se mueven al cambiar de mes -->
-                    <div class="nc-meses-rapidos">
-                      @for (m of mesesRapidos; track m.valor) {
-                        <button type="button" class="mf-btn mf-btn-suave mf-btn-mini" [class.mf-btn-elegido]="valor().periodo?.mes === m.valor" (click)="elegirMes(m.valor)">{{ m.texto }}</button>
+    <!-- El período y el botón -->
+    <div class="ct-card ct-lado">
+      <!-- Clientes sin Xubio (MATERIALES SAN FERNANDO): el Libro IVA de su sistema, a mano.
+           Va antes del período: del nombre del archivo salen la fecha y la operación. -->
+      @if (propios().length) {
+        <section class="ct-bloque" aria-labelledby="t-libros" data-tour="libros" (dragover)="$event.preventDefault()" (drop)="$event.preventDefault()">
+          <h2 id="t-libros">Libro IVA del sistema<app-ayuda lado="izquierda" texto="Estos clientes no usan Xubio: cargá o arrastrá el Excel del Libro IVA que exporta su sistema: el de Compras, el de Ventas o los dos juntos. Cuál es cada uno sale del nombre o de los comprobantes, y el período, del nombre («Libro IVA COMPRAS-msf-202611-al 24112026»). El bot baja ARCA y la auditoría lo cruza con este libro, como el programa de Control de Materiales." /></h2>
+          @for (c of propios(); track c.nombre) {
+            @let cargados = librosDe(c.nombre);
+            @let encima = libroEncima() === c.nombre;
+            @let subiendo = subiendoLibro() === c.nombre;
+            <!-- Todo el bloque del cliente recibe archivos: uno o los dos, cada uno se reconoce solo. -->
+            <div role="group" [attr.aria-label]="'Libros IVA de ' + c.nombre" (dragover)="sobreLibro($event, c.nombre)" (dragleave)="salirDeLibro($event)" (drop)="soltarLibro(c.nombre, $event)">
+              @if (elegidos().length > 1) { <strong class="mb-1.5 block text-sm leading-tight">{{ c.nombre }}</strong> }
+              <ul class="m-0 flex list-none flex-col gap-2 p-0">
+                @for (x of cargados; track x.op) {
+                  <li class="ct-libro ct-libro-ok">
+                    <span class="min-w-0 flex-1">
+                      <strong class="block text-sm leading-tight">{{ x.op }}</strong>
+                      <span class="ct-libro-estado block truncate text-xs" [title]="x.libro.nombre">{{ x.libro.filas }} {{ x.libro.filas === 1 ? 'comprobante' : 'comprobantes' }} · {{ x.libro.nombre }}</span>
+                    </span>
+                    <button type="button" class="mf-icono-btn mf-icono-btn-peligro" (click)="quitarLibro(c.nombre, x.op)" [disabled]="subiendo" [attr.aria-label]="'Quitar el Libro IVA ' + x.op + ' de ' + c.nombre"><app-icono nombre="cerrar" [tam]="15" /></button>
+                  </li>
+                }
+                @if (cargados.length < 2 || encima || subiendo) {
+                  <li class="ct-libro" [class.ct-libro-opcional]="cargados.length" [class.ct-libro-encima]="encima">
+                    <span class="ct-libro-estado min-w-0 flex-1 text-xs">
+                      @if (encima) {
+                        Soltá uno o los dos Libros IVA
+                      } @else if (subiendo) {
+                        Leyendo el archivo…
+                      } @else if (cargados.length) {
+                        ¿También {{ cargados[0].op === 'Compras' ? 'Ventas' : 'Compras' }}? Arrastralo (opcional)
+                      } @else {
+                        Arrastrá acá uno o los dos Libros IVA
                       }
-                    </div>
-                  } @else if (modo() === 'anio') {
-                    <select class="mf-select !w-full" formControlName="anio" aria-label="Año" [attr.aria-invalid]="invalido('periodo.anio')">
-                      <option value="" disabled>Año…</option>
-                      @for (a of anios; track a) { <option [value]="a">{{ a }}</option> }
-                    </select>
-                  } @else {
-                    <input class="mf-input nc-fecha" type="date" [max]="hoyIso" formControlName="desde" aria-label="Desde" [attr.aria-invalid]="invalido('periodo.desde') || form.controls.periodo.hasError('rangoInvertido') || form.controls.periodo.hasError('periodoFuturo')" />
-                    <span class="mf-tenue">a</span>
-                    <input class="mf-input nc-fecha" type="date" [max]="hoyIso" formControlName="hasta" aria-label="Hasta" [attr.aria-invalid]="invalido('periodo.hasta') || form.controls.periodo.hasError('rangoInvertido')" />
-                  }
-                </div>
-                @if (propios().length && periodoDelLibro(); as del) {
-                  <p class="m-0 mt-1.5 text-xs font-semibold text-acento">{{ del }}</p>
-                  @if (avisoFechasLibros(); as ojo) { <p class="nc-ojo" role="status">{{ ojo }}</p> }
-                }
-                @if (avisoPeriodo(); as av) {
-                  <app-alerta class="mt-2" nivel="aviso" [mensajes]="[av]" [descartable]="true" (cerrado)="avisoPeriodo.set(null)" />
-                }
-                @if (explicacionPeriodo(); as ex) {
-                  <div class="mt-1.5 text-xs" aria-live="polite">
-                    @if (ex.error) {
-                      <p class="m-0 font-semibold" style="color: var(--color-error)">{{ ex.error }}</p>
-                    } @else {
-                      <p class="m-0 mf-tenue">{{ ex.texto }}</p>
-                      @for (a of ex.avisos; track a) { <p class="m-0" style="color: var(--color-aviso-texto)">{{ a }}</p> }
-                    }
-                  </div>
-                }
-              </fieldset>
-
-              <fieldset class="m-0 border-0 p-0">
-                <legend class="mf-campo-etiqueta">Operaciones<app-ayuda texto="Ventas: Mis Comprobantes Emitidos contra el Libro IVA Ventas. Compras: Recibidos contra el Libro IVA Compras." /></legend>
-                @if (operacionesAutomaticas()) {
-                  <p class="m-0 text-sm">
-                    @if (textoOperaciones(); as ops) { <strong class="text-texto">{{ ops }}</strong>&ngsp;<span class="mf-tenue text-xs">según los Libros IVA cargados</span> }
-                    @else { <span class="mf-tenue text-xs">Salen solas de los Libros IVA que cargues.</span> }
-                  </p>
-                } @else {
-                <div class="mf-segmentado nc-ancho" [class.mf-segmentado-invalido]="invalido('operaciones')" role="radiogroup" aria-label="Operaciones a controlar">
-                  @for (o of opcionesOperaciones; track o.id) {
-                    <label [class.activo]="operacion() === o.id">
-                      <input type="radio" name="operaciones" class="sr-only" [checked]="operacion() === o.id" (change)="elegirOperacion(o.id)" />{{ o.texto }}
+                    </span>
+                    <label class="mf-btn mf-btn-mini cursor-pointer" [class.mf-btn-suave]="cargados.length" [class.opacity-60]="subiendo">
+                      {{ subiendo ? 'Cargando…' : cargados.length ? 'Agregar' : 'Cargar' }}
+                      <input type="file" multiple class="sr-only" accept=".xlsx,.xls,.csv" (change)="cargarLibro(c.nombre, $event)" [disabled]="!!subiendoLibro()" [attr.aria-label]="'Cargar uno o dos Libros IVA de ' + c.nombre" />
                     </label>
-                  }
-                </div>
+                  </li>
                 }
-              </fieldset>
+              </ul>
+            </div>
+          }
+        </section>
+      }
 
-              @let hechos = yaHechos();
-              @if (hechos.length) {
-                <div class="nc-hechos" role="status">
-                  <strong>{{ hechos.length === 1 ? 'Ya hay un control de ese mes' : hechos.length + ' clientes ya tienen un control de ese mes' }}</strong>
-                  <ul>
-                    @for (h of verTodosHechos() ? hechos : hechos.slice(0, 3); track h.cliente) {
-                      <li><span class="nc-hechos-cliente">{{ h.cliente }}</span> · {{ h.texto }} <a class="mf-btn-link" [routerLink]="['/ejecuciones', h.id]" [attr.aria-label]="'Ver el control de ' + h.cliente">Ver</a></li>
-                    }
-                  </ul>
-                  @if (hechos.length > 3) {
-                    <button type="button" class="mf-btn-link" (click)="verTodosHechos.set(!verTodosHechos())">{{ verTodosHechos() ? 'Ver menos' : 'Ver los ' + hechos.length }}</button>
-                  }
-                </div>
+      <!-- Período y operaciones: de todos o, si se tocó «Otro período» en un cliente, solo de ese -->
+      <section class="ct-bloque" [class.ct-bloque-propio]="clienteActivo()" aria-labelledby="t-parametros" data-tour="periodo">
+        <h2 id="t-parametros" class="sr-only">Período y operaciones</h2>
+        @if (clienteActivo(); as activo) {
+          <div class="ct-solo" role="status">
+            <span class="min-w-0 flex-1">Solo para <strong>{{ activo }}</strong></span>
+            @if (tienePropio(activo)) { <button type="button" class="mf-btn-link" (click)="usarGeneral()">Igual que todos</button> }
+            <button type="button" class="mf-btn mf-btn-mini" (click)="verPeriodoDe(null)">Listo</button>
+          </div>
+        }
+        <fieldset formGroupName="periodo">
+          <legend class="sr-only">Período</legend>
+          <div class="ct-tipo" role="radiogroup" aria-label="Tipo de período">
+            @for (t of tiposPeriodo; track t.id) {
+              <label [class.activo]="modo() === t.id"><input type="radio" formControlName="modo" [value]="t.id" class="sr-only" />{{ t.texto }}</label>
+            }
+          </div>
+          @if (modo() === 'mes') {
+            <div class="ct-mes">
+              <button type="button" (click)="correrMes(-1)" aria-label="Un mes antes" title="Un mes antes"><app-icono nombre="derecha" class="rotate-180" [tam]="20" [trazo]="2.4" /></button>
+              <input class="mf-input" type="month" [max]="mesActualIso" formControlName="mes" aria-label="Mes" [attr.aria-invalid]="invalido('periodo.mes') || form.controls.periodo.hasError('periodoFuturo')" />
+              <button type="button" (click)="correrMes(1)" [disabled]="(valor().periodo?.mes ?? '') >= mesActualIso" aria-label="Un mes después" title="Un mes después"><app-icono nombre="derecha" [tam]="20" [trazo]="2.4" /></button>
+            </div>
+            <div class="ct-rapidos" role="group" aria-label="Meses de siempre">
+              @for (m of mesesRapidos; track m.valor) {
+                @let puesto = valor().periodo?.mes === m.valor;
+                <button type="button" [class.activo]="puesto" [attr.aria-pressed]="puesto" (click)="elegirMes(m.valor)"><b>{{ m.texto }}</b><small>{{ m.nombre }}</small></button>
               }
             </div>
-          </section>
-
-          <!-- Xubio: solo si a algún cliente le falta la credencial de la API -->
-          @if (sinXubio().length) {
-            <section id="t-xubio" class="nc-cuerpo" aria-label="Credencial de Xubio">
-              <app-alerta titulo="Falta la credencial de la API de Xubio" [mensajes]="sinXubio()" orden="Cargá el Client ID y el Secret ID en Clientes" accion="Ir a Clientes" (accionar)="irAClientes()" />
-            </section>
+          } @else if (modo() === 'anio') {
+            <select class="mf-select" formControlName="anio" aria-label="Año" [attr.aria-invalid]="invalido('periodo.anio')">
+              <option value="" disabled>Elegí el año…</option>
+              @for (a of anios; track a) { <option [value]="a">{{ a }}</option> }
+            </select>
+          } @else {
+            <div class="ct-fechas">
+              <input class="mf-input" type="date" [max]="hoyIso" formControlName="desde" aria-label="Desde" [attr.aria-invalid]="invalido('periodo.desde') || form.controls.periodo.hasError('rangoInvertido') || form.controls.periodo.hasError('periodoFuturo')" />
+              <span class="mf-tenue">al</span>
+              <input class="mf-input" type="date" [max]="hoyIso" formControlName="hasta" aria-label="Hasta" [attr.aria-invalid]="invalido('periodo.hasta') || form.controls.periodo.hasError('rangoInvertido')" />
+            </div>
           }
-        </div>
+          @if (propios().length && periodoDelLibro(); as del) {
+            @if (libroDeOtroPeriodo()) { <p class="ct-ojo" role="status">Ojo: elegiste otro período. {{ del.replace('Tomado del', 'El').replace(': del ', ' es del ') }}</p> }
+            @else { <p class="ct-nota ct-nota-acento">{{ del }}</p> }
+            @if (avisoFechasLibros(); as ojo) { <p class="ct-ojo" role="status">{{ ojo }}</p> }
+          }
+          @if (avisoPeriodo(); as av) {
+            <app-alerta class="mt-2" nivel="aviso" [mensajes]="[av]" [descartable]="true" (cerrado)="avisoPeriodo.set(null)" />
+          }
+          <!-- Solo cuando hay algo para avisar: el mes completo de siempre no necesita explicación -->
+          @if (explicacionPeriodo(); as ex) {
+            <div aria-live="polite">
+              @if (ex.error) { <p class="ct-nota ct-nota-error">{{ ex.error }}</p> }
+              @for (a of ex.avisos; track a) { <p class="ct-nota ct-nota-aviso">{{ a }}</p> }
+            </div>
+          }
+        </fieldset>
 
-        <!-- Ejecutar: qué se va a hacer y qué falta -->
-        <div class="nc-ejecutar" data-tour="ejecutar">
-          <div class="nc-cuenta">
-            <span>
-              <small>{{ faltan().length ? 'Falta completar' : 'Listo para ejecutar' }}</small>
-              <strong>{{ elegidos().length }}</strong>&ngsp;<span class="mf-tenue">{{ elegidos().length === 1 ? 'cliente' : 'clientes' }}</span>
-            </span>
-            @if (resumen()) { <span class="mf-badge mf-badge-acento">{{ resumen() }}</span> }
+        @if (operacionesAutomaticas()) {
+          <p class="ct-nota">
+            @if (textoOperaciones(); as ops) { <strong class="text-texto">{{ ops }}</strong>, según los Libros IVA cargados. }
+            @else { Compras o Ventas sale solo de los Libros IVA que cargues. }
+          </p>
+        } @else {
+          <div class="mf-segmentado ct-ancho" [class.mf-segmentado-invalido]="invalido('operaciones')" role="radiogroup" aria-label="Operaciones a controlar">
+            @for (o of opcionesOperaciones; track o.id) {
+              <label [class.activo]="operacion() === o.id">
+                <input type="radio" name="operaciones" class="sr-only" [checked]="operacion() === o.id" (change)="elegirOperacion(o.id)" />{{ o.texto }}
+              </label>
+            }
           </div>
-          <ul class="nc-pasos" aria-label="Qué falta para ejecutar">
-            @for (p of pasos(); track p.texto) {
-              <li>
-                <button type="button" [class.listo]="p.listo" [class.nc-falta-fuerte]="!p.listo && intentado()" (click)="irA(p.seccion)">
-                  <span class="nc-check">@if (p.listo) { <app-icono nombre="ok" [tam]="12" [trazo]="3.5" /> }</span>
-                  {{ p.texto }}<span class="sr-only">{{ p.listo ? ': listo' : ': falta' }}</span>
-                </button>
-              </li>
-            }
-          </ul>
-          @for (e of erroresPropios(); track e) {
-            <p class="nc-falta-fuerte m-0 text-xs">⚠ {{ e }}</p>
+        }
+      </section>
+
+      <!-- Ejecutar: si falta algo, dice qué y lleva hasta ahí -->
+      <div class="ct-ejecutar" data-tour="ejecutar">
+        @if (ningunoConXubio()) {
+          <section id="t-xubio" aria-label="Credencial de Xubio">
+            <app-alerta titulo="Falta la credencial de la API de Xubio" [mensajes]="sinXubio()" orden="Cargá el Client ID y el Secret ID en Clientes" accion="Ir a Clientes" (accionar)="irAClientes()" />
+          </section>
+        }
+        @for (e of erroresPropios(); track e) { <p class="ct-nota ct-nota-error">{{ e }}</p> }
+        @if (incompletos().length && incompletos().length < elegidos().length) {
+          <p class="ct-nota ct-nota-aviso">
+            {{ incompletos().length === 1 ? '1 cliente tiene' : incompletos().length + ' clientes tienen' }} datos incompletos.
+            <button type="button" class="mf-btn-link" (click)="sacarIncompletos()">Sacarlo{{ incompletos().length === 1 ? '' : 's' }}</button>
+          </p>
+        }
+        <p class="ct-resumen" [class.ct-nota-error]="faltan().length && intentado()" aria-live="polite">
+          @let f = faltan()[0];
+          @if (f && f.seccion !== 't-xubio') {
+            Falta: <button type="button" class="mf-btn-link" (click)="irA(f.seccion)">{{ conMinuscula(f.texto) }}</button>
+          } @else {
+            {{ resumen() }}
           }
-          @if (incompletos().length) {
-            <p class="nc-incompletos m-0 text-xs">
-              ⚠ {{ incompletos().length === 1 ? '1 cliente tiene' : incompletos().length + ' clientes tienen' }} datos incompletos: va{{ incompletos().length === 1 ? '' : 'n' }} a fallar.
-              <button type="button" class="mf-btn-link" (click)="sacarIncompletos()">Sacarlo{{ incompletos().length === 1 ? '' : 's' }}</button>
-            </p>
+        </p>
+        <button type="submit" class="mf-btn mf-btn-grande ct-boton" [disabled]="ejecucion.enviando() || ejecucion.hayActiva() || !perspectiva.canEdit()" [attr.title]="perspectiva.motivoBloqueo() ?? 'Atajo: Ctrl + Enter'" [attr.aria-busy]="ejecucion.enviando() || ejecucion.hayActiva()">
+          @if (ejecucion.enviando() || ejecucion.hayActiva()) {
+            <span class="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true"></span>
           }
-          <button type="submit" class="mf-btn nc-boton inline-flex items-center justify-center gap-2" [disabled]="ejecucion.enviando() || ejecucion.hayActiva() || !perspectiva.canEdit()" [attr.title]="perspectiva.motivoBloqueo()" [attr.aria-busy]="ejecucion.enviando() || ejecucion.hayActiva()">
-            @if (ejecucion.enviando() || ejecucion.hayActiva()) {
-              <span class="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true"></span>
-            }
-            {{ ejecucion.enviando() ? 'Iniciando…' : ejecucion.hayActiva() ? 'Control en curso…' : 'Ejecutar control' }}
-          </button>
-          <span class="nc-atajo mf-tenue" aria-hidden="true">Atajo: <kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
-        </div>
+          {{ ejecucion.enviando() ? 'Iniciando…' : ejecucion.hayActiva() ? 'Control en curso…' : elegidos().length ? 'Controlar ' + elegidos().length + (elegidos().length === 1 ? ' cliente' : ' clientes') : 'Ejecutar control' }}
+        </button>
       </div>
     </div>
   </div>
 </form>
+
+<!-- Fuera del formulario: tiene el suyo -->
+<app-editor-grupo #editor />

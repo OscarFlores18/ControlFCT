@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-const titulo = (pantalla: string) => `${pantalla} · Control de Facturas`;
+const titulo = (pantalla: string) => `${pantalla} · Liquidación`;
 
 export const RUTAS_LIQUIDACION: Routes = [
   {
@@ -8,7 +8,7 @@ export const RUTAS_LIQUIDACION: Routes = [
     loadComponent: () => import('./seccion').then((m) => m.SeccionLiquidacion),
     children: [
       { path: 'liquidaciones', title: titulo('Liquidaciones'), loadComponent: () => import('./liquidaciones').then((m) => m.Liquidaciones) },
-      { path: 'liquidaciones/:id', title: titulo('Liquidación'), loadComponent: () => import('./liquidacion').then((m) => m.PantallaLiquidacion) },
+      { path: 'liquidaciones/:id', title: 'Liquidación del mes', loadComponent: () => import('./liquidacion').then((m) => m.PantallaLiquidacion) },
       { path: 'proyecciones', title: titulo('Proyecciones de IVA'), loadComponent: () => import('./proyecciones').then((m) => m.Proyecciones) },
       { path: 'proyecciones/:id', title: titulo('Proyección de IVA'), loadComponent: () => import('./proyeccion').then((m) => m.PantallaProyeccion) },
       { path: 'provision', title: titulo('Provisión de IIBB'), loadComponent: () => import('./provision').then((m) => m.PantallaProvision) },

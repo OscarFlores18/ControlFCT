@@ -17,7 +17,7 @@
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
             "assets": [{ "glob": "**/*", "input": "public" }],
-            "styles": ["src/styles.css", "src/styles-liquidacion.css"],
+            "styles": ["src/styles/general.css", "src/styles/control.css", "src/styles/liquidacion.css"],
             "allowedCommonJsDependencies": ["sweetalert2"]
           },
           "configurations": {

@@ -33,7 +33,7 @@ function dentro(centro: number, foto: number, marco: number): number {
   styles: `
     :host { display: block; position: relative; height: 100%; background: var(--color-panel-alt); }
     .vi-marco { position: relative; height: 100%; overflow: hidden; touch-action: none; cursor: grab; outline: none; user-select: none; -webkit-user-select: none; }
-    .vi-marco:focus-visible { box-shadow: inset 0 0 0 2px #1d4ed8; }
+    .vi-marco:focus-visible { box-shadow: inset 0 0 0 2px var(--color-acento-fuerte); }
     .vi-marco.arrastrando { cursor: grabbing; }
     .vi-lienzo { position: relative; transform-origin: center center; will-change: transform; }
     .vi-lienzo img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
@@ -44,25 +44,25 @@ function dentro(centro: number, foto: number, marco: number): number {
     .vi-num { position: absolute; top: calc(4px / var(--z)); left: calc(4px / var(--z)); min-width: calc(20px / var(--z)); height: calc(20px / var(--z)); padding: 0 calc(5px / var(--z)); box-sizing: border-box; border-radius: calc(10px / var(--z)); background: #16a34a; color: #fff; font: 600 calc(12px / var(--z)) / calc(20px / var(--z)) system-ui, sans-serif; text-align: center; }
     .aviso > .vi-num { background: #d97706; }
     .error > .vi-num { background: #dc2626; }
-    .activo > .vi-num { background: #1d4ed8; }
+    .activo > .vi-num { background: var(--color-acento-fuerte); }
     /* El recuadro para leer: un «foco» sobre la foto (lo de afuera, apenas oscurecido), con
        borde limpio, esquinas en L para agrandarlo, su etiqueta arriba y «Leer» abajo. Los
        tamaños van divididos por el zoom para verse siempre iguales. */
     .vi-recuadro { --u: calc(1px / var(--z)); position: absolute; box-sizing: border-box; border: calc(2 * var(--u)) solid #fff; border-radius: calc(6 * var(--u));
-      box-shadow: 0 0 0 calc(1.5 * var(--u)) #2563eb, 0 0 0 calc(200vmax * var(--u)) rgba(15, 23, 42, .32); cursor: move; outline: none; touch-action: none; transition: box-shadow .15s; }
-    .vi-recuadro:hover, .vi-recuadro:focus-visible, .vi-recuadro.tomado { box-shadow: 0 0 0 calc(2.5 * var(--u)) #2563eb, 0 0 0 calc(200vmax * var(--u)) rgba(15, 23, 42, .4); }
-    .vi-asa { position: absolute; width: calc(22 * var(--u)); height: calc(22 * var(--u)); box-sizing: border-box; border: calc(4 * var(--u)) solid #2563eb; filter: drop-shadow(0 0 calc(1 * var(--u)) rgba(255, 255, 255, .95)); }
+      box-shadow: 0 0 0 calc(1.5 * var(--u)) var(--color-acento), 0 0 0 calc(200vmax * var(--u)) rgba(15, 23, 42, .32); cursor: move; outline: none; touch-action: none; transition: box-shadow .15s; }
+    .vi-recuadro:hover, .vi-recuadro:focus-visible, .vi-recuadro.tomado { box-shadow: 0 0 0 calc(2.5 * var(--u)) var(--color-acento), 0 0 0 calc(200vmax * var(--u)) rgba(15, 23, 42, .4); }
+    .vi-asa { position: absolute; width: calc(22 * var(--u)); height: calc(22 * var(--u)); box-sizing: border-box; border: calc(4 * var(--u)) solid var(--color-acento); filter: drop-shadow(0 0 calc(1 * var(--u)) rgba(255, 255, 255, .95)); }
     .vi-asa::after { content: ''; position: absolute; inset: calc(-10 * var(--u)); }
     .vi-asa.nw { left: calc(-6 * var(--u)); top: calc(-6 * var(--u)); border-right: 0; border-bottom: 0; border-top-left-radius: calc(8 * var(--u)); cursor: nwse-resize; }
     .vi-asa.ne { right: calc(-6 * var(--u)); top: calc(-6 * var(--u)); border-left: 0; border-bottom: 0; border-top-right-radius: calc(8 * var(--u)); cursor: nesw-resize; }
     .vi-asa.sw { left: calc(-6 * var(--u)); bottom: calc(-6 * var(--u)); border-right: 0; border-top: 0; border-bottom-left-radius: calc(8 * var(--u)); cursor: nesw-resize; }
     .vi-asa.se { right: calc(-6 * var(--u)); bottom: calc(-6 * var(--u)); border-left: 0; border-top: 0; border-bottom-right-radius: calc(8 * var(--u)); cursor: nwse-resize; }
     .vi-etiqueta { position: absolute; left: calc(-2 * var(--u)); bottom: calc(100% + 8 * var(--u)); display: inline-flex; align-items: center; gap: calc(6 * var(--u)); padding: calc(4 * var(--u)) calc(10 * var(--u));
-      border-radius: 999px; background: #2563eb; color: #fff; font: 600 calc(12 * var(--u)) / 1.2 system-ui, sans-serif; white-space: nowrap; box-shadow: 0 calc(2 * var(--u)) calc(8 * var(--u)) rgba(15, 23, 42, .3); pointer-events: none; }
-    .vi-etiqueta .n { display: inline-grid; place-items: center; min-width: calc(18 * var(--u)); height: calc(18 * var(--u)); border-radius: 999px; background: var(--color-panel); color: #2563eb; font-size: calc(11 * var(--u)); }
+      border-radius: 999px; background: var(--color-acento); color: #fff; font: 600 calc(12 * var(--u)) / 1.2 system-ui, sans-serif; white-space: nowrap; box-shadow: 0 calc(2 * var(--u)) calc(8 * var(--u)) rgba(15, 23, 42, .3); pointer-events: none; }
+    .vi-etiqueta .n { display: inline-grid; place-items: center; min-width: calc(18 * var(--u)); height: calc(18 * var(--u)); border-radius: 999px; background: var(--color-panel); color: var(--color-acento); font-size: calc(11 * var(--u)); }
     .vi-leer { position: absolute; left: 50%; top: calc(100% + 10 * var(--u)); transform: translateX(-50%); display: inline-flex; align-items: center; gap: calc(6 * var(--u)); padding: calc(7 * var(--u)) calc(14 * var(--u));
-      border: 0; border-radius: 999px; background: #2563eb; color: #fff; font: 600 calc(13 * var(--u)) / 1 system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-shadow: 0 calc(4 * var(--u)) calc(14 * var(--u)) rgba(15, 23, 42, .35); }
-    .vi-leer:hover { background: #1d4ed8; }
+      border: 0; border-radius: 999px; background: var(--color-acento); color: #fff; font: 600 calc(13 * var(--u)) / 1 system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-shadow: 0 calc(4 * var(--u)) calc(14 * var(--u)) rgba(15, 23, 42, .35); }
+    .vi-leer:hover { background: var(--color-acento-fuerte); }
     /* Pegado al borde de la foto: la etiqueta y el botón van por dentro del recuadro. */
     .vi-recuadro.arriba .vi-etiqueta { bottom: auto; top: calc(8 * var(--u)); left: calc(8 * var(--u)); }
     .vi-recuadro.abajo .vi-leer { top: auto; bottom: calc(12 * var(--u)); }

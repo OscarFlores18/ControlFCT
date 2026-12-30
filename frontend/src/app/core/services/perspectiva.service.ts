@@ -93,8 +93,3 @@ export const soloAdministrador: CanActivateFn = () => inject(SesionService).admi
 
 /** Nuevo control no existe para quien solo mira: va a Ejecuciones. */
 export const soloAccesoTotal: CanActivateFn = () => inject(PerspectivaService).canEdit() || inject(Router).parseUrl('/ejecuciones');
-
-/** La pantalla de inicio según la perspectiva. */
-export function inicioSegunPerspectiva(): string {
-  return inject(PerspectivaService).canEdit() ? 'control' : 'ejecuciones';
-}

@@ -1,7 +1,7 @@
-import { Component, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { periodoLegible, tamanoLegible } from '../../core/fechas';
-import { Advertencia, ArchivoGenerado, ClienteEjecucion, Corregido, FilaFaltanteExcel, PasoEjecucion, Subido, estaActiva, mensajeDeError } from '../../core/models';
+import { Advertencia, ArchivoGenerado, ClienteEjecucion, Corregido, DetalleEjecucion, FilaFaltanteExcel, PasoEjecucion, Subido, estaActiva, mensajeDeError } from '../../core/models';
 import { cantidadAr, importeAr, pesosAr } from '../../core/formato';
 import { descargarBlob, guardarEnCarpeta, nombreCarpeta, puedeElegirCarpeta } from '../../core/descargar';
 import { Reintento, reintentoDe } from '../../core/reintento';
@@ -14,33 +14,22 @@ import { Encabezado } from '../../core/ui/encabezado';
 import { AlertasService } from '../../core/ui/alertas.service';
 import { ToastService } from '../../core/ui/toast';
 import { VistaArchivo, VistaDeArchivo } from '../../core/ui/vista-archivo';
-import {
-  ContextoVentana,
-  FaltantesDelExcel,
-  HojasExcel,
-  FilaFaltante,
-  MailArmado,
-  asuntoDe,
-  CambioPar,
-  cambiosDisponibles,
-  claveExcel,
-  contarErrores,
-  esPrioridad,
-  faltanteDesdeExcel,
-  faltantesParaCargar,
-  filasDelExcel,
-  destildarLiquidaciones,
-  avisarBorrador,
-  avisoMail,
-  mostrarVentanaDeErrores,
-  registroDeHallazgos,
-} from './ventana-errores';
-import { CorreccionElegida, elegirParaAplicar, estaIncluida, excluidasDe, guardarPrecarga, incluir, paraAplicar } from './seleccion';
+import { ContextoVentana, MailArmado, asuntoDe, avisarBorrador, avisoMail } from './hallazgos/mail';
+import { FaltantesDelExcel, HojasExcel, FilaFaltante, CambioPar } from './hallazgos/tipos';
+import { cambiosDisponibles } from './hallazgos/errores';
+import { claveExcel, faltanteDesdeExcel, faltantesParaCargar, filasDelExcel } from './hallazgos/faltantes';
+import { contarErrores } from './hallazgos/bloques';
+import { esPrioridad } from './hallazgos/hallazgos-formato';
+import { destildarLoQueNoVa, yaEstanConOtroNumero } from './hallazgos/grilla';
+import { mostrarVentanaDeErrores } from './hallazgos/ventana-errores';
+import { registroDeHallazgos } from './hallazgos/registro-hallazgos';
+import { CorreccionElegida, elegirParaAplicar, estaIncluida, excluidasDe, guardarPrecarga, incluir, incluirVarias, paraAplicar } from './seleccion';
 import { GRUPOS, Tarea, aCorregir, tareasDe } from './tareas';
 import { sinXubio } from './sin-xubio';
-import { HistorialControles } from './historial-controles';
-import { HistorialLista } from './historial-lista';
-import { BorradorGmail } from './borrador-gmail';
+import { Icono } from '../../core/ui/icono';
+import { HistorialControles } from './historial/historial-controles';
+import { HistorialLista } from './historial/historial-lista';
+import { BorradorGmail } from './hallazgos/borrador-gmail';
 import { RegistroControl } from './registro-control';
 import { ClientesStore } from '../../core/services/clientes.store';
 import { ETIQUETA_ARCHIVO, Etapa, EstadoEtapa, INSIGNIA_CLIENTE, INSIGNIA_EJECUCION, Insignia, TEXTO_ETAPA, avanceDe, etapasDe } from './ejecucion.reglas';
@@ -96,7 +85,7 @@ function problemasDe(pasos: readonly PasoEjecucion[]): Problema[] {
  */
 @Component({
   selector: 'app-ejecucion',
-  imports: [RouterLink, Alerta, VistaArchivo, Encabezado, HistorialControles, HistorialLista, RegistroControl, BorradorGmail],
+  imports: [RouterLink, Alerta, VistaArchivo, Encabezado, HistorialControles, HistorialLista, RegistroControl, BorradorGmail, Icono],
   templateUrl: './ejecucion.html',
 })
 export class EjecucionPantalla {
@@ -128,8 +117,6 @@ export class EjecucionPantalla {
 
   protected readonly descargando = signal<string | null>(null);
   protected readonly errorDescarga = signal<string | null>(null);
-  /** Clientes con la carpeta de archivos plegada (por nombre): de entrada, todas abiertas. */
-  private readonly carpetasPlegadas = signal<ReadonlySet<string>>(new Set());
 
   protected readonly ej = this.store.actual;
   protected readonly activa = computed(() => estaActiva(this.ej()?.estado));
@@ -335,7 +322,8 @@ export class EjecucionPantalla {
         false,
       );
       this.store.reemplazar(r.ejecucion);
-      void this.cargarHojas(e.id);
+      this.hojasLeidas.clear(); // los Excel cambiaron
+      void this.cargarHojas();
       const aplicados = r.resultados.reduce((n, x) => n + x.aplicados, 0);
       const fallidos = r.resultados.flatMap((x) => x.no_aplicados);
       if (aplicados) {
@@ -453,7 +441,7 @@ export class EjecucionPantalla {
       this.toast.error('No se encontró el AUX de este control.', `${c.nombre} · ${a.operacion}: usá «Subir a Xubio» con el archivo.`);
       return;
     }
-    destildarLiquidaciones([a], e.id);
+    destildarLoQueNoVa([a], e.id);
     const filas = this.faltantesDe(a);
     const partidas = filas.filter((f) => this.incluida(a, f));
     if (!partidas.length) {
@@ -497,7 +485,7 @@ export class EjecucionPantalla {
   protected alternarTodas(a: Advertencia, filas: readonly FilaFaltante[], ev: Event): void {
     if (!this.perspectiva.canEdit()) return;
     const si = (ev.target as HTMLInputElement).checked;
-    for (const f of filas) incluir(this.ej()?.id, a.cliente, a.operacion ?? '', f.clave, si);
+    incluirVarias(this.ej()?.id, a.cliente, a.operacion ?? '', filas.map((f) => f.clave), si);
   }
 
   /** Para la ventana de hallazgos (función suelta: se pasa como callback). */
@@ -505,7 +493,7 @@ export class EjecucionPantalla {
 
   /** La ventana de hallazgos solo con esa tarea: los comprobantes tal cual están en el Excel. */
   protected async verDetalle(t: Tarea): Promise<void> {
-    await this.asegurarHojas();
+    if (!(await this.prepararVentana())) return;
     const a = t.advertencia;
     // El armado desde la hoja no trae comprobantes: la ventana los toma del Excel.
     const reales = a.comprobantes.length || a.tipo !== 'faltante_en_xubio' ? [a] : [];
@@ -530,36 +518,73 @@ export class EjecucionPantalla {
 
   /** Para «Qué hay que hacer» y el acordeón: la hoja del Excel o, si no se pudo leer, lo del hallazgo. */
   protected faltantesDe(a: Advertencia): FilaFaltante[] {
-    const filas = a.operacion ? this.hojas().sinLibro.get(claveExcel(a.cliente, a.operacion)) : undefined;
-    return filas && a.operacion ? filasDelExcel(filas, this.ej()?.advertencias ?? [], a.cliente, a.operacion) : faltantesParaCargar(a);
+    const armadas = this.faltantesArmados();
+    let filas = armadas.get(a);
+    if (!filas) armadas.set(a, (filas = this.armarFaltantes(a)));
+    return filas;
   }
 
-  /** Lee las hojas cuando el control terminó (una vez por control). */
-  private readonly claveHojas = computed(() => {
-    const e = this.ej();
-    return e && !estaActiva(e.estado) ? e.id : null;
+  /** La pantalla las pide varias veces por clic y pueden ser cientos: se arman una vez por control leído. */
+  private readonly faltantesArmados = computed(() => {
+    this.ej();
+    this.hojas();
+    return new Map<Advertencia, FilaFaltante[]>();
   });
 
-  private async cargarHojas(id: string): Promise<void> {
+  private armarFaltantes(a: Advertencia): FilaFaltante[] {
+    const filas = a.operacion ? this.hojas().sinLibro.get(claveExcel(a.cliente, a.operacion)) : undefined;
+    if (!filas || !a.operacion) return faltantesParaCargar(a);
+    const advertencias = this.ej()?.advertencias ?? [];
+    const lista = filasDelExcel(filas, advertencias, a.cliente, a.operacion);
+    if (!this.esPropio(a.cliente)) return lista; // con Xubio se ven destildadas
+    const yaEstan = yaEstanConOtroNumero(advertencias, a.cliente, a.operacion);
+    return lista.filter((f) => !yaEstan.has(f.clave));
+  }
+
+  /** Se leen cuando el control terminó, y otra vez solo si cambian sus Excel («Aplicar cambios»). */
+  private readonly claveHojas = computed(() => {
     const e = this.ej();
-    if (!e) return;
+    return e && !estaActiva(e.estado) ? [e.id, ...e.detalle_clientes.flatMap((c) => c.archivos.map((a) => a.tamano))].join('|') : null;
+  });
+
+  /** Lo ya leído (o leyéndose): volver a un control, o abrir la ventana, no lo pide de nuevo. */
+  private readonly hojasLeidas = new Map<string, Promise<HojasExcel>>();
+
+  /** Las hojas del control que se ve. Si alguna no se pudo leer, la próxima vez se reintenta. */
+  private async cargarHojas(): Promise<void> {
+    const clave = this.claveHojas();
+    const e = this.ej();
+    if (!clave || !e) return;
+    let lectura = this.hojasLeidas.get(clave);
+    if (!lectura) {
+      lectura = this.leerHojas(e, () => this.hojasLeidas.delete(clave));
+      this.hojasLeidas.set(clave, lectura);
+    }
+    const hojas = await lectura;
+    if (this.claveHojas() === clave && this.hojas() !== hojas) this.hojas.set(hojas);
+  }
+
+  private async leerHojas(e: DetalleEjecucion, alFallar: () => void): Promise<HojasExcel> {
     const sinLibro = new Map<string, FilaFaltanteExcel[]>();
     const sinArca = new Map<string, FilaFaltanteExcel[]>();
+    let fallo = false;
     await Promise.all(
       e.detalle_clientes.map(async (c, indice) => {
         if (!c.archivos.some((a) => /^(?:AUX - )?Control de facturas/i.test(a.nombre))) return;
         try {
-          const leido = await this.api.faltantes(id, indice);
+          const leido = await this.api.faltantes(e.id, indice);
           for (const op of ['Ventas', 'Compras'] as const) {
             if (leido.sin_libro?.[op]) sinLibro.set(claveExcel(c.nombre, op), leido.sin_libro[op]);
             if (leido.sin_arca?.[op]) sinArca.set(claveExcel(c.nombre, op), leido.sin_arca[op]);
           }
         } catch {
           // Sin el Excel se muestra lo del hallazgo.
+          fallo = true;
         }
       }),
     );
-    if (this.claveHojas() === id) this.hojas.set({ sinLibro, sinArca });
+    if (fallo) alFallar();
+    return { sinLibro, sinArca };
   }
 
   /** Lleva la vista al principio del control (al cambiar de pestaña desde abajo). */
@@ -776,7 +801,7 @@ export class EjecucionPantalla {
   private async descargarHallazgos(cliente: string | null): Promise<void> {
     const e = this.ej();
     if (!e) throw new Error('Sin control');
-    const bloques = registroDeHallazgos(e.advertencias ?? [], cliente);
+    const bloques = registroDeHallazgos(e.advertencias ?? [], cliente, (c) => this.esPropio(c));
     if (!bloques.length) throw new Error('Sin hallazgos');
     const { nombre, contenido } = await this.api.hallazgosExcel(e.id, cliente, bloques);
     const bytes = Uint8Array.from(atob(contenido), (c) => c.charCodeAt(0));
@@ -805,24 +830,29 @@ export class EjecucionPantalla {
   /** Cuántas filas de faltantes se muestran en la tarjeta (el resto, en «Ver comprobantes»). */
   protected readonly maxFaltantes = 8;
 
+  /** Se tocó para ver los hallazgos y todavía se están leyendo los Excel. */
+  protected readonly abriendo = signal(false);
+
   /**
-   * Antes de abrir la ventana: si algún cliente con su Excel de control todavía no tiene
-   * leídas sus hojas (se abrió mientras terminaba o falló la lectura), se vuelven a pedir.
-   * Sin ellas el mail de «A revisar» sale sin neto ni IVA.
+   * Antes de abrir la ventana: las hojas de los Excel (sin ellas el mail de «A revisar» sale
+   * sin neto ni IVA) y si Gmail está conectado (sin saberlo, los mails se abrirían para
+   * redactar). Casi siempre ya están. Un segundo clic no abre otra, y si mientras tanto se
+   * cambió de control, no se abre ninguna.
    */
-  private async asegurarHojas(): Promise<void> {
-    const id = this.claveHojas();
-    const e = this.ej();
-    if (!id || !e) return;
-    const { sinLibro, sinArca } = this.hojas();
-    const leido = (cliente: string) => [...sinLibro.keys(), ...sinArca.keys()].some((k) => k.startsWith(`${cliente}|`));
-    const falta = e.detalle_clientes.some((c) => c.archivos.some((a) => /^(?:AUX - )?Control de facturas/i.test(a.nombre)) && !leido(c.nombre));
-    if (falta) await this.cargarHojas(id);
+  private async prepararVentana(): Promise<boolean> {
+    if (this.abriendo()) return false;
+    const id = this.ej()?.id;
+    this.abriendo.set(true);
+    try {
+      await Promise.all([this.cargarHojas(), this.borradorGmail().estado() ? undefined : this.borradorGmail().cargar()]);
+    } finally {
+      this.abriendo.set(false);
+    }
+    return !!id && this.ej()?.id === id && !this.store.cambiando();
   }
 
   protected async verErrores(): Promise<void> {
-    // Sin saber si Gmail está conectado, los mails se abrirían para redactar.
-    await Promise.all([this.asegurarHojas(), this.borradorGmail().estado() ? undefined : this.borradorGmail().cargar()]);
+    if (!(await this.prepararVentana())) return;
     const a = this.ej()?.advertencias;
     if (a?.length || this.hojas().sinLibro.size || this.hojas().sinArca.size)
       void mostrarVentanaDeErrores(a ?? [], this.ej()?.resumenes ?? [], this.perspectiva.canEdit(), this.todoPropio() ? undefined : this.alSubir, this.ej()?.id, this.hojas(), this.aplicarDesdeVentana, this.contextoVentana(), this.filtroCliente() ?? undefined);
@@ -861,10 +891,20 @@ export class EjecucionPantalla {
 
     // Al terminar (o al abrir uno terminado), se leen las hojas «Faltantes en Libro IVA».
     effect(() => {
-      const id = this.claveHojas();
+      this.claveHojas();
+      untracked(() => void this.cargarHojas());
+    });
+
+    // Al pasar a otro control se empieza de cero: arriba de todo, sin filtros y sin lo del anterior.
+    effect(() => {
+      this.idVisto();
       untracked(() => {
+        this.pestana.set(null);
+        this.listas.set(new Map());
+        this.eleccionCliente.set(undefined);
+        this.errorDescarga.set(null);
         this.hojas.set({ sinLibro: new Map(), sinArca: new Map() });
-        if (id) void this.cargarHojas(id);
+        this.detalle().nativeElement.scrollTop = 0;
       });
     });
 
@@ -872,16 +912,15 @@ export class EjecucionPantalla {
     effect(() => {
       const e = this.ej();
       const advertencias = e?.advertencias;
-      if (e && advertencias?.length) untracked(() => destildarLiquidaciones(advertencias, e.id));
+      if (e && advertencias?.length) untracked(() => destildarLoQueNoVa(advertencias, e.id));
     });
   }
 
+  /** El control que está en pantalla (mientras carga otro, sigue siendo el anterior). */
+  private readonly idVisto = computed(() => this.ej()?.id);
+  private readonly detalle = viewChild.required<ElementRef<HTMLElement>>('detalle');
+
   private async abrir(id: string | undefined): Promise<void> {
-    this.carpetasPlegadas.set(new Set());
-    this.pestana.set(null);
-    this.listas.set(new Map());
-    this.eleccionCliente.set(undefined);
-    this.errorDescarga.set(null);
     if (id) {
       this.store.seguir(id);
       return;
@@ -920,16 +959,9 @@ export class EjecucionPantalla {
 
   // --- Archivos ----------------------------------------------------------------------
 
-  protected carpetaAbierta(nombre: string): boolean {
-    return !this.carpetasPlegadas().has(nombre);
-  }
-
-  protected alternarCarpeta(nombre: string): void {
-    this.carpetasPlegadas.update((plegadas) => {
-      const s = new Set(plegadas);
-      if (!s.delete(nombre)) s.add(nombre);
-      return s;
-    });
+  /** Los tres pasos salieron bien: alcanza con «Listo». */
+  protected etapasBien(etapas: Etapa[]): boolean {
+    return etapas.every((e) => e.estado === 'ok');
   }
 
   /** El ojo: el archivo como tabla, sin descargar nada. */

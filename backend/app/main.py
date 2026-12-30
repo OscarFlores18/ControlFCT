@@ -18,7 +18,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.concurrency import run_in_threadpool
 
-from .api.router import api_router
+from . import liquidacion
+from .api.router import armar_router
 from .core import acceso_clientes, base_datos, config, ingreso
 from .core.errors import BotError
 from .core.logging import configure_logging, get_logger
@@ -26,9 +27,6 @@ from .core.storage import ClientesRepository, CredencialesXubioRepository
 from .services.credenciales import ServicioCredenciales
 from .services.jobs import JobManager
 from .version import VERSION
-
-if config.SOLO_LOCAL:
-    from .. import liquidacion
 
 
 def _servir_front(app: FastAPI, carpeta: Path) -> None:
@@ -292,9 +290,7 @@ def create_app() -> FastAPI:
     _version_web(app)
     _proteger(app)
     _solo_esta_pc(app)
-    if config.SOLO_LOCAL:
-        liquidacion.montar(app)
-    app.include_router(api_router)
+    app.include_router(armar_router())
     _servir_front(app, config.FRONT_DIST)
     return app
 

@@ -1,16 +1,29 @@
 import { Routes } from '@angular/router';
-import { inicioSegunPerspectiva, soloAccesoTotal, soloAdministrador } from './core/services/perspectiva.service';
+import { soloConLiquidacion } from './core/services/entorno.service';
+import { soloAccesoTotal, soloAdministrador } from './core/services/perspectiva.service';
 
 /**
  * Quién es y si tiene que ingresar lo resuelve core/services/sesion.service.ts.
- * Quien solo mira no tiene Nuevo control; el resto lo ve con las acciones bloqueadas.
+ * Quien solo mira no tiene Controles; el resto lo ve con las acciones bloqueadas.
  */
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: inicioSegunPerspectiva },
+  { path: '', pathMatch: 'full', redirectTo: 'inicio' },
+  {
+    // La portada: Control de Facturas o Liquidación. En la web (sin Liquidación) sigue de largo.
+    path: 'inicio',
+    canActivate: [soloConLiquidacion],
+    title: 'Inicio · Control de Facturas',
+    loadComponent: () => import('./features/inicio/inicio').then((m) => m.Inicio),
+  },
+  {
+    path: 'tablero',
+    title: 'Tablero · Control de Facturas',
+    loadComponent: () => import('./features/tablero/tablero').then((m) => m.Tablero),
+  },
   {
     path: 'control',
     canActivate: [soloAccesoTotal],
-    title: 'Nuevo control · Control de Facturas',
+    title: 'Controles · Control de Facturas',
     loadComponent: () => import('./features/control/control').then((m) => m.NuevoControl),
   },
   {
@@ -52,5 +65,5 @@ export const routes: Routes = [
     loadComponent: () => import('./features/perfil/usuarios').then((m) => m.UsuariosPantalla),
   },
   // Directo a la pantalla de inicio: un redirect a '' no vuelve a evaluar la ruta '' y quedaba en blanco.
-  { path: '**', redirectTo: inicioSegunPerspectiva },
+  { path: '**', redirectTo: 'inicio' },
 ];

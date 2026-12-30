@@ -8,6 +8,8 @@ import io
 import re
 import zipfile
 from datetime import datetime
+from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 from urllib.parse import quote
 
@@ -264,6 +266,13 @@ def _sin_total_cero(filas: list[dict]) -> list[dict]:
     return [f for f in filas if not (isinstance(f.get("total"), (int, float)) and abs(f["total"]) <= 0.02)]
 
 
+@lru_cache(maxsize=64)
+def _leer_aux(ruta: Path, _mtime: int, _tamano: int, op: str, lado: str) -> list[dict]:
+    """Abrir un AUX grande tarda segundos: se lee una vez y, si el archivo cambia
+    (otra fecha o tamaño), de nuevo. Un error no queda guardado."""
+    return _sin_total_cero(filas_para_mostrar(ruta).get(op, []) if lado == "sin_libro" else libro_sin_arca(ruta, op))
+
+
 @router.get("/ejecuciones/{ejecucion_id}/clientes/{indice}/faltantes")
 def faltantes_ejecucion(ejecucion_id: str, indice: int) -> dict:
     """Lo que no cruzó, tal como está en cada AUX del cliente:
@@ -280,14 +289,12 @@ def faltantes_ejecucion(ejecucion_id: str, indice: int) -> dict:
         for op, nombre in _aux_activos([a["nombre"] for a in ej.clientes[indice].archivos]).items():
             ruta = ejecuciones_srv.ruta_archivo(ej, indice, nombre)
             # Un AUX (o un bloque) ilegible no corta lo demás.
-            try:
-                salida["sin_libro"][op] = _sin_total_cero(filas_para_mostrar(ruta).get(op, []))
-            except Exception:
-                pass
-            try:
-                salida["sin_arca"][op] = _sin_total_cero(libro_sin_arca(ruta, op))
-            except Exception:
-                pass
+            for lado in ("sin_libro", "sin_arca"):
+                try:
+                    dato = Path(ruta).stat()
+                    salida[lado][op] = _leer_aux(Path(ruta), dato.st_mtime_ns, dato.st_size, op, lado)
+                except Exception:
+                    pass
     except ejecuciones_srv.ErrorEjecucion as exc:
         raise _http_error(exc) from exc
     return salida
@@ -430,7 +437,7 @@ class BloqueHallazgo(BaseModel):
     operacion: str = Field(default="", max_length=20)
     insignia: str = Field(default="", max_length=40)
     titulo: str = Field(default="", max_length=500)
-    que_hacer: str = Field(default="", max_length=1000)
+    que_hacer: str = Field(default="", max_length=3000)
     detalle: str = Field(default="", max_length=5000)
     columnas: list[str] = Field(default_factory=list, max_length=60)
     filas: list[list[str | float | int | None]] = Field(default_factory=list, max_length=5000)

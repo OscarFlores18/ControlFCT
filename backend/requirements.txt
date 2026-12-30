@@ -35,7 +35,7 @@ google-genai==3.6.1
 # Respaldo local opcional, más preciso que Tesseract, con Python 3.9–3.13
 # (paddlepaddle no tiene ruedas para 3.14): pip install paddleocr paddlepaddle
 
-# Apartado Liquidación (backend/liquidacion).
+# Apartado Liquidación (backend/app/liquidacion).
 # Los archivos que se suben:
 python-multipart==0.0.34
 # Las claves van al Administrador de credenciales de Windows:

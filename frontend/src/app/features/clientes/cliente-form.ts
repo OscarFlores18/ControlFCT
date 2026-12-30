@@ -50,36 +50,32 @@ import { Icono } from '../../core/ui/icono';
             <small class="mf-ayuda">También es el nombre de la carpeta del cliente.</small>
           </label>
 
-          <label class="mf-campo">
+          <label class="mf-campo" for="cl-email">
             <span>Email del cliente <span class="mf-tenue">(opcional)</span><app-ayuda texto="Para «Consultar al cliente»: el mail con los comprobantes a revisar se arma con esta dirección. Podés poner varias separadas por coma." /></span>
-            <input class="mf-input" type="email" name="email" autocomplete="email" [value]="email()" (input)="email.set($any($event.target).value)"
+            <input class="mf-input" type="email" id="cl-email" name="email" autocomplete="email" [value]="email()" (input)="email.set($any($event.target).value)"
               placeholder="contacto@empresa.com" [attr.aria-invalid]="emailInvalido()" />
-            <small class="mf-ayuda">Para «Consultar al cliente»: arma el mail con los comprobantes a revisar. Varios, separados por coma.</small>
           </label>
 
           <fieldset class="cl-form-grupo">
             <legend class="sr-only">ARCA</legend>
             <h3>ARCA</h3>
-            <label class="mf-campo">
+            <label class="mf-campo" for="cl-cuit_login">
               <span>CUIT de ingreso<app-ayuda texto="La CUIT con la que se entra a ARCA con clave fiscal. Si el estudio entra con la CUIT del contador, va la del contador." /></span>
-              <input class="mf-input mono" name="cuit_login" inputmode="numeric" [value]="cuitLogin()" (input)="cuitLogin.set($any($event.target).value)"
+              <input class="mf-input mono" id="cl-cuit_login" name="cuit_login" inputmode="numeric" [value]="cuitLogin()" (input)="cuitLogin.set($any($event.target).value)"
                 (blur)="cuitLogin.set(formatear(cuitLogin()))" placeholder="20-12345678-9" [attr.aria-invalid]="cuitInvalido(cuitLogin())" />
-              <small class="mf-ayuda">Con la que se entra a la clave fiscal.</small>
             </label>
-            <label class="mf-campo">
+            <label class="mf-campo" for="cl-clave">
               <span>Clave fiscal<app-ayuda texto="La clave fiscal de esa CUIT de ingreso. Queda cifrada en el servidor y nunca se muestra en el navegador." /></span>
               <span class="relative block">
-                <input class="mf-input mf-con-ver" name="clave" [type]="verClave() ? 'text' : 'password'" autocomplete="new-password" [value]="clave()" (input)="clave.set($any($event.target).value)"
+                <input class="mf-input mf-con-ver" id="cl-clave" name="clave" [type]="verClave() ? 'text' : 'password'" autocomplete="new-password" [value]="clave()" (input)="clave.set($any($event.target).value)"
                   [placeholder]="cliente()?.arca?.tiene_clave ? 'Guardada · escribila solo para cambiarla' : ''" />
                 <button type="button" class="cl-ver" (click)="verClave.update((v) => !v)" [attr.aria-pressed]="verClave()" [attr.aria-label]="verClave() ? 'Ocultar clave fiscal' : 'Ver clave fiscal'"><app-icono [nombre]="verClave() ? 'ocultar' : 'ver'" [tam]="16" /></button>
               </span>
-              @if (cliente()?.arca?.tiene_clave) { <small class="mf-ayuda" style="color: var(--color-ok-texto)">Hay una clave guardada.</small> }
             </label>
-            <label class="mf-campo">
+            <label class="mf-campo" for="cl-cuit_representado">
               <span>CUIT representado<app-ayuda texto="La CUIT de la empresa cuyos comprobantes se controlan. Si está mal, ARCA devuelve vacío o los comprobantes de otro." /></span>
-              <input class="mf-input mono" name="cuit_representado" inputmode="numeric" [value]="cuitRepres()" (input)="cuitRepres.set($any($event.target).value)"
+              <input class="mf-input mono" id="cl-cuit_representado" name="cuit_representado" inputmode="numeric" [value]="cuitRepres()" (input)="cuitRepres.set($any($event.target).value)"
                 (blur)="cuitRepres.set(formatear(cuitRepres()))" placeholder="30-12345678-9" [attr.aria-invalid]="cuitInvalido(cuitRepres())" />
-              <small class="mf-ayuda">La empresa cuyos comprobantes se consultan (si el contador la representa con su clave).</small>
             </label>
           </fieldset>
 
@@ -91,10 +87,10 @@ import { Icono } from '../../core/ui/icono';
                 <span>Client ID</span>
                 <input class="mf-input mono" name="xubio_client_id" autocomplete="off" spellcheck="false" [value]="clientId()" (input)="clientId.set($any($event.target).value)" />
               </label>
-              <label class="mf-campo">
+              <label class="mf-campo" for="cl-xubio_secret_id">
                 <span>Secret ID<app-ayuda texto="Queda cifrado en el servidor y nunca se muestra en el navegador." /></span>
                 <span class="relative block">
-                  <input class="mf-input mf-con-ver" name="xubio_secret_id" [type]="verSecreto() ? 'text' : 'password'" autocomplete="new-password" [value]="secretId()" (input)="secretId.set($any($event.target).value)"
+                  <input class="mf-input mf-con-ver" id="cl-xubio_secret_id" name="xubio_secret_id" [type]="verSecreto() ? 'text' : 'password'" autocomplete="new-password" [value]="secretId()" (input)="secretId.set($any($event.target).value)"
                     [placeholder]="cliente()?.xubio?.tiene_secreto ? 'Guardado · escribilo solo para cambiarlo' : ''" />
                   <button type="button" class="cl-ver" (click)="verSecreto.update((v) => !v)" [attr.aria-pressed]="verSecreto()" [attr.aria-label]="verSecreto() ? 'Ocultar Secret ID' : 'Ver Secret ID'"><app-icono [nombre]="verSecreto() ? 'ocultar' : 'ver'" [tam]="16" /></button>
                 </span>

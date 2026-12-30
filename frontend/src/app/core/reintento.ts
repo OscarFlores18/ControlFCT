@@ -17,6 +17,8 @@ export interface Reintento {
   creada: string;
   /** Se cargaron los faltantes y se vuelve a controlar (no es que algo falló). */
   trasSubir?: boolean;
+  /** Lo armó el Tablero con lo que falta del mes. */
+  desdeTablero?: boolean;
 }
 
 /** Un cliente se reintenta si algún paso falló o si no llegó a correr (cancelado). */

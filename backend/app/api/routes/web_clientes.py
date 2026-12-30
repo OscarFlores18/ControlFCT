@@ -7,7 +7,7 @@ import re
 from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field
 
-from ...core import acceso_clientes, config
+from ...core import acceso_clientes, config, grupos
 from ...core.storage import ClientesRepository, CredencialesXubioRepository
 from ...services import precarga as precarga_srv
 from ..deps import exigir_acceso_clientes, get_clientes, get_credenciales_xubio
@@ -241,6 +241,7 @@ def editar_cliente(
                 detail={"mensaje": f"Ya hay un cliente llamado «{nuevo}»."},
             )
         repo.renombrar(nombre, nuevo)
+        grupos.renombrar_cliente(nombre, nuevo)
     repo.guardar(nuevo, datos)
     return _publico(nuevo, repo.obtener_publico(nuevo) or {})
 
@@ -262,6 +263,7 @@ def renombrar_cliente(
         repo.renombrar(nombre, nuevo)
     except Exception as exc:
         raise HTTPException(status_code=404, detail={"mensaje": str(exc)}) from exc
+    grupos.renombrar_cliente(nombre, nuevo)
     return _publico(nuevo, repo.obtener_publico(nuevo) or {})
 
 
@@ -295,3 +297,31 @@ def borrar_cliente(
         raise HTTPException(
             status_code=404, detail={"mensaje": f"No existe el cliente «{nombre}»."}
         )
+    grupos.quitar_cliente(nombre)
+
+
+# --- Grupos de clientes («Controles») -----------------------------------------------
+
+
+class GrupoEntrada(BaseModel):
+    nombre: str = ""
+    clientes: list[str] = Field(default_factory=list, max_length=5000)
+    color: str = ""
+    # Para cambiarle el nombre: cómo se llamaba.
+    anterior: str = ""
+
+
+@router.get("/grupos")
+def listar_grupos(repo: ClientesRepository = Depends(get_clientes)) -> list[dict]:
+    return grupos.listar(set(repo.listar_publico()))
+
+
+@router.put("/grupos")
+def guardar_grupo(body: GrupoEntrada, repo: ClientesRepository = Depends(get_clientes)) -> list[dict]:
+    """Deja el grupo con esos clientes; sin ninguno, lo borra (los clientes quedan)."""
+    existentes = set(repo.listar_publico())
+    try:
+        grupos.guardar(body.nombre, [c for c in body.clientes if c in existentes], body.color, body.anterior)
+    except grupos.GrupoInvalido as exc:
+        raise HTTPException(status_code=422, detail={"mensaje": str(exc)}) from exc
+    return grupos.listar(existentes)

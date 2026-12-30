@@ -21,6 +21,14 @@ export interface Usuario {
   conectado?: boolean;
 }
 
+/** Un grupo de clientes de «Controles»: para elegirlos juntos. */
+export interface GrupoClientes {
+  nombre: string;
+  color: string;
+  /** Los nombres de sus clientes. */
+  clientes: string[];
+}
+
 export interface Cliente {
   nombre: string;
   arca: { cuit_login: string; cuit_representado: string; tiene_clave: boolean };
@@ -444,6 +452,7 @@ export type TipoError =
   | 'importe_distinto'
   | 'iva_distinto'
   | 'total_no_cierra'
+  | 'libro_no_cierra'
   | 'paso_error';
 
 /** Un error del control (ventana de errores), con cómo solucionarlo. */
@@ -611,4 +620,18 @@ export interface EstadoActualizacion {
   estado: 'inactivo' | 'bajando' | 'instalando' | 'error';
   porcentaje: number;
   mensaje: string;
+}
+
+export type CeldaRegistro = string | number | null;
+
+/** Un hallazgo como se ve en la ventana: insignia, título, qué hacer, detalle y su tabla. */
+export interface BloqueRegistro {
+  cliente: string;
+  operacion: string;
+  insignia: string;
+  titulo: string;
+  que_hacer: string;
+  detalle: string;
+  columnas: string[];
+  filas: CeldaRegistro[][];
 }

@@ -1,5 +1,5 @@
 /**
- * El zoom de toda la página (`html { zoom: … }` en styles.css: 90 %, en la web y en la
+ * El zoom de toda la página (`html { zoom: … }` en styles/general.css: 90 %, en la web y en la
  * app de Windows).
  *
  * Con zoom, el navegador mide en píxeles de la pantalla (`getBoundingClientRect`,

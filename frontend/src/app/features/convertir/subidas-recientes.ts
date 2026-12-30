@@ -51,10 +51,10 @@ const TEXTO: Record<ResultadoSubida, string> = {
 @Component({
   selector: 'app-subidas-recientes',
   styles: `
-    :host { display: block; width: 100%; max-width: 520px; margin-top: 18px; text-align: left; }
-    h3 { margin: 0 0 6px; font-size: 0.9rem; font-weight: 800; color: var(--color-texto); }
-    ul { margin: 0; padding: 0; list-style: none; border: 1px solid var(--color-borde); border-radius: 10px; background: var(--color-panel); }
-    li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; padding: 8px 12px; }
+    :host { display: block; width: 100%; text-align: left; }
+    h3 { margin: 0 0 6px; font-size: 1rem; font-weight: 650; color: var(--color-texto); }
+    ul { margin: 0; padding: 0; list-style: none; border: 1px solid var(--color-borde); border-radius: 14px; background: var(--color-panel); }
+    li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; padding: 10px 18px; }
     li + li { border-top: 1px solid var(--color-borde); }
     .sr-nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: var(--color-texto); }
     .sr-meta { color: var(--color-tenue); font-size: 0.84rem; }

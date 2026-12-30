@@ -4,18 +4,19 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { descargarBlob } from '../../core/descargar';
 import { ArchivoLeido, ComprobanteExtraido, ResultadoConversion, mensajeDeError } from '../../core/models';
+import { ActividadService } from '../../core/services/actividad.service';
 import { ApiService, detalleDeCarga, preguntaRepetir } from '../../core/services/api.service';
 import { ClientesStore } from '../../core/services/clientes.store';
 import { PerspectivaService } from '../../core/services/perspectiva.service';
 import { SesionService } from '../../core/services/sesion.service';
 import { AlertasService } from '../../core/ui/alertas.service';
 import { Alerta } from '../../core/ui/alerta';
-import { Ayuda } from '../../core/ui/ayuda';
 import { Encabezado } from '../../core/ui/encabezado';
+import { Icono } from '../../core/ui/icono';
 import { ToastService } from '../../core/ui/toast';
 import { EjecucionStore } from '../../core/services/ejecucion.store';
 import { Precarga, borrarPrecarga, leerPrecarga } from '../ejecucion/seleccion';
-import { abreviarTipo } from '../ejecucion/ventana-errores';
+import { abreviarTipo } from '../ejecucion/hallazgos/hallazgos-formato';
 import { validarComprobante } from './comprobantes';
 import { RevisionComprobantes } from './revision';
 import { SubidasRecientes, SubidasRecientesLista } from './subidas-recientes';
@@ -41,330 +42,233 @@ interface ArchivoElegido {
  */
 @Component({
   selector: 'app-convertir',
-  imports: [Encabezado, Alerta, FormsModule, RouterLink, Ayuda, RevisionComprobantes, SubidasRecientesLista],
+  imports: [Encabezado, Alerta, FormsModule, RouterLink, Icono, RevisionComprobantes, SubidasRecientesLista],
   styles: `
     :host { display: flex; flex-direction: column; gap: 14px; }
-    /* El cuadro es .mf-zona (styles.css), el mismo del Conversor. */
-    .zona.con-archivos { align-items: stretch; justify-content: space-between; padding: 12px; gap: 12px; }
-    .fx-elegidos { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
-    .fx-elegidos li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--color-borde); border-radius: 8px; background: var(--color-panel); }
-    .fx-agregar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
-    .fx-agregar-mas, .fx-agregar-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .op { display: inline-block; min-width: 68px; padding: 0 8px; border-radius: 4px; font-size: .74rem; font-weight: 800; text-transform: uppercase; text-align: center; }
-    .op-ventas { background: #e0f2fe; color: #075985; }
+    .sx, .sx-listos { display: flex; flex-direction: column; gap: 1rem; }
+    .sx-zona { width: 100%; min-height: 19rem; font: inherit; cursor: pointer; }
+    .sx-zona .mf-zona-nota { max-width: 34rem; }
+    .sx-zona:focus-visible { outline: 3px solid var(--color-acento); outline-offset: 2px; }
+    .mf-btn { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; }
+    .op { flex: none; padding: .15rem .6rem; border-radius: 6px; font-size: .82rem; font-weight: 700; }
+    .op-ventas { background: var(--color-acento-fondo); color: var(--color-acento-texto); }
     .op-compras { background: var(--color-aviso-suave); color: var(--color-aviso-texto); }
     .op-otro { background: var(--color-panel-alt); color: var(--color-suave); }
-    .fx-lista { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .82rem; }
-    .fx-lista th { text-align: left; font-size: .74rem; font-weight: 700; color: var(--color-tenue); padding: 4px 6px; border-bottom: 1px solid var(--color-borde); white-space: nowrap; }
-    .fx-lista td { padding: 4px 6px; border-bottom: 1px solid #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .fx-lista .num { text-align: right; font-variant-numeric: tabular-nums; }
-    .fx-lista .mono { font-family: Consolas, 'Cascadia Mono', monospace; }
-    .fx-detalle { margin-top: 8px; }
-    .fx-detalle > summary { cursor: pointer; font-size: .85rem; font-weight: 700; color: var(--color-acento); }
-    .fx-correcciones { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 0; font-size: .84rem; line-height: 1.4; }
-    .fx-cab-der { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding-bottom: 14px; border-bottom: 1px solid var(--color-borde); }
-    .fx-cab-der .op, .fx-res-cab .op { padding: 3px 8px; min-width: 0; }
-    .fx-resultado + .fx-resultado, app-alerta + .fx-resultado { margin-top: 18px; padding-top: 18px; border-top: 1px dashed var(--color-borde); }
-    .fx-res-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 14px; font-size: 1rem; }
-    .fx-op-titulo { margin: 10px 0 6px; font-size: .82rem; font-weight: 700; color: var(--color-tenue); }
-    .fx-op-titulo:first-of-type { margin-top: 0; }
-    .fx-guardar { display: grid; gap: 6px; margin: 0 0 12px; padding: 0; border: 0; }
-    .fx-guardar label { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
-    .fx-guardar input { margin-top: 4px; accent-color: var(--color-acento); }
-    .fx-subir-lista { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-    .fx-cargando { display: flex; align-items: center; gap: 10px; padding: 40px 0; justify-content: center; color: var(--color-tenue); font-weight: 600; }
-    .fx-pasos { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; gap: 22px; }
-    .fx-paso { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; }
-    .fx-num { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; background: var(--color-acento-fondo); color: var(--color-acento); font-weight: 800; font-size: .9rem; }
-    .fx-paso h3 { display: flex; align-items: center; gap: 4px; margin: 4px 0 8px; font-size: .98rem; font-weight: 700; text-transform: none; letter-spacing: normal; color: var(--color-texto, var(--color-texto)); }
-    .fx-caja { border: 1px solid var(--color-borde); border-radius: 10px; overflow-x: auto; background: var(--color-panel); }
-    .fx-caja .fx-lista th { background: var(--color-panel-alt); padding: 8px 10px; }
-    .fx-caja .fx-lista td { padding: 7px 10px; }
-    .fx-caja .fx-lista tbody tr:last-child td { border-bottom: 0; }
-    .fx-empresa { max-width: 420px; }
-    .fx-subir { padding: 10px 18px; font-size: .95rem; }
-    .fx-hecho { display: inline-flex; align-items: center; padding: 8px 12px; border-radius: 8px; font-weight: 700; color: var(--color-ok-texto); background: #e7f6ec; }
-    .fx-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--color-borde); }
-    .fx-link { border: 0; background: none; padding: 0; color: var(--color-tenue); font-size: .85rem; text-decoration: underline; cursor: pointer; }
-    .fx-link:hover { color: var(--color-acento); }
-    .fx-correcciones p { margin: 0; padding: 4px 8px; border-left: 3px solid var(--color-error-borde); background: var(--color-error-suave); border-radius: 4px; }
+    .sx-archivos { padding: .4rem 1.2rem 1rem !important; }
+    .sx-archivos.encima { border-color: var(--color-acento); background: var(--color-acento-fondo); }
+    .sx-archivos ul { margin: 0; padding: 0; list-style: none; }
+    .sx-archivos li { display: flex; align-items: center; gap: .8rem; min-height: 3rem; border-bottom: 1px solid #edf0f4; }
+    .sx-archivos strong, .sx-nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sx-archivos strong { font-weight: 600; }
+    .sx-nombre { flex: 1 1 0; color: var(--color-tenue); font-size: .92rem; }
+    .sx-pie { display: flex; flex-wrap: wrap; gap: .6rem; padding-top: 1rem; }
+    .sx-gira { flex: none; width: 1.05rem; height: 1.05rem; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: sx-gira .8s linear infinite; }
+    @keyframes sx-gira { to { transform: rotate(360deg); } }
+    .sx-cargando { display: flex; align-items: center; justify-content: center; gap: .7rem; margin: 0; padding: 4rem 0; color: var(--color-suave); font-weight: 600; }
+    /* Lo que se sube a la izquierda; a la derecha, a qué empresa y el botón. */
+    .sx-res { display: grid; padding: 0 !important; overflow: hidden; }
+    .sx-lista { min-width: 0; padding: 1.2rem 1.4rem; }
+    .sx-lista header { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem; margin-bottom: .9rem; }
+    .sx-lista h2 { margin: 0; min-width: 0; overflow: hidden; font-size: 1.2rem; font-weight: 700; text-overflow: ellipsis; }
+    .sx-op { margin: 1rem 0 .4rem; font-weight: 600; }
+    .sx-caja { max-height: 32rem; overflow: auto; border: 1px solid var(--color-borde); border-radius: 10px; }
+    table { width: 100%; min-width: 37rem; border-collapse: collapse; table-layout: fixed; font-size: .93rem; }
+    th { position: sticky; top: 0; padding: .55rem .7rem; background: var(--color-panel-alt); color: var(--color-suave); font-size: .86rem; font-weight: 600; text-align: left; }
+    td { padding: .5rem .7rem; border-top: 1px solid #edf0f4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    td.num { font-weight: 600; }
+    .sx-aviso { margin: .8rem 0 0; color: var(--color-suave); font-size: .9rem; }
+    .sx-correcciones { margin-top: .8rem; }
+    .sx-correcciones summary { cursor: pointer; color: var(--color-acento-texto); font-weight: 600; }
+    .sx-correcciones p { margin: .4rem 0 0; font-size: .92rem; }
+    .sx-accion { display: flex; flex-direction: column; gap: .8rem; min-width: 0; padding: 1.2rem 1.4rem; border-top: 1px solid var(--color-borde); background: var(--color-panel-alt); }
+    .sx-accion .mf-campo { display: flex; flex-direction: column; gap: .35rem; margin: 0; font-weight: 600; }
+    .sx-accion .mf-select { width: 100%; }
+    .sx-hecho { display: flex; align-items: center; gap: .5rem; margin: 0; padding: .7rem .9rem; border-radius: 9px; background: var(--color-ok-suave); color: var(--color-ok-texto); font-weight: 700; }
+    .sx-nota { margin: 0; color: var(--color-tenue); font-size: .9rem; }
+    .sx-copia { display: flex; align-items: center; gap: .55rem; min-height: 2rem; cursor: pointer; }
+    .sx-copia input { width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--color-acento); }
+    .sx-mano { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--color-borde); color: var(--color-tenue); font-size: .92rem; }
+    .sx-mano .mf-btn-link { display: inline-flex; align-items: center; gap: .4rem; font-size: .92rem; }
+    @media (min-width: 1024px) {
+      .sx-res { grid-template-columns: minmax(0, 1fr) clamp(19rem, 26%, 24rem); }
+      .sx-accion { border-top: 0; border-left: 1px solid var(--color-borde); }
+    }
+    @media (max-width: 640px) { .sx-lista, .sx-accion { padding-inline: 1rem; } .sx-pie .ml-auto { width: 100%; } }
   `,
   template: `
-    <app-encabezado
-      titulo="Subir a Xubio lo que falta"
-      bajada="Los comprobantes que están en ARCA pero no en el Libro IVA de Xubio, listos para cargarlos. No cambia ningún control."
-    />
+    <app-encabezado titulo="Subir a Xubio">
+      @if (precarga(); as p) {
+        <a class="mf-btn mf-btn-suave" [routerLink]="['/ejecuciones', p.ejecucionId]" title="Ahí se tildan o destildan los comprobantes">Volver al control</a>
+        <button type="button" class="mf-btn mf-btn-suave" (click)="quitarPrecarga()" [disabled]="convirtiendo() || !!cargandoXubio()">Usar otros archivos</button>
+      } @else if (todosLosZips().length > 1) {
+        <button type="button" class="mf-btn mf-btn-suave" (click)="descargarTodos()">Descargar todos ({{ todosLosZips().length }})</button>
+      }
+    </app-encabezado>
 
-    <!-- Izquierda: elegir los Excel del control (siempre). Derecha: lo listo para Xubio; si se vino desde un control, ya armado -->
-    <div class="fx-grilla">
-    <section class="mf-panel" aria-labelledby="t-elegir" data-tour="elegir">
-      <div class="fx-cab">
-        <h2 id="t-elegir" class="m-0 text-lg font-bold"><span class="mf-paso-num" aria-hidden="true">1</span>Elegí los archivos<app-ayuda texto="Los Excel «AUX - Control de facturas…» del control van directo. Las facturas en PDF, CSV o planillas propias se leen y las revisás antes de subirlas. Las fotos, capturas y PDF escaneados van por «Conversor de facturas»." /></h2>
-        <p class="mf-sub m-0 mt-1">Los Excel del control («AUX - Control de facturas…») o comprobantes sueltos: PDF, CSV o planillas. Pueden ser de varios clientes.</p>
-      </div>
+    <!-- Un solo camino, de arriba para abajo: los archivos, lo leído (si hay que revisarlo) y lo listo para subir.
+         Se puede soltar un archivo en cualquier parte de la pantalla. -->
+    <div class="sx" (dragover)="$event.preventDefault(); encima.set(true)" (dragleave)="salir($event)" (drop)="soltar($event)">
+      <input #entrada type="file" [accept]="acepta" multiple class="sr-only" tabindex="-1" aria-hidden="true" (change)="elegir($event)" />
 
-      <div class="fx-cuerpo">
-      <!-- Los elegidos quedan dentro del cuadro: se pueden soltar más encima -->
-      <div
-        class="zona mf-zona"
-        [class.con-archivos]="elegidos().length || precarga()"
-        [class.encima]="encima()"
-        (dragover)="$event.preventDefault(); encima.set(true)"
-        (dragleave)="encima.set(false)"
-        (drop)="soltar($event)"
-      >
-        @if (elegidos().length) {
-          <ul class="fx-elegidos">
-            @for (e of elegidos(); track e.archivo.name; let i = $index) {
-              <li>
-                <span class="op" [class]="'op op-' + (e.operacion === 'Ventas' ? 'ventas' : e.operacion === 'Compras' ? 'compras' : 'otro')">{{ e.operacion }}</span>
-                <span class="min-w-0 flex-1 text-left">
-                  <strong class="block truncate" [title]="e.archivo.name">{{ e.cliente }}</strong>
-                  <span class="mf-tenue block truncate text-sm">{{ e.archivo.name }}</span>
-                </span>
-                <button type="button" class="mf-icono-btn" (click)="quitar(i)" [attr.aria-label]="'Quitar ' + e.archivo.name" [disabled]="convirtiendo()">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
-                </button>
-              </li>
-            }
-          </ul>
-          <div class="fx-agregar">
-            <span class="fx-agregar-mas">
-              <span class="mf-tenue text-sm">Arrastrá más acá o</span>
-              <label class="mf-btn mf-btn-suave mf-btn-chico cursor-pointer">
-                Agregar
-                <input type="file" [accept]="acepta" multiple class="sr-only" (change)="elegir($event)" />
-              </label>
-            </span>
-            <span class="fx-agregar-acciones">
-          <button type="button" class="mf-btn mf-btn-suave" (click)="limpiar()" [disabled]="convirtiendo()">Sacar todos</button>
-          <button type="button" class="mf-btn inline-flex items-center gap-2" (click)="convertir()" [disabled]="convirtiendo()" [attr.aria-busy]="convirtiendo()">
-            @if (convirtiendo()) {
-              <span class="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true"></span>
-            }
-            {{ convirtiendo() ? 'Leyendo…' : (hayParaLeer() ? 'Leer archivos (' : 'Preparar para Xubio (') + elegidos().length + ')' }}
+      @if (!precarga()) {
+        @if (!elegidos().length) {
+          <button type="button" class="mf-zona sx-zona" [class.encima]="encima()" (click)="entrada.click()" data-tour="elegir">
+            <app-icono class="mf-zona-icono" nombre="subir" [tam]="46" [trazo]="1.7" />
+            <strong class="mf-zona-titulo">Arrastrá los archivos acá</strong>
+            <span class="mf-zona-sub">o tocá para elegirlos</span>
+            <span class="mf-zona-nota">Los Excel «AUX - Control de facturas…» del control, o facturas en PDF, CSV o planilla. Las fotos van por el Conversor.</span>
           </button>
-            </span>
-          </div>
-        } @else if (precarga(); as p) {
-          <!-- Vino del control: el mismo aspecto que un Excel elegido a mano -->
-          <ul class="fx-elegidos">
-            <li>
-              <span class="op" [class]="'op op-' + (p.operacion === 'Ventas' ? 'ventas' : 'compras')">{{ p.operacion }}</span>
-              <span class="min-w-0 flex-1 text-left">
-                <strong class="block truncate" [title]="p.aux">{{ p.cliente }}</strong>
-                <span class="mf-tenue block truncate text-sm">{{ p.aux }}</span>
-              </span>
-              <button type="button" class="mf-icono-btn" (click)="quitarPrecarga()" [attr.aria-label]="'Quitar ' + p.aux" [disabled]="convirtiendo() || !!cargandoXubio()">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
-              </button>
-            </li>
-          </ul>
-          <div class="fx-agregar">
-            <span class="fx-agregar-mas">
-              <span class="mf-tenue text-sm">Viene del control. Para usar otros, arrastralos acá o</span>
-              <label class="mf-btn mf-btn-suave mf-btn-chico cursor-pointer">
-                Elegir archivos
-                <input type="file" [accept]="acepta" multiple class="sr-only" (change)="elegir($event)" />
-              </label>
-            </span>
-          </div>
         } @else {
-          <svg class="mf-zona-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" /></svg>
-          <strong class="mf-zona-titulo">Arrastrá los archivos acá</strong>
-          <span class="mf-zona-sub">o elegilos desde la computadora</span>
-          <label class="mf-btn mf-btn-suave mt-1 cursor-pointer">
-            Elegir archivos
-            <input type="file" [accept]="acepta" multiple class="sr-only" (change)="elegir($event)" />
-          </label>
-          <span class="mf-zona-nota">Excel del control, PDF, CSV o planillas (sin fotos ni capturas)</span>
+          <section class="mf-panel sx-archivos" [class.encima]="encima()" aria-label="Archivos elegidos" data-tour="elegir">
+            <ul>
+              @for (e of elegidos(); track e.archivo.name; let i = $index) {
+                <li>
+                  <span class="op" [class]="'op op-' + (e.operacion === 'Ventas' ? 'ventas' : e.operacion === 'Compras' ? 'compras' : 'otro')">{{ e.operacion }}</span>
+                  <strong [title]="e.cliente">{{ e.cliente }}</strong>
+                  <span class="sx-nombre" [title]="e.archivo.name">{{ e.archivo.name.startsWith(e.cliente) ? '' : e.archivo.name }}</span>
+                  <button type="button" class="mf-icono-btn" (click)="quitar(i)" [attr.aria-label]="'Quitar ' + e.archivo.name" [disabled]="convirtiendo()"><app-icono nombre="cerrar" [tam]="15" /></button>
+                </li>
+              }
+            </ul>
+            <div class="sx-pie">
+              <button type="button" class="mf-btn mf-btn-suave" (click)="entrada.click()" [disabled]="convirtiendo()"><app-icono nombre="mas" [tam]="16" /> Agregar</button>
+              <button type="button" class="mf-btn mf-btn-suave" (click)="limpiar()" [disabled]="convirtiendo()">Sacar todos</button>
+              <button type="button" class="mf-btn ml-auto" [class.mf-btn-suave]="resultados() || revision().length" (click)="convertir()" [disabled]="convirtiendo()" [attr.aria-busy]="convirtiendo()">
+                @if (convirtiendo()) { <span class="sx-gira" aria-hidden="true"></span> }
+                {{ convirtiendo() ? 'Leyendo…' : hayParaLeer() ? 'Leer ' + cuantos(elegidos().length, 'archivo') : 'Preparar ' + cuantos(elegidos().length, 'archivo') }}
+              </button>
+            </div>
+          </section>
         }
-      </div>
+      }
+      @if (error(); as err) { <app-alerta nivel="error" [mensajes]="[err]" [descartable]="true" (cerrado)="error.set(null)" /> }
 
-      @if (!precarga() && error(); as err) { <app-alerta class="mt-3" nivel="error" [mensajes]="[err]" [descartable]="true" (cerrado)="error.set(null)" /> }
-      </div>
-    </section>
+      @if (revision().length) {
+        <app-revision-comprobantes [(comprobantes)]="revision" [informe]="informe()" [clientes]="nombresClientes()" [preparando]="preparando()" (preparar)="prepararComprobantes()" />
+      }
 
-    <!-- Derecha: lo listo para Xubio, paso a paso. Igual venga del botón rápido del control o de los Excel elegidos a mano -->
-    <section class="mf-panel" aria-labelledby="t-resultado" data-tour="resultado">
-      <div class="fx-cab-der">
-        <div class="min-w-0 flex-1">
-          <h2 id="t-resultado" class="m-0 text-lg font-bold"><span class="mf-paso-num" aria-hidden="true">2</span>Subilos a Xubio<app-ayuda texto="La app carga los comprobantes por la API de Xubio y te dice cómo le fue a cada uno." /></h2>
-          <p class="mf-sub m-0 mt-1">La app los carga en Xubio por vos, o descargás el archivo para importarlo a mano.</p>
-        </div>
-        @if (precarga(); as p) {
-          <a class="mf-btn mf-btn-suave mf-btn-chico" [routerLink]="['/ejecuciones', p.ejecucionId]" title="Volvé al control para tildar o destildar comprobantes">← Cambiar cuáles van</a>
-        } @else if (todosLosZips().length > 1) {
-          <button type="button" class="mf-btn mf-btn-suave mf-btn-chico" (click)="descargarTodos()">Descargar todos ({{ todosLosZips().length }})</button>
-        }
-      </div>
+      @if (precarga() && convirtiendo()) {
+        <p class="sx-cargando" role="status"><span class="sx-gira" aria-hidden="true"></span> Preparando los comprobantes del control…</p>
+      }
 
-      <div class="fx-cuerpo">
-        @if (convirtiendo()) {
-          <div class="fx-cargando" aria-live="polite">
-            <span class="inline-block h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-slate-300 border-t-[var(--color-acento)]" aria-hidden="true"></span>
-            Leyendo los archivos…
-          </div>
-        } @else if (precarga() && error()) {
-          <app-alerta class="mt-4" nivel="error" [mensajes]="[error()!]" [descartable]="true" (cerrado)="error.set(null)" />
-        } @else if (resultados(); as lista) {
-          @if (sinPartidas().length) {
-            <app-alerta class="mt-4" nivel="info" titulo="Nada para subir" [mensajes]="sinPartidas()" />
-          }
+      @if (resultados(); as lista) {
+        <div class="sx-listos" data-tour="resultado">
+          @if (sinPartidas().length) { <app-alerta nivel="info" titulo="Nada para subir" [mensajes]="sinPartidas()" /> }
           @for (r of lista; track $index) {
             @let i = $index;
             @if (r.error) {
-              <app-alerta class="mt-4" nivel="error" [titulo]="r.cliente" [mensajes]="[r.error]" />
+              <app-alerta nivel="error" [titulo]="r.cliente" [mensajes]="[r.error]" />
             } @else if (operacionesConZip(r).length) {
-              <div class="fx-resultado">
-                <div class="fx-res-cab">
+              <section class="mf-panel sx-res" [attr.aria-labelledby]="'res-' + i">
+                <div class="sx-lista">
+                  <header>
+                    @for (op of operacionesConZip(r); track op) {
+                      <span class="op" [class]="'op op-' + (op === 'Ventas' ? 'ventas' : 'compras')">{{ op }}</span>
+                    }
+                    <h2 [id]="'res-' + i" [title]="r.cliente">{{ r.cliente }}</h2>
+                    @if (r.periodo) { <span class="mf-tenue">{{ mesLindo(r.periodo) }}</span> }
+                    @if (precarga(); as p) {
+                      @if (p.partidas.length < p.total) { <span class="mf-tenue">· dejaste afuera {{ p.total - p.partidas.length }}</span> }
+                    }
+                  </header>
                   @for (op of operacionesConZip(r); track op) {
-                    <span class="op" [class]="'op op-' + (op === 'Ventas' ? 'ventas' : 'compras')">{{ op }}</span>
-                  }
-                  <strong class="min-w-0 flex-1 truncate" [title]="r.cliente">{{ r.cliente }}@if (r.periodo) { <span class="mf-tenue font-normal"> · {{ r.periodo }}</span> }</strong>
-                  @if (precarga(); as p) {
-                    @if (p.partidas.length < p.total) { <span class="mf-tenue text-sm">Dejaste afuera {{ p.total - p.partidas.length }}</span> }
-                  }
-                </div>
-                <ol class="fx-pasos">
-                  <li class="fx-paso">
-                    <span class="fx-num" aria-hidden="true">1</span>
-                    <div class="min-w-0">
-                      <h3>Revisá lo que se sube</h3>
-                      @for (op of operacionesConZip(r); track op) {
-                        @if (operacionesConZip(r).length > 1) {
-                          <p class="fx-op-titulo">{{ op }} · {{ r.partidas[op] }} {{ r.partidas[op] === 1 ? 'comprobante' : 'comprobantes' }}</p>
-                        }
-                        @if (filasDe(r, op).length) {
-                          <div class="fx-caja">
-                            <table class="fx-lista">
-                              <colgroup><col style="width: 92px" /><col style="width: 54px" /><col style="width: 150px" /><col /><col style="width: 104px" /></colgroup>
-                              <thead><tr><th>Fecha</th><th>Tipo</th><th>Número</th><th>{{ op === 'Compras' ? 'Proveedor' : 'Cliente' }}</th><th class="num">Total</th></tr></thead>
-                              <tbody>
-                                @for (f of filasDe(r, op); track $index) {
-                                  <tr><td>{{ f.fecha }}</td><td>{{ f.tipo }}</td><td class="mono">{{ f.comprobante }}</td><td [title]="f.razon">{{ f.razon }}</td><td class="num">{{ f.total }}</td></tr>
-                                }
-                              </tbody>
-                            </table>
-                          </div>
-                        } @else {
-                          <p class="mf-tenue m-0 text-sm">{{ r.partidas[op] }} {{ r.partidas[op] === 1 ? 'comprobante' : 'comprobantes' }} de {{ op }}. Para verlos, tocá «Ver en Excel».</p>
-                        }
-                      }
-                      @for (a of r.avisos; track a) {
-                        <p class="m-0 mt-2 text-sm" style="color: var(--color-acento)">ⓘ {{ a }}</p>
-                      }
-                      @if (precargaDe(r); as p) {
-                        @if (p.correcciones.length) {
-                          <details class="fx-detalle">
-                            <summary>Además, {{ p.correcciones.length }} {{ p.correcciones.length === 1 ? 'corrección' : 'correcciones' }} para hacer a mano en Xubio</summary>
-                            <div class="fx-correcciones">
-                              @for (c of p.correcciones; track $index) {
-                                <p><strong class="mono">{{ c.comprobante }}</strong>@if (c.razon) { · {{ c.razon }} } — {{ c.texto }}</p>
-                              }
-                            </div>
-                          </details>
-                        }
-                      }
-                    </div>
-                  </li>
-
-                  <li class="fx-paso">
-                    <span class="fx-num" aria-hidden="true">2</span>
-                    <div class="min-w-0">
-                      <h3><label [attr.for]="'empresa-' + i">Confirmá la empresa en Xubio</label><app-ayuda texto="En qué empresa de Xubio se cargan. Se elige sola si el nombre coincide con el cliente." /></h3>
-                      <select class="mf-input fx-empresa" [id]="'empresa-' + i" [ngModel]="empresaDe(r, i)" (ngModelChange)="elegirEmpresa(i, $event)">
-                        <option value="">Elegí la empresa…</option>
-                        @for (c of clientes.lista(); track c.nombre) { <option [value]="c.nombre">{{ c.nombre }}</option> }
-                      </select>
-                    </div>
-                  </li>
-
-                  <li class="fx-paso">
-                    <span class="fx-num" aria-hidden="true">3</span>
-                    <div class="min-w-0">
-                      <h3>Subilos<app-ayuda texto="Usa la credencial de la API de Xubio cargada en Clientes: no hace falta tener Xubio abierto. Los que ya están en Xubio no se repiten." /></h3>
-                      <fieldset class="fx-guardar" [disabled]="!!cargandoXubio()">
-                        <legend class="sr-only">Qué hacer con el archivo</legend>
-                        <label><input type="radio" [name]="'guardar-' + i" [checked]="!guardarArchivo()" (change)="guardarArchivo.set(false)" /><span><strong>Subir y borrar el archivo</strong><span class="mf-tenue block text-sm">Se usa solo para la subida y se borra al terminar.</span></span></label>
-                        <label><input type="radio" [name]="'guardar-' + i" [checked]="guardarArchivo()" (change)="guardarArchivo.set(true)" /><span><strong>Subir y guardar el archivo</strong><span class="mf-tenue block text-sm">Además, te queda descargado en tu computadora.</span></span></label>
-                      </fieldset>
-                      <div class="fx-subir-lista">
-                        @for (op of operacionesConZip(r); track op) {
-                          @let clave = i + '-' + op;
-                          @if (cargados()[clave]) {
-                            <span class="fx-hecho">✓ {{ op }} cargado en Xubio</span>
-                            @if (precargaDe(r); as p) {
-                              @if (anotados()[clave]) {
-                                <span class="mf-tenue text-sm">Anotado en el historial. <a class="mf-btn-link" [routerLink]="['/ejecuciones', p.ejecucionId]">Volver al control</a></span>
-                              } @else {
-                                <button type="button" class="mf-btn mf-btn-suave mf-btn-chico" (click)="anotarSubido(p, op, clave, 'manual')" [disabled]="!perspectiva.canEdit()" title="Lo anota en el historial de ese mes">Marcar como subido</button>
-                              }
+                    @if (operacionesConZip(r).length > 1) {
+                      <p class="sx-op">{{ op }} · {{ cuantos(r.partidas[op] ?? 0, 'comprobante') }}</p>
+                    }
+                    @if (filasDe(r, op).length) {
+                      <div class="sx-caja">
+                        <table>
+                          <colgroup><col style="width: 6.6rem" /><col style="width: 7rem" /><col style="width: 11.2rem" /><col /><col style="width: 8rem" /></colgroup>
+                          <thead><tr><th>Fecha</th><th>Tipo</th><th>Número</th><th>{{ op === 'Compras' ? 'Proveedor' : 'Cliente' }}</th><th class="num">Total</th></tr></thead>
+                          <tbody>
+                            @for (f of filasDe(r, op); track $index) {
+                              <tr><td>{{ f.fecha }}</td><td [title]="f.tipo">{{ f.tipo }}</td><td class="mono">{{ f.comprobante }}</td><td [title]="f.razon">{{ f.razon }}</td><td class="num">{{ f.total }}</td></tr>
                             }
-                          } @else {
-                            <button type="button" class="mf-btn fx-subir inline-flex items-center gap-2" (click)="cargarEnXubio(r, i, op)" [disabled]="!!cargandoXubio() || !empresaDe(r, i) || !perspectiva.canEdit()" [attr.aria-busy]="cargandoXubio() === clave" [title]="perspectiva.motivoBloqueo() ?? (empresaDe(r, i) ? '' : 'Elegí primero la empresa en Xubio')">
-                              @if (cargandoXubio() === clave) {
-                                <span class="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true"></span>
-                                Subiendo a Xubio…
-                              } @else {
-                                ⬆ Subir {{ r.partidas[op] }} {{ r.partidas[op] === 1 ? 'comprobante' : 'comprobantes' }} de {{ op }}
-                              }
-                            </button>
-                          }
-                          @if (estadoXubio()[clave]; as est) {
-                            <div role="status">
-                              <p class="m-0 text-sm" [style.color]="est.ok ? 'var(--color-ok-texto)' : 'var(--color-error)'">{{ est.texto }}</p>
-                              @if (est.detalle?.length) {
-                                <ul class="mf-tenue m-0 mt-1 max-h-60 list-disc overflow-y-auto pl-5 text-sm">
-                                  @for (d of est.detalle; track $index) { <li>{{ d }}</li> }
-                                </ul>
-                              }
-                            </div>
-                          }
-                        }
-                        <span class="mf-tenue text-sm">Se cargan por la API de Xubio y, lo que ella no acepta, con el bot. Los que ya están no se repiten.</span>
+                          </tbody>
+                        </table>
                       </div>
-                    </div>
-                  </li>
-                </ol>
-
-                <div class="fx-pie">
-                  <span class="mf-tenue text-sm">¿Preferís hacerlo a mano?</span>
-                  @for (op of operacionesConZip(r); track op) {
-                    <button type="button" class="mf-btn mf-btn-suave mf-btn-chico" (click)="bajar(r.zips[op]!, 'application/zip')" title="El .zip que se importa en Xubio desde «Importar desde Mis Comprobantes (ARCA)»">Descargar archivo{{ operacionesConZip(r).length > 1 ? ' de ' + op : '' }}</button>
+                    } @else {
+                      <p class="mf-tenue m-0">{{ cuantos(r.partidas[op] ?? 0, 'comprobante') }} de {{ op }}. Para verlos, tocá «Ver en Excel».</p>
+                    }
                   }
-                  @if (r.excel) {
-                    <button type="button" class="mf-btn mf-btn-suave mf-btn-chico" (click)="bajar(r.excel, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')" title="Los mismos datos en Excel, con el CAE y el CUIT completos">Ver en Excel</button>
-                  }
-                  @if (precarga()) {
-                    <button type="button" class="fx-link ml-auto" (click)="quitarPrecarga()" [disabled]="!!cargandoXubio()">Usar otros archivos</button>
+                  @for (a of r.avisos; track a) { <p class="sx-aviso">{{ a }}</p> }
+                  @if (precargaDe(r); as p) {
+                    @if (p.correcciones.length) {
+                      <details class="sx-correcciones">
+                        <summary>Además, {{ p.correcciones.length }} {{ p.correcciones.length === 1 ? 'corrección' : 'correcciones' }} para hacer a mano en Xubio</summary>
+                        @for (c of p.correcciones; track $index) {
+                          <p><strong class="mono">{{ c.comprobante }}</strong>@if (c.razon) { · {{ c.razon }} } — {{ c.texto }}</p>
+                        }
+                      </details>
+                    }
                   }
                 </div>
-              </div>
+
+                <div class="sx-accion">
+                  <label class="mf-campo" [attr.for]="'empresa-' + i">
+                    <span>Empresa en Xubio</span>
+                    <select class="mf-select" [id]="'empresa-' + i" [ngModel]="empresaDe(r, i)" (ngModelChange)="elegirEmpresa(i, $event)" [disabled]="!!cargandoXubio()">
+                      <option value="">Elegí la empresa…</option>
+                      @for (c of clientes.lista(); track c.nombre) { <option [value]="c.nombre">{{ c.nombre }}</option> }
+                    </select>
+                  </label>
+                  @for (op of operacionesConZip(r); track op) {
+                    @let clave = i + '-' + op;
+                    @if (cargados()[clave]) {
+                      <p class="sx-hecho"><app-icono nombre="okCirculo" [tam]="20" /> {{ op }} cargado en Xubio</p>
+                      @if (precargaDe(r); as p) {
+                        @if (anotados()[clave]) {
+                          <p class="sx-nota">Anotado en el historial. <a class="mf-btn-link" [routerLink]="['/ejecuciones', p.ejecucionId]">Volver al control</a></p>
+                        } @else {
+                          <button type="button" class="mf-btn mf-btn-suave" (click)="anotarSubido(p, op, clave, 'manual')" [disabled]="!perspectiva.canEdit()" title="Lo anota en el historial de ese mes">Marcar como subido en el control</button>
+                        }
+                      }
+                    } @else {
+                      <button type="button" class="mf-btn mf-btn-grande" (click)="cargarEnXubio(r, i, op)" [disabled]="!!cargandoXubio() || !empresaDe(r, i) || !perspectiva.canEdit()" [attr.aria-busy]="cargandoXubio() === clave" [attr.title]="perspectiva.motivoBloqueo() ?? (empresaDe(r, i) ? null : 'Elegí la empresa')">
+                        @if (cargandoXubio() === clave) {
+                          <span class="sx-gira" aria-hidden="true"></span> Subiendo a Xubio…
+                        } @else {
+                          <app-icono nombre="subir" [tam]="19" /> Subir {{ cuantos(r.partidas[op] ?? 0, 'comprobante') }}{{ operacionesConZip(r).length > 1 ? ' de ' + op : '' }}
+                        }
+                      </button>
+                    }
+                    @if (estadoXubio()[clave]; as est) {
+                      <div role="status">
+                        <p class="m-0" [style.color]="est.ok ? 'var(--color-ok-texto)' : 'var(--color-error-texto)'">{{ est.texto }}</p>
+                        @if (est.detalle?.length) {
+                          <ul class="mf-tenue m-0 mt-1 max-h-60 list-disc overflow-y-auto pl-5 text-sm">
+                            @for (d of est.detalle; track $index) { <li>{{ d }}</li> }
+                          </ul>
+                        }
+                      </div>
+                    }
+                  }
+                  <p class="sx-nota">Los que ya están en Xubio no se repiten.</p>
+                  <label class="sx-copia"><input type="checkbox" [checked]="guardarArchivo()" (change)="guardarArchivo.set($any($event.target).checked)" [disabled]="!!cargandoXubio()" /> Guardarme una copia del archivo</label>
+
+                  <div class="sx-mano">
+                    <span>¿Preferís hacerlo a mano?</span>
+                    @for (op of operacionesConZip(r); track op) {
+                      <button type="button" class="mf-btn-link" (click)="bajar(r.zips[op]!, 'application/zip')" title="El .zip que se importa en Xubio desde «Importar desde Mis Comprobantes (ARCA)»"><app-icono nombre="descargar" [tam]="16" /> Descargar para importar{{ operacionesConZip(r).length > 1 ? ' (' + op + ')' : '' }}</button>
+                    }
+                    @if (r.excel) {
+                      <button type="button" class="mf-btn-link" (click)="bajar(r.excel, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')" title="Los mismos datos en Excel, con el CAE y el CUIT como texto"><app-icono nombre="tabla" [tam]="16" /> Ver en Excel</button>
+                    }
+                  </div>
+                </div>
+              </section>
             }
           }
-        } @else {
-          <div class="fx-vacio">
-            @if (revision().length) {
-              <strong>Revisá los comprobantes leídos</strong>
-              <span class="text-sm">Están abajo: corregí lo que haga falta y tocá «Preparar para Xubio».</span>
-            } @else {
-              <strong>Acá aparece lo que falta subir</strong>
-              <span class="text-sm">Elegí los archivos en el paso 1 y tocá «Preparar para Xubio».</span>
-              <app-subidas-recientes />
-            }
-          </div>
-        }
-      </div>
-    </section>
+        </div>
+      } @else if (!elegidos().length && !precarga()) {
+        <app-subidas-recientes />
+      }
     </div>
-
-    @if (revision().length) {
-      <app-revision-comprobantes [(comprobantes)]="revision" [informe]="informe()" [clientes]="nombresClientes()" [preparando]="preparando()" (preparar)="prepararComprobantes()" />
-    }
   `,
 })
 export class ConvertirPantalla {
+  private readonly actividad = inject(ActividadService);
   private readonly api = inject(ApiService);
   private readonly toast = inject(ToastService);
   private readonly subidas = inject(SubidasRecientes);
@@ -421,6 +325,7 @@ export class ConvertirPantalla {
    */
   private async convertirDesdeControl(p: Precarga): Promise<void> {
     this.convirtiendo.set(true);
+    const terminar = this.actividad.empezar('/convertir-aux', 'Preparando los archivos');
     this.error.set(null);
     try {
       const r = await this.api.csvXubio(p.ejecucionId, p.indice, p.operacion, p.excluir);
@@ -433,6 +338,7 @@ export class ConvertirPantalla {
       this.error.set(mensajeDeError(err, 'No se pudo armar el archivo con el CSV de ARCA de este control.'));
     } finally {
       this.convirtiendo.set(false);
+      terminar();
     }
   }
 
@@ -503,7 +409,7 @@ export class ConvertirPantalla {
       `Se van a cargar ${r.partidas[op]} ${r.partidas[op] === 1 ? 'comprobante' : 'comprobantes'} de ${op} en la empresa «${empresa}».`,
       'Subir a Xubio',
       [
-        guardar ? 'El archivo se descarga en tu computadora.' : 'El archivo se borra al terminar.',
+        ...(guardar ? ['Una copia del archivo se descarga en tu computadora.'] : []),
         `Cada comprobante va con el producto más usado de ese ${op === 'Compras' ? 'proveedor' : 'cliente'} en Xubio.`,
         `Si un ${op === 'Compras' ? 'proveedor' : 'cliente'} no está en Xubio, se crea con el nombre y la CUIT de ARCA.`,
         'Los que ya están en Xubio no se repiten.',
@@ -513,6 +419,7 @@ export class ConvertirPantalla {
     if (!seguir) return;
     if (guardar) this.bajar(zip, 'application/zip');
     this.cargandoXubio.set(clave);
+    const terminar = this.actividad.empezar('/convertir-aux', `Subiendo ${op} de ${empresa} a Xubio`);
     const anotar = (resultado: 'importado' | 'revisar') =>
       this.subidas.anotar({ empresa, operacion: op, comprobantes: r.partidas[op] ?? 0, periodo: r.periodo ?? '', resultado });
     this.estadoXubio.update((m) => {
@@ -546,6 +453,7 @@ export class ConvertirPantalla {
       this.estadoXubio.update((m) => ({ ...m, [clave]: { ok: false, texto: mensajeDeError(err, 'No se pudo usar Xubio.') } }));
     } finally {
       this.cargandoXubio.set(null);
+      terminar();
     }
   }
 
@@ -561,6 +469,21 @@ export class ConvertirPantalla {
     const input = ev.target as HTMLInputElement;
     this.sumar(Array.from(input.files ?? []));
     input.value = '';
+  }
+
+  /** Pasar por encima de algo de adentro no es salir. */
+  protected salir(ev: DragEvent): void {
+    if (!(ev.currentTarget as HTMLElement).contains(ev.relatedTarget as Node | null)) this.encima.set(false);
+  }
+
+  /** «112026» → «11/2026»; cualquier otra cosa queda igual. */
+  protected mesLindo(p: string): string {
+    return p.replace(/^(\d{2})(\d{4})$/, '$1/$2');
+  }
+
+  /** «1 comprobante», «7 comprobantes». */
+  protected cuantos(n: number, que: string): string {
+    return `${n} ${que}${n === 1 ? '' : 's'}`;
   }
 
   protected soltar(ev: DragEvent): void {
@@ -612,6 +535,7 @@ export class ConvertirPantalla {
   protected async convertir(): Promise<void> {
     if (this.convirtiendo() || !this.elegidos().length) return;
     this.convirtiendo.set(true);
+    const terminar = this.actividad.empezar('/convertir-aux', 'Preparando los archivos');
     this.error.set(null);
     try {
       const archivos = await Promise.all(this.elegidos().map(async (e) => ({ nombre: e.archivo.name, contenido: await base64De(e.archivo, e.archivo.name) })));
@@ -628,7 +552,7 @@ export class ConvertirPantalla {
         this.informe.set(leido.archivos.filter((a) => a.tipo !== 'aux'));
         this.revision.set(leido.comprobantes.map((c) => ({ ...c, avisos: validarComprobante(c) })));
         if (leido.comprobantes.length) {
-          this.toast.info('Revisá lo leído', `${leido.comprobantes.length} ${leido.comprobantes.length === 1 ? 'comprobante leído' : 'comprobantes leídos'}: revisalos abajo antes de prepararlos.`);
+          this.toast.info('Revisá lo leído', `${leido.comprobantes.length} ${leido.comprobantes.length === 1 ? 'comprobante leído' : 'comprobantes leídos'}: revisalos antes de prepararlos.`);
         }
       }
       if (!aux.length) {
@@ -654,6 +578,7 @@ export class ConvertirPantalla {
       this.error.set(mensajeDeError(err, 'No se pudieron convertir los AUX.'));
     } finally {
       this.convirtiendo.set(false);
+      terminar();
     }
   }
 
@@ -662,6 +587,7 @@ export class ConvertirPantalla {
     const incluidos = this.revision().filter((c) => c.incluir);
     if (this.preparando() || !incluidos.length) return;
     this.preparando.set(true);
+    const terminar = this.actividad.empezar('/convertir-aux', 'Preparando los comprobantes');
     this.error.set(null);
     try {
       const r = await this.api.prepararComprobantes(incluidos);
@@ -675,6 +601,7 @@ export class ConvertirPantalla {
       this.error.set(mensajeDeError(err, 'No se pudieron preparar los comprobantes.'));
     } finally {
       this.preparando.set(false);
+      terminar();
     }
   }
 

@@ -69,3 +69,17 @@ def test_sin_bloques_es_422(entorno):
     client, _ = entorno
     ej = _ejecucion()
     assert client.post(f"/api/ejecuciones/{ej.id}/hallazgos-excel", json={"bloques": []}).status_code == 422
+
+
+def test_los_pasos_van_uno_por_renglon(entorno):
+    client, _ = entorno
+    ej = _ejecucion()
+    pasos = ["Corregí el importe", *[f"{i}. {'x' * 300}" for i in range(1, 6)]]  # más de 1000 letras
+    bloque = {**BLOQUE, "que_hacer": "\n".join(pasos)}
+    r = client.post(f"/api/ejecuciones/{ej.id}/hallazgos-excel", json={"cliente": "Acme", "bloques": [bloque]})
+    assert r.status_code == 200, r.text
+    ws = load_workbook(io.BytesIO(base64.b64decode(r.json()["contenido"])))["Hallazgos"]
+    filas = [[c.value for c in f[:2]] for f in ws.iter_rows()]
+    i = next(n for n, f in enumerate(filas) if f[0] == "Qué hacer")
+    assert [f[1] for f in filas[i : i + 6]] == pasos
+    assert not any(f[0] for f in filas[i + 1 : i + 6])

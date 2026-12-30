@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { descargarBlob } from '../../core/descargar';
 import { AlicuotaIva, ItemLeido, LecturaExcel, NivelVerificacion, TributoLeido, Verificacion, mensajeDeError } from '../../core/models';
+import { ActividadService } from '../../core/services/actividad.service';
 import { ApiService, ProductosXubio, ResultadoCargaXubio, detalleDeCarga, preguntaRepetir } from '../../core/services/api.service';
 import { AlertasService } from '../../core/ui/alertas.service';
 import { Alerta } from '../../core/ui/alerta';
@@ -76,7 +77,7 @@ const OBLIGATORIOS = new Set(['emisor', 'emisor_cuit', 'tipo', 'numero', 'fecha'
   imports: [Encabezado, Alerta, VistaArchivo, VistaExcel, HistorialPanel, ClaveGemini, RecientesConversor, RouterLink],
   styles: `
     :host {
-      /* Los colores de la app (styles.css): mismo texto, bordes y azul que las demás pantallas. */
+      /* Los colores de la app (styles/general.css): mismo texto, bordes y azul que las demás pantallas. */
       --cf-texto: var(--color-texto); --cf-suave: var(--color-suave); --cf-tenue: var(--color-tenue); --cf-borde: var(--color-borde); --cf-borde-in: var(--color-borde-input);
       --cf-fondo: var(--color-panel-alt); --cf-acento: var(--color-acento); --cf-acento-suave: var(--color-acento-fondo);
       --cf-error: var(--color-error-texto); --cf-error-fondo: var(--color-error-suave); --cf-aviso: var(--color-aviso-texto); --cf-aviso-fondo: var(--color-aviso-suave); --cf-ok: var(--color-ok); --cf-ok-fondo: var(--color-ok-suave);
@@ -88,7 +89,7 @@ const OBLIGATORIOS = new Set(['emisor', 'emisor_cuit', 'tipo', 'numero', 'fecha'
     button:not(.mf-btn) { font: inherit; }
     :is(button, select, input, [role='button']):focus-visible { outline: 2px solid var(--cf-acento); outline-offset: 2px; }
 
-    /* Botones: los de la app (.mf-btn, styles.css). */
+    /* Botones: los de la app (.mf-btn, styles/general.css). */
     .cf-link { border: 0; background: none; padding: 0; color: var(--cf-acento); font-weight: 600; cursor: pointer; }
     .cf-link:hover { text-decoration: underline; }
     .cf-x { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 6px; background: transparent; color: var(--color-tenue); cursor: pointer; }
@@ -98,10 +99,10 @@ const OBLIGATORIOS = new Set(['emisor', 'emisor_cuit', 'tipo', 'numero', 'fecha'
     @keyframes cf-gira { to { transform: rotate(360deg); } }
 
     /* Sin archivos */
-    /* El cuadro y sus textos son .mf-zona (styles.css), los mismos de «Subir a Xubio». */
-    .cf-inicio { width: 100%; max-width: 680px; margin: 24px auto 0; padding: 48px 24px; cursor: pointer; }
-    kbd { padding: 1px 6px; border: 1px solid var(--cf-borde-in); border-bottom-width: 2px; border-radius: 4px; background: var(--color-panel); font: inherit; font-size: .78rem; }
-    .cf-inicio-err { width: 100%; max-width: 680px; margin: 12px auto 0; }
+    /* El cuadro y sus textos son .mf-zona (styles/general.css), los mismos de «Subir a Xubio». */
+    .cf-inicio { width: 100%; min-height: 19rem; cursor: pointer; }
+    kbd { padding: 1px 6px; border: 1px solid var(--cf-borde-in); border-bottom-width: 2px; border-radius: 4px; background: var(--color-panel); font: inherit; font-size: .84rem; }
+    .cf-inicio-err { width: 100%; }
 
     /* 1. Archivos */
     .cf-archivos { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; background: var(--color-panel); border: 1px solid var(--cf-borde); border-radius: 12px; }
@@ -112,9 +113,9 @@ const OBLIGATORIOS = new Set(['emisor', 'emisor_cuit', 'tipo', 'numero', 'fecha'
     .cf-chip-btn { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 4px 6px 10px; border: 0; background: none; text-align: left; cursor: pointer; }
     .cf-chip-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
     .cf-chip-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: .86rem; }
-    .cf-chip-estado { font-size: .76rem; color: var(--cf-tenue); }
+    .cf-chip-estado { font-size: .82rem; color: var(--cf-tenue); }
     .cf-chip-estado.error { color: var(--cf-error); } .cf-chip-estado.aviso { color: var(--cf-aviso); } .cf-chip-estado.ok { color: var(--cf-ok); }
-    .cf-punto { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }
+    .cf-punto { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--color-ok); }
     .cf-punto.aviso { background: var(--color-aviso); } .cf-punto.error { background: var(--color-error); }
     .cf-archivos-fin { display: flex; align-items: center; gap: 12px; margin-left: auto; }
     .cf-leyendo { display: inline-flex; align-items: center; gap: 6px; color: var(--cf-suave); font-size: .86rem; }
@@ -124,7 +125,7 @@ const OBLIGATORIOS = new Set(['emisor', 'emisor_cuit', 'tipo', 'numero', 'fecha'
     .cf-res-meta { margin: 0 0 4px; font-size: .84rem; color: var(--cf-tenue); }
     .cf-res-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; font-size: 1.2rem; font-weight: 700; line-height: 1.3; }
     .cf-flecha { color: var(--cf-tenue); font-weight: 400; }
-    .cf-op { padding: 2px 10px; border-radius: 999px; font-size: .78rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; background: #e0e7ff; color: #3730a3; }
+    .cf-op { padding: 2px 10px; border-radius: 999px; font-size: .84rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; background: var(--color-aviso-suave); color: var(--color-aviso-texto); }
     .cf-op.venta { background: var(--color-ok-suave); color: var(--color-ok-texto); }
     .cf-res-total { margin: 8px 0 0; color: var(--cf-suave); }
     .cf-res-total strong { margin-left: 6px; font-size: 1.5rem; color: var(--cf-texto); font-variant-numeric: tabular-nums; }
@@ -142,7 +143,7 @@ const OBLIGATORIOS = new Set(['emisor', 'emisor_cuit', 'tipo', 'numero', 'fecha'
     .cf-estado ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
     .cf-estado li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
     .cf-estado li p { margin: 0; flex: 1 1 240px; }
-    .cf-ic { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: .72rem; font-weight: 800; color: #fff; background: var(--color-aviso); }
+    .cf-ic { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: .8rem; font-weight: 800; color: #fff; background: var(--color-aviso); }
     li.error .cf-ic { background: var(--color-error); }
     .cf-datos { color: var(--cf-suave); font-variant-numeric: tabular-nums; }
     .cf-xubio { grid-column: 1 / -1; margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--cf-ok-fondo); color: var(--cf-ok); }
@@ -161,23 +162,23 @@ const OBLIGATORIOS = new Set(['emisor', 'emisor_cuit', 'tipo', 'numero', 'fecha'
     .cf-sectores { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; background: linear-gradient(180deg, var(--color-panel-alt), var(--color-panel)); border: 1px solid var(--cf-borde); border-radius: 14px; }
     .cf-sectores-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .cf-sectores-cab h3 { margin: 0; font-size: .92rem; font-weight: 700; }
-    .cf-sectores-cab p { margin: 2px 0 0; font-size: .76rem; color: var(--cf-tenue); }
+    .cf-sectores-cab p { margin: 2px 0 0; font-size: .82rem; color: var(--cf-tenue); }
     .cf-sectores-lista { display: flex; gap: 8px; margin: 0; padding: 2px 0 4px; list-style: none; overflow-x: auto; }
     .cf-sector { --c: #16a34a; flex: 0 0 auto; position: relative; display: flex; align-items: stretch; background: var(--color-panel); border: 1px solid var(--cf-borde); border-radius: 12px; transition: border-color .15s, box-shadow .15s, transform .15s; }
     .cf-sector.aviso { --c: #d97706; } .cf-sector.error { --c: #dc2626; }
-    .cf-sector:hover { border-color: #93c5fd; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15, 23, 42, .06); }
-    .cf-sector.activo { border-color: #2563eb; background: var(--color-acento-fondo); box-shadow: 0 0 0 1px #2563eb inset, 0 4px 12px rgba(37, 99, 235, .12); }
+    .cf-sector:hover { border-color: var(--color-vivo); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15, 23, 42, .06); }
+    .cf-sector.activo { border-color: var(--color-acento); background: var(--color-acento-fondo); box-shadow: 0 0 0 1px var(--color-acento) inset, 0 4px 12px rgba(28, 85, 196, .12); }
     .cf-sector-btn { display: flex; align-items: center; gap: 10px; padding: 8px 30px 8px 8px; border: 0; background: none; cursor: pointer; text-align: left; font: inherit; color: inherit; border-radius: 12px; }
     .cf-sector-n { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: color-mix(in srgb, var(--c) 14%, var(--color-panel)); color: var(--c); font-size: .85rem; font-weight: 800; box-shadow: inset 0 0 0 1.5px var(--c); }
     .cf-sector.activo .cf-sector-n { background: var(--c); color: #fff; }
     .cf-sector-txt { display: flex; flex-direction: column; line-height: 1.25; }
-    .cf-sector-num { font-size: .76rem; color: var(--cf-suave); font-variant-numeric: tabular-nums; }
+    .cf-sector-num { font-size: .82rem; color: var(--cf-suave); font-variant-numeric: tabular-nums; }
     .cf-sector-total { font-size: .9rem; font-weight: 700; font-variant-numeric: tabular-nums; }
     .cf-sector-x { position: absolute; top: 4px; right: 4px; display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--color-tenue); cursor: pointer; opacity: 0; transition: opacity .15s; }
     .cf-sector:hover .cf-sector-x, .cf-sector-x:focus-visible { opacity: 1; }
     .cf-sector-x:hover { background: var(--cf-error-fondo); color: var(--cf-error); }
     .cf-sector-x svg { width: 12px; height: 12px; }
-    .cf-chip-fotos { flex: none; display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px 2px 5px; border-radius: 999px; background: var(--cf-acento-suave); color: var(--cf-acento); font-size: .76rem; font-weight: 700; }
+    .cf-chip-fotos { flex: none; display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px 2px 5px; border-radius: 999px; background: var(--cf-acento-suave); color: var(--cf-acento); font-size: .82rem; font-weight: 700; }
     .cf-chip-fotos svg { width: 14px; height: 14px; }
     .cf-bloque { background: var(--color-panel); border: 1px solid var(--cf-borde); border-radius: 12px; overflow: hidden; }
     .cf-bloque-cab { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding: 12px 16px; border-bottom: 1px solid var(--cf-borde); }
@@ -194,11 +195,11 @@ const OBLIGATORIOS = new Set(['emisor', 'emisor_cuit', 'tipo', 'numero', 'fecha'
     .cf-in.error { border-color: var(--color-error); background: var(--cf-error-fondo); }
     .cf-in.aviso { border-color: var(--color-aviso); background: var(--cf-aviso-fondo); }
     /* Lo que la persona cambió a mano: manda sobre la verificación. */
-    .cf-corregido { display: inline-flex; align-items: center; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: #e0f2fe; color: #0369a1; font-size: .68rem; font-weight: 600; line-height: 1.6; letter-spacing: .01em; vertical-align: middle; white-space: nowrap; }
+    .cf-corregido { display: inline-flex; align-items: center; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--cf-acento-suave); color: var(--color-acento-texto); font-size: .78rem; font-weight: 600; line-height: 1.6; letter-spacing: .01em; vertical-align: middle; white-space: nowrap; }
     .cf-corregido::before { content: '✓'; margin-right: 3px; font-weight: 700; }
     td > .cf-corregido, th > .cf-corregido { display: table; margin: 3px 0 0; }
     td.num > .cf-corregido, td > input.num + .cf-corregido { margin-left: auto; }
-    .cf-in.corregido { border-color: #7dd3fc; background-color: #f0f9ff; }
+    .cf-in.corregido { border-color: var(--color-vivo); background-color: var(--cf-acento-suave); }
     .cf-campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: .82rem; font-weight: 600; color: var(--cf-suave); }
 
     /* Comprobante */
@@ -220,7 +221,7 @@ const OBLIGATORIOS = new Set(['emisor', 'emisor_cuit', 'tipo', 'numero', 'fecha'
     .cf-libro th, .cf-libro td { padding: 6px 8px; vertical-align: middle; }
     .cf-libro th:first-child, .cf-libro td:first-child { padding-left: 16px; }
     .cf-libro th:last-child, .cf-libro td:last-child { padding-right: 10px; width: 40px; }
-    .cf-libro thead th { padding-top: 10px; padding-bottom: 4px; font-size: .78rem; font-weight: 600; color: var(--cf-tenue); text-align: left; }
+    .cf-libro thead th { padding-top: 10px; padding-bottom: 4px; font-size: .84rem; font-weight: 600; color: var(--cf-tenue); text-align: left; }
     .cf-libro .num { text-align: right; width: 128px; }
     .cf-libro tbody th { font-weight: 500; text-align: left; }
     .cf-libro .cf-grupo-t th { padding-top: 14px; padding-bottom: 4px; font-size: .8rem; font-weight: 700; color: var(--cf-suave); text-transform: uppercase; letter-spacing: .03em; border-top: 1px solid var(--cf-borde); }
@@ -231,7 +232,7 @@ const OBLIGATORIOS = new Set(['emisor', 'emisor_cuit', 'tipo', 'numero', 'fecha'
     /* Las filas a todo el ancho (colspan) no son «la última columna» de 40px: sin esto el
        texto quedaba en una columna angosta, una palabra por renglón. */
     .cf-libro td[colspan], .cf-libro th[colspan] { width: auto; }
-    /* No «.cf-vacio»: esa clase es global (styles.css, Clientes) y convertía la fila en un recuadro angosto. */
+    /* No «.cf-vacio»: esa clase es global (styles/general.css, Clientes) y convertía la fila en un recuadro angosto. */
     .cf-sin-filas td { padding-top: 6px; padding-bottom: 4px; }
     .cf-vacio-caja { display: flex; align-items: center; width: 100%; box-sizing: border-box; min-height: 40px; padding: 12px 16px; border: 1px dashed var(--cf-borde-in); border-radius: 8px; background: var(--cf-fondo); color: var(--cf-tenue); font-size: .86rem; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .cf-vacio-caja.aviso { border-color: var(--color-aviso-borde); background: var(--cf-aviso-fondo); color: var(--cf-aviso); white-space: normal; }
@@ -251,12 +252,13 @@ const OBLIGATORIOS = new Set(['emisor', 'emisor_cuit', 'tipo', 'numero', 'fecha'
     /* Detalle y hojas */
     .cf-tabla-caja { overflow-x: auto; }
     .cf-tabla { width: 100%; border-collapse: collapse; font-size: .9rem; }
-    .cf-tabla th { padding: 8px 6px; font-size: .78rem; font-weight: 600; color: var(--cf-tenue); text-align: left; border-bottom: 1px solid var(--cf-borde); white-space: nowrap; }
+    .cf-tabla th { padding: 8px 6px; font-size: .84rem; font-weight: 600; color: var(--cf-tenue); text-align: left; border-bottom: 1px solid var(--cf-borde); white-space: nowrap; }
     .cf-tabla th:first-child, .cf-tabla td:first-child { padding-left: 16px; }
     .cf-tabla th.num, .cf-tabla td.num { text-align: right; font-variant-numeric: tabular-nums; }
     .cf-tabla td { padding: 4px 6px; border-bottom: 1px solid #f1f5f9; }
     .cf-tabla tfoot td { padding: 10px 6px; border-bottom: 0; background: var(--cf-fondo); font-weight: 600; }
-    .cf-tabla-hoja td { white-space: nowrap; }
+    .cf-tabla-hoja td { padding: 7px 10px; white-space: nowrap; }
+    .cf-tabla-hoja tr:first-child td { background: var(--cf-fondo); color: var(--cf-suave); font-weight: 600; }
     .cf-mas-filas { margin: 0; padding: 8px 16px; font-size: .82rem; color: var(--cf-tenue); }
     .cf-agrupar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 16px; border-bottom: 1px solid var(--cf-borde); background: var(--cf-acento-suave); font-size: .86rem; }
     .cf-agrupar label { display: flex; align-items: center; gap: 6px; font-weight: 600; }
@@ -264,14 +266,14 @@ const OBLIGATORIOS = new Set(['emisor', 'emisor_cuit', 'tipo', 'numero', 'fecha'
     .cf-agrupar small { color: var(--cf-suave); }
     .cf-grupo-t { margin: 8px 0 2px; font-weight: 600; font-size: .86rem; } .cf-grupo-t.error { color: var(--cf-error); } .cf-grupo-t.aviso { color: var(--cf-aviso); }
     .cf-lista-xubio { margin: 0; padding: 6px 16px; color: var(--cf-suave, var(--color-tenue)); font-size: .82rem; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .cf-link { border: 0; background: none; padding: 0; color: #2563eb; text-decoration: underline; cursor: pointer; font: inherit; } .cf-link:disabled { color: var(--color-tenue); cursor: default; }
+    .cf-link { border: 0; background: none; padding: 0; color: var(--color-acento); text-decoration: underline; cursor: pointer; font: inherit; } .cf-link:disabled { color: var(--color-tenue); cursor: default; }
     .cf-auto-aviso { margin: 0; padding: 8px 16px; border-left: 3px solid var(--color-aviso); background: var(--cf-aviso-fondo); color: var(--cf-aviso); font-size: .84rem; }
     /* El menú de productos: fijo, para que no lo corte el scroll de la tabla. */
     .cf-menu { position: fixed; z-index: 50; display: flex; flex-direction: column; max-height: 300px; overflow-y: auto; padding: 6px; border: 1px solid var(--cf-borde-in); border-radius: 10px; background: var(--color-panel); box-shadow: 0 10px 28px rgba(15, 23, 42, .18); }
     .cf-menu button { padding: 6px 10px; border: 0; border-radius: 6px; background: none; color: var(--cf-texto); text-align: left; font-size: .86rem; cursor: pointer; }
     .cf-menu button:hover { background: var(--cf-acento-suave); color: var(--cf-acento); }
     .cf-menu button.activo { background: var(--cf-acento); color: #fff; }
-    .cf-menu-t { margin: 6px 10px 2px; font-size: .72rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--cf-tenue); }
+    .cf-menu-t { margin: 6px 10px 2px; font-size: .8rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--cf-tenue); }
     .cf-menu-vacio { margin: 4px 10px; font-size: .82rem; color: var(--cf-tenue); }
 
     /* Historial: botón en el encabezado, marca en la pestaña y panel lateral */
@@ -290,7 +292,6 @@ const OBLIGATORIOS = new Set(['emisor', 'emisor_cuit', 'tipo', 'numero', 'fecha'
   template: `
     <app-encabezado
       titulo="Conversor de facturas"
-      bajada="Subí la factura (foto, PDF o planilla): la leo, revisás lo que haga falta y la bajás a Excel o la preparás para Xubio."
     >
       <app-clave-gemini />
       <button type="button" class="mf-btn mf-btn-suave mf-btn-chico cf-hist-btn" (click)="historialAbierto.set(true)" aria-haspopup="dialog" [attr.aria-expanded]="historialAbierto()">
@@ -480,9 +481,11 @@ const OBLIGATORIOS = new Set(['emisor', 'emisor_cuit', 'tipo', 'numero', 'fecha'
 
             @if (l.avisos.length && sinDatos(l)) { <app-alerta class="cf-alerta-lectura" nivel="aviso" [mensajes]="l.avisos" /> }
 
+            <!-- Una planilla sin nada para mirar no necesita cartel -->
+            @if (l.tipo === 'comprobante' || aMirar().length) {
             <div class="cf-estado" [class.ok]="!aMirar().length" [class.con-error]="hayErrores()" role="status" aria-live="polite">
               @if (!aMirar().length) {
-                <p class="cf-estado-t">✓ Todo cuadra{{ l.tipo === 'comprobante' ? ': las cuentas dan y no falta nada.' : '.' }}</p>
+                <p class="cf-estado-t">✓ Todo cuadra: las cuentas dan y no falta nada.</p>
               } @else {
                 <p class="cf-estado-t">{{ aMirar().length }} {{ aMirar().length === 1 ? 'cosa para revisar' : 'cosas para revisar' }}</p>
                 @for (g of gruposAMirar(); track g.titulo) {
@@ -510,6 +513,7 @@ const OBLIGATORIOS = new Set(['emisor', 'emisor_cuit', 'tipo', 'numero', 'fecha'
               }
             </div>
 
+            }
             @if (paraXubio(); as x) {
               <div class="cf-xubio" [class.aviso]="!x.ok" role="status">
                 <p>{{ x.texto }}</p>
@@ -804,6 +808,7 @@ const OBLIGATORIOS = new Set(['emisor', 'emisor_cuit', 'tipo', 'numero', 'fecha'
   `,
 })
 export class PasarAExcel implements OnDestroy {
+  private readonly actividad = inject(ActividadService);
   private readonly api = inject(ApiService);
   private readonly toast = inject(ToastService);
   private readonly alertas = inject(AlertasService);
@@ -1573,6 +1578,7 @@ export class PasarAExcel implements OnDestroy {
     );
     if (!seguir) return;
     this.subiendo.set(true);
+    const terminar = this.actividad.empezar('/pasar-a-excel', 'Subiendo a Xubio');
     const poner = (ok: boolean, texto: string) => this.xubio.update((m) => ({ ...m, [l.archivo]: { ok, texto } }));
     try {
       const excel = await this.armarExcel(l);
@@ -1591,6 +1597,7 @@ export class PasarAExcel implements OnDestroy {
       poner(false, mensajeDeError(err, 'No se pudo subir a Xubio.'));
     } finally {
       this.subiendo.set(false);
+      terminar();
     }
   }
 
@@ -1673,6 +1680,7 @@ export class PasarAExcel implements OnDestroy {
     );
     if (!seguir) return;
     this.subiendo.set(true);
+    const terminar = this.actividad.empezar('/pasar-a-excel', 'Subiendo a Xubio');
     const poner = (t: TiqueParaExportar, ok: boolean, texto: string) => this.xubio.update((m) => ({ ...m, [t.l.archivo]: { ok, texto } }));
     try {
       const excel = await this.armarLote(lote);
@@ -1694,6 +1702,7 @@ export class PasarAExcel implements OnDestroy {
       tiques.forEach((t) => poner(t, false, texto));
     } finally {
       this.subiendo.set(false);
+      terminar();
     }
   }
 

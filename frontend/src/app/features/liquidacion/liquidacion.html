@@ -39,7 +39,7 @@
   <nav class="ps" aria-label="Pasos de la liquidación">
     @for (p of pasos(); track p.id; let i = $index) {
       <button type="button" class="ps-paso" [class.ps-hecho]="p.hecho" [class.ps-cerrado]="p.cerrado" [attr.aria-current]="paso() === p.id ? 'step' : null" (click)="ir(p.id)">
-        <span class="ps-num" aria-hidden="true">{{ p.cerrado ? '🔒' : p.hecho ? '✓' : i + 1 }}</span>
+        <span class="ps-num" aria-hidden="true">@if (p.cerrado) { <app-icono nombre="candado" [tam]="15" /> } @else { {{ p.hecho ? '✓' : i + 1 }} }</span>
         <span class="ps-texto"><strong>{{ p.nombre }}</strong><small>{{ p.ayuda }}</small></span>
         @if (p.cerrado) { <span class="sr-only">Bloqueado</span> }
       </button>
@@ -66,7 +66,7 @@
 }
 @if (paso() !== 'archivos' && faltan().length) {
   <section class="mf-panel ps-bloqueado">
-    <span class="ps-candado" aria-hidden="true">🔒</span>
+    <span class="ps-candado" aria-hidden="true"><app-icono nombre="candado" [tam]="28" /></span>
     <strong>Primero van los archivos</strong>
     <p>Sin estos no se puede calcular ni armar el Excel:</p>
     <ul>@for (a of faltan(); track a.clase) { <li>{{ a.titulo }}</li> }</ul>

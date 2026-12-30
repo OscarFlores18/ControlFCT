@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
+from ... import liquidacion
 from ...bots.navegador import chrome_disponible
 from ...core import config, gmail_borrador, ingreso
 from ...core.storage import CredencialesXubioRepository
@@ -223,11 +224,7 @@ def buscar_actualizacion(forzar: bool = False) -> dict:
 
 
 def _liquidacion_ocupada() -> bool:
-    if not config.SOLO_LOCAL:
-        return False
-    from .... import liquidacion
-
-    return liquidacion.ocupada()
+    return config.SOLO_LOCAL and liquidacion.ocupada()
 
 
 @router.post("/actualizacion/instalar")

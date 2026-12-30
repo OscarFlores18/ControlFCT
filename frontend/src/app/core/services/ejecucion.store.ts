@@ -27,28 +27,41 @@ export class EjecucionStore {
   /** Hay una corriendo en el servidor (para el menú), aunque no sea la que se mira. */
   readonly hayActiva = signal(false);
 
+  /** Se eligió otro control y todavía no llegó: se sigue viendo el anterior, sin poder tocarlo. */
+  readonly cambiando = signal(false);
+
   readonly activa = computed(() => estaActiva(this.actual()?.estado));
 
   private temporizador: ReturnType<typeof setTimeout> | null = null;
   private siguiendo: string | null = null;
+  /** Sube al cambiar de control: lo que llegue de una consulta anterior se descarta. */
+  private turno = 0;
+  /** Los terminados que ya se abrieron, con su registro: volver a uno es inmediato. */
+  private readonly vistos = new Map<string, DetalleEjecucion>();
+  /** El que está corriendo en el servidor, aunque se mire otro. */
+  private activaId: string | null = null;
+  private vigia: ReturnType<typeof setTimeout> | null = null;
 
   /** Al abrir la app: si hay una ejecución en curso, se la sigue (el menú muestra el punto). */
   async revisarActiva(): Promise<void> {
     if (!this.navegador) return;
     try {
       const a = await this.api.activa();
-      this.hayActiva.set(!!a);
+      this.marcarActiva(a?.id ?? null);
       if (a && !this.siguiendo) this.seguir(a.id);
     } catch {
       // Sin backend: cada pantalla avisa por su cuenta.
     }
   }
 
-  async cargarHistorial(): Promise<void> {
+  /** false si no se pudo leer (queda el que había). */
+  async cargarHistorial(): Promise<boolean> {
     try {
       this.historial.set(await this.api.ejecuciones());
+      return true;
     } catch (e) {
       this.error.set(mensajeDeError(e));
+      return false;
     }
   }
 
@@ -59,9 +72,12 @@ export class EjecucionStore {
     if (this.siguiendo === id) {
       this.detener();
       this.siguiendo = null;
+      this.turno++;
+      this.cambiando.set(false);
       this.actual.set(null);
       this.log.set([]);
     }
+    this.vistos.delete(id);
   }
 
   /** «Ya los subí» (o deshacerlo): queda en el control y en el historial. */
@@ -78,8 +94,9 @@ export class EjecucionStore {
     this.enviando.set(true);
     try {
       const ej = await this.api.iniciar(pedido);
+      this.turno++;
       this.mostrar(ej, true);
-      this.hayActiva.set(true);
+      this.marcarActiva(ej.id);
       this.programar();
       return ej;
     } finally {
@@ -89,11 +106,15 @@ export class EjecucionStore {
 
   /** Empieza a mirar una ejecución (la activa o una del historial). */
   seguir(id: string): void {
-    if (this.siguiendo === id && this.actual()) return;
+    if (this.siguiendo === id && this.actual()?.id === id) return;
     this.detener();
     this.siguiendo = id;
-    this.actual.set(null);
-    this.log.set([]);
+    this.turno++;
+    this.enVuelo = false;
+    this.error.set(null);
+    const visto = this.vistos.get(id);
+    if (visto) this.mostrar(visto, true);
+    else this.cambiando.set(!!this.actual() && this.actual()!.id !== id);
     void this.consultar();
   }
 
@@ -138,7 +159,7 @@ export class EjecucionStore {
     const r = await this.api.reanudar(ej.id);
     if (this.siguiendo !== ej.id) return;
     this.actual.update((a) => (a?.id === ej.id ? { ...a, estado: r.estado, frenar_pedido: false } : a));
-    this.hayActiva.set(true);
+    this.marcarActiva(ej.id);
     void this.consultar();
   }
 
@@ -195,52 +216,95 @@ export class EjecucionStore {
     this.actual.set(ej);
     this.log.update((l) => (desdeCero ? ej.log : [...l, ...ej.log]));
     this.error.set(null);
+    this.cambiando.set(false);
+    if (estaActiva(ej.estado)) this.vistos.delete(ej.id);
+    else this.vistos.set(ej.id, { ...ej, log: this.log() });
   }
 
   /**
    * Una consulta a la vez: si «Continuar» o «Cancelar» piden una mientras otra está
    * en vuelo, las dos pedían el mismo `log_desde` y el registro mostraba líneas repetidas.
    */
-  private consultando = false;
+  private enVuelo = false;
   private consultarDeNuevo = false;
 
   private async consultar(): Promise<void> {
-    if (this.consultando) {
+    if (this.enVuelo) {
       this.consultarDeNuevo = true;
       return;
     }
-    this.consultando = true;
-    try {
-      await this.consultarUnaVez();
-    } finally {
-      this.consultando = false;
-    }
+    const turno = this.turno;
+    this.enVuelo = true;
+    this.consultarDeNuevo = false;
+    await this.consultarUnaVez(turno);
+    // Se cambió de control: el nuevo ya tiene su propia consulta.
+    if (turno !== this.turno) return;
+    this.enVuelo = false;
     if (this.consultarDeNuevo) {
       this.consultarDeNuevo = false;
       void this.consultar();
     }
   }
 
-  private async consultarUnaVez(): Promise<void> {
+  private async consultarUnaVez(turno: number): Promise<void> {
     const id = this.siguiendo;
     if (!id) return;
     const previo = this.actual();
     const desde = previo?.id === id ? previo.log_total : 0;
     try {
       const ej = await this.api.ejecucion(id, desde);
-      if (this.siguiendo !== id) return; // se cambió de ejecución mientras tanto
+      if (this.turno !== turno) return; // se cambió de ejecución mientras tanto
       this.mostrar(ej, desde === 0);
       const sigue = estaActiva(ej.estado);
       // Recién terminó (los bots corren ocultos: si no se avisa, no hay cómo enterarse).
       if (!sigue && previo?.id === id && estaActiva(previo.estado)) this.avisarFin(ej);
-      this.hayActiva.set(sigue);
+      // Mirar uno terminado no apaga el aviso de otro que está corriendo.
+      if (sigue) this.marcarActiva(id);
+      else if (!this.activaId || this.activaId === id) this.marcarActiva(null);
       if (sigue) this.programar();
       else void this.cargarHistorial();
     } catch (e) {
+      if (this.turno !== turno) return;
       this.error.set(mensajeDeError(e));
+      this.cambiando.set(false);
+      // No se pudo abrir el elegido: no queda a la vista el anterior como si fuera ese.
+      if (previo && previo.id !== id) {
+        this.actual.set(null);
+        this.log.set([]);
+      }
       // Un corte de red no deja la pantalla congelada: se reintenta.
-      if (estaActiva(previo?.estado)) this.programar(CADA_MS * 3);
+      if (previo?.id === id && estaActiva(previo.estado)) this.programar(CADA_MS * 3);
     }
+  }
+
+  private marcarActiva(id: string | null): void {
+    this.activaId = id;
+    this.hayActiva.set(!!id);
+    if (id) this.vigilar();
+  }
+
+  /** Mientras se mira otro control, sigue de lejos al que corre: su avance en el historial y el aviso al terminar. */
+  private vigilar(): void {
+    if (!this.navegador || this.vigia) return;
+    this.vigia = setTimeout(async () => {
+      const id = this.activaId;
+      try {
+        if (id && this.siguiendo !== id) {
+          const a = await this.api.activa();
+          if (a) this.historial.update((l) => l.map((h) => (h.id === a.id ? a : h)));
+          // Si mientras tanto se lo abrió, de avisar se ocupa la consulta de siempre.
+          if (a?.id !== id && this.activaId === id && this.siguiendo !== id) {
+            this.marcarActiva(a?.id ?? null);
+            void this.cargarHistorial();
+            this.avisarFin(await this.api.ejecucion(id, 0));
+          }
+        }
+      } catch {
+        // Un corte de red: se vuelve a mirar en la próxima vuelta.
+      }
+      this.vigia = null;
+      if (this.activaId) this.vigilar();
+    }, CADA_MS * 3);
   }
 
   private programar(ms = CADA_MS): void {

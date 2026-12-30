@@ -27,7 +27,6 @@ import base64
 import json
 import os
 import ssl
-import stat
 import threading
 import urllib.error
 import urllib.request
@@ -38,6 +37,7 @@ from typing import Protocol
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from . import config
+from .archivos_json import escribir_json
 from .errors import ConfigInvalida, CredencialInvalida
 
 
@@ -102,14 +102,7 @@ class KmsLocal:
         return datos
 
     def _escribir(self, datos: dict) -> None:
-        self.ruta.parent.mkdir(parents=True, exist_ok=True)
-        temporal = self.ruta.with_suffix(self.ruta.suffix + ".tmp")
-        temporal.write_text(json.dumps(datos, indent=2), encoding="utf-8")
-        try:
-            os.chmod(temporal, stat.S_IRUSR | stat.S_IWUSR)
-        except OSError:
-            pass
-        temporal.replace(self.ruta)
+        escribir_json(self.ruta, datos, indent=2, privado=True)
 
     def _crear_version(self, datos: dict) -> dict:
         versiones = datos.setdefault("versiones", {})

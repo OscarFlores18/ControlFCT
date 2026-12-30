@@ -67,16 +67,29 @@ function completa(cliente: string, operacion: string, fila: string): string {
   return `${cliente}|${operacion}|${fila}`;
 }
 
+/** Las listas no se modifican (se guarda una nueva): con cientos de filas, buscar en un Set no traba la pantalla. */
+const conjuntos = new WeakMap<readonly string[], ReadonlySet<string>>();
+function conjunto(lista: readonly string[]): ReadonlySet<string> {
+  let s = conjuntos.get(lista);
+  if (!s) conjuntos.set(lista, (s = new Set(lista)));
+  return s;
+}
+
 export function estaIncluida(ejecucionId: string | undefined, cliente: string, operacion: string, fila: string): boolean {
   version();
-  return !leer(ejecucionId).excluidas.includes(completa(cliente, operacion, fila));
+  return !conjunto(leer(ejecucionId).excluidas).has(completa(cliente, operacion, fila));
 }
 
 export function incluir(ejecucionId: string | undefined, cliente: string, operacion: string, fila: string, si: boolean): void {
+  incluirVarias(ejecucionId, cliente, operacion, [fila], si);
+}
+
+/** Lo mismo con muchas a la vez («todas»): se guarda una sola vez. */
+export function incluirVarias(ejecucionId: string | undefined, cliente: string, operacion: string, filas: readonly string[], si: boolean): void {
   const g = leer(ejecucionId);
-  const clave = completa(cliente, operacion, fila);
-  const excluidas = g.excluidas.filter((k) => k !== clave);
-  if (!si) excluidas.push(clave);
+  const claves = new Set(filas.map((f) => completa(cliente, operacion, f)));
+  const excluidas = g.excluidas.filter((k) => !claves.has(k));
+  if (!si) excluidas.push(...claves);
   guardar(ejecucionId, { ...g, excluidas });
 }
 
@@ -112,7 +125,7 @@ export function claveCambio(cliente: string, operacion: string, clase: string, f
 /** Tildado para «Aplicar cambios» (de entrada, ninguno). */
 export function paraAplicar(ejecucionId: string | undefined, clave: string): boolean {
   version();
-  return leer(ejecucionId).aplicar.includes(clave);
+  return conjunto(leer(ejecucionId).aplicar).has(clave);
 }
 
 export function elegirParaAplicar(ejecucionId: string | undefined, claves: readonly string[], si: boolean): void {

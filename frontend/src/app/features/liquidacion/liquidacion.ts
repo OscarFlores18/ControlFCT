@@ -1,5 +1,6 @@
 import { Component, DestroyRef, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Icono } from '../../core/ui/icono';
 import { Api } from './core/api';
 import { CuitPipe, FechaPipe, ImportePipe, PeriodoPipe, escribirNumero } from './core/formato';
 import { ArchivoClase, Asiento, Descarga, JURISDICCIONES, Jurisdiccion, Liquidacion, Manual } from './core/modelos';
@@ -32,7 +33,7 @@ const A_MANO: Record<string, string> = {
 /** Una liquidación, en orden: los archivos, la revisión, el cálculo y el Excel. Sin los archivos no se sigue. */
 @Component({
   selector: 'app-liquidacion',
-  imports: [Avance, BuscarJurisdicciones, Variables, CampoImporte, Comparador, CuitPipe, FechaPipe, ImportePipe, Papel, PeriodoPipe, RouterLink, Visor, Zona],
+  imports: [Avance, BuscarJurisdicciones, Variables, CampoImporte, Comparador, CuitPipe, FechaPipe, Icono, ImportePipe, Papel, PeriodoPipe, RouterLink, Visor, Zona],
   templateUrl: './liquidacion.html',
 })
 export class PantallaLiquidacion {

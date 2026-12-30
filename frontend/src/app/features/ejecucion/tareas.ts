@@ -100,6 +100,8 @@ function ordenConXubio(a: Advertencia): { grupo: GrupoTarea; orden: string; dest
       return { grupo: 'xubio', orden: `Corregí el importe de ${comprobantes(n)} en Xubio` };
     case 'iva_distinto':
       return { grupo: 'xubio', orden: `Corregí el IVA de ${comprobantes(n)} en Xubio` };
+    case 'libro_no_cierra':
+      return { grupo: 'xubio', orden: `Corregí el neto, el IVA o el total de ${comprobantes(n)} en Xubio: las columnas no suman` };
     case 'total_no_cierra':
       return { grupo: 'cliente', orden: `Consultale al cliente la diferencia de ${comprobantes(n)} cuyas columnas en ARCA no suman el total` };
     case 'letra_distinta':
@@ -133,6 +135,85 @@ function ordenConXubio(a: Advertencia): { grupo: GrupoTarea; orden: string; dest
     }
     default:
       return { grupo: 'xubio', orden: a.titulo };
+  }
+}
+
+/**
+ * «Cómo arreglarlo»: los pasos de cada hallazgo, en orden. Vacío si no hay nada que hacer.
+ * `libroPropio`: el cliente no usa Xubio (MATERIALES), se corrige en su sistema.
+ */
+export function pasosDe(a: Pick<Advertencia, 'tipo' | 'gravedad'>, libroPropio = false): string[] {
+  if (a.gravedad === 'info') return [];
+  const pasos = pasosConXubio(a.tipo, libroPropio);
+  return libroPropio ? pasos.map((p) => sinXubio(p.replace(/ en Xubio/g, ' en el sistema del cliente'))) : pasos;
+}
+
+const APLICAR = 'Tildá el comprobante y tocá «Aplicar cambios»: corrige la copia del Libro IVA de este control y vuelve a cruzar.';
+const TAMBIEN_EN_XUBIO = 'Hacé la misma corrección en Xubio: «Aplicar cambios» no lo modifica.';
+
+function pasosConXubio(tipo: Advertencia['tipo'], libroPropio: boolean): string[] {
+  switch (tipo) {
+    case 'numero_distinto':
+      return [
+        'No cargues la de ARCA como nueva: quedaría dos veces.',
+        'Abrí la factura y compará el punto de venta, el número y el tipo.',
+        'Si es la misma, corregí esos datos en Xubio con los de ARCA. Si son dos distintas, cargá la que falta.',
+      ];
+    case 'importe_distinto':
+      return ['Mirá en la factura el total, las percepciones y los impuestos internos.', APLICAR, TAMBIEN_EN_XUBIO];
+    case 'iva_distinto':
+      return [
+        'Mirá en la factura el neto y el IVA de cada alícuota.',
+        'Si está mal cargada, corregí el neto y la alícuota en Xubio. No se aplica solo.',
+        'Si la factura coincide con lo cargado, dejala así: el dato de ARCA puede no contemplar un subsidio o una bonificación.',
+      ];
+    case 'libro_no_cierra':
+      return [
+        'Compará la fila con la factura: el neto, el exento, el IVA y las percepciones tienen que sumar el total.',
+        'Si en Xubio está mal, corregí ahí la columna y volvé a exportar el Libro IVA.',
+        'Si en Xubio está bien, el error es solo de la copia de este control: corré uno nuevo con el Libro IVA original.',
+      ];
+    case 'letra_distinta':
+    case 'tipo_distinto':
+    case 'cuit_distinto': {
+      const dato = tipo === 'letra_distinta' ? 'la letra' : tipo === 'tipo_distinto' ? 'el tipo de comprobante' : 'el CUIT';
+      return [`Confirmá ${dato} con la factura.`, APLICAR, TAMBIEN_EN_XUBIO];
+    }
+    case 'duplicado':
+      return [
+        'Compará las copias: fecha, importe y concepto.',
+        'Si son la misma, borrá la que sobra en Xubio.',
+        'Si tienen distinto importe, pueden ser dos comprobantes con el número mal cargado: corregí el número, no borres.',
+      ];
+    case 'faltante_en_xubio':
+      return [
+        'Antes de cargar, buscá si el proveedor ya tiene una con el mismo importe: puede estar con otro número o fecha.',
+        libroPropio
+          ? 'Cargá en Xubio las que falten de verdad.'
+          : 'Destildá las que no van y tocá «Subir a Xubio».',
+        'Si es la liquidación de un banco, cargá el extracto y no la liquidación.',
+        'Volvé a correr el control para confirmar que ya no falten.',
+      ];
+    case 'faltante_en_arca':
+      return [
+        'Las de fecha anterior al período: buscalas en ARCA en el mes de su fecha.',
+        'Las del período: revisá el CUIT, el punto de venta y el número contra el comprobante.',
+        'Si están bien cargadas, pedile el comprobante al cliente con el botón del mail.',
+      ];
+    case 'total_no_cierra':
+      return [
+        'Pedí la factura: ARCA no dice a qué corresponde la diferencia.',
+        'Si falta plata, cargá la diferencia como no gravado o impuestos internos.',
+        'Si las columnas suman de más, tomá el neto y el IVA de la factura, no los de ARCA.',
+      ];
+    case 'arca_vacio':
+      return ['En Clientes, revisá que el CUIT representado sea el de la empresa.', 'Confirmá que el período tenga comprobantes en ARCA.', 'Volvé a correr el control.'];
+    case 'xubio_vacio':
+      return libroPropio
+        ? ['Revisá que el archivo cargado sea el Libro IVA de esa operación y ese período.', 'Volvé a cargarlo y corré el control de nuevo.']
+        : ['Revisá en Xubio que el período tenga comprobantes.', 'Si no los tiene, cargalos desde «Subir a Xubio».', 'Volvé a correr el control.'];
+    default:
+      return [];
   }
 }
 

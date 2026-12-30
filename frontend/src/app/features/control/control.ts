@@ -12,8 +12,10 @@ import {
   rangoDelMes,
 } from '../../core/fechas';
 import { Cliente, ControlesPorCliente, ErrorApi, LibroPropioSubido, PasoId, PedidoEjecucion, ResumenControl, mensajeDeError } from '../../core/models';
+import { ActividadService } from '../../core/services/actividad.service';
 import { ApiService } from '../../core/services/api.service';
 import { ClientesStore } from '../../core/services/clientes.store';
+import { GruposStore } from '../../core/services/grupos.store';
 import { EjecucionStore } from '../../core/services/ejecucion.store';
 import { PerspectivaService } from '../../core/services/perspectiva.service';
 import { SesionService } from '../../core/services/sesion.service';
@@ -24,8 +26,10 @@ import { AlertasService } from '../../core/ui/alertas.service';
 import { Encabezado } from '../../core/ui/encabezado';
 import { Icono } from '../../core/ui/icono';
 import { ToastService } from '../../core/ui/toast';
-import { yaControlados } from '../ejecucion/historial-mes';
+import { yaControlados } from '../ejecucion/historial/historial-mes';
 import { BorradorControl, BorradorControlService, FotoPeriodo, ModoPeriodo } from './borrador-control.service';
+import { EditorGrupo } from './editor-grupo';
+import { SelectorGrupo } from './selector-grupo';
 
 type Operacion = 'ventas' | 'compras' | 'ambas';
 
@@ -51,7 +55,6 @@ function mismaFoto(a: FotoPeriodo, b: FotoPeriodo): boolean {
 /** Los tres pasos (ARCA -> Xubio -> Auditoría) se hacen siempre: no se eligen ni se muestran. */
 const TODOS_LOS_PASOS: Record<PasoId, boolean> = { arca: true, xubio: true, auditoria: true };
 
-/** Nada viene precargado: clientes, período y operaciones se eligen cada vez. */
 // --- Validadores -------------------------------------------------------------------
 
 /** Al menos un control del grupo en true (operaciones). */
@@ -80,6 +83,9 @@ const periodoNoFuturo: ValidatorFn = (g: AbstractControl): ValidationErrors | nu
   if (modo === 'rango' && desde && desde > hoyIso) return { periodoFuturo: true };
   return null;
 };
+
+/** «Credencial de Xubio» → «credencial de Xubio»; «CUIT…» queda igual. */
+const conMinuscula = (t: string) => (/^\p{Lu}\p{Ll}/u.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
 
 const dos = (n: number) => String(n).padStart(2, '0');
 const aIso = (f: Date) => `${f.getFullYear()}-${dos(f.getMonth() + 1)}-${dos(f.getDate())}`;
@@ -128,17 +134,19 @@ function dmyAFecha(dmy: string): Date {
 
 @Component({
   selector: 'app-nuevo-control',
-  imports: [ReactiveFormsModule, RouterLink, CuitPipe, Encabezado, Icono, Alerta, Ayuda],
+  imports: [ReactiveFormsModule, RouterLink, CuitPipe, Encabezado, Icono, Alerta, Ayuda, EditorGrupo, SelectorGrupo],
   templateUrl: './control.html',
 })
 export class NuevoControl {
   private readonly fb = inject(FormBuilder);
+  private readonly actividad = inject(ActividadService);
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly alertas = inject(AlertasService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly clientes = inject(ClientesStore);
+  protected readonly gruposStore = inject(GruposStore);
   protected readonly ejecucion = inject(EjecucionStore);
   protected readonly sesion = inject(SesionService);
   /** Empleado: ve todo el formulario, pero «Ejecutar control» queda bloqueado. */
@@ -146,9 +154,9 @@ export class NuevoControl {
 
   protected readonly anios = aniosRecientes();
   protected readonly tiposPeriodo: { id: ModoPeriodo; texto: string }[] = [
-    { id: 'mes', texto: 'Mes completo' },
-    { id: 'anio', texto: 'Año completo' },
-    { id: 'rango', texto: 'Elegir fecha' },
+    { id: 'mes', texto: 'Mes' },
+    { id: 'anio', texto: 'Año' },
+    { id: 'rango', texto: 'Fechas' },
   ];
 
   // --- Formulario --------------------------------------------------------------------
@@ -177,7 +185,7 @@ export class NuevoControl {
 
   // --- Estado derivado (signals sobre valueChanges) ----------------------------------
 
-  private readonly valor = toSignal(this.form.valueChanges.pipe(startWith(this.form.value)), { initialValue: this.form.value });
+  protected readonly valor = toSignal(this.form.valueChanges.pipe(startWith(this.form.value)), { initialValue: this.form.value });
   private readonly textoBusqueda = toSignal(this.busqueda.valueChanges, { initialValue: '' });
 
   protected readonly modo = computed(() => this.valor().periodo?.modo ?? 'mes');
@@ -194,14 +202,37 @@ export class NuevoControl {
   });
   protected readonly seleccion = computed(() => this.valor().clientes ?? []);
 
-  protected readonly disponibles = computed(() => {
-    const elegidos = new Set(this.seleccion());
+  private readonly nombresElegidos = computed(() => new Set(this.seleccion()));
+  protected elegido(nombre: string): boolean {
+    return this.nombresElegidos().has(nombre);
+  }
+
+  /** La lista de la izquierda: todos, o los que coinciden con lo buscado. */
+  protected readonly visibles = computed(() => {
     const filtro = this.textoBusqueda().trim().toLocaleLowerCase('es');
     const digitos = filtro.replace(/\D/g, '');
+    const grupo = this.grupo();
+    const delGrupo = grupo && new Set(grupo.clientes);
     const coincide = (c: Cliente) =>
       !filtro || c.nombre.toLocaleLowerCase('es').includes(filtro) || (digitos.length >= 3 && c.arca.cuit_representado.includes(digitos));
-    return this.clientes.lista().filter((c) => !elegidos.has(c.nombre) && coincide(c));
+    return this.clientes.lista().filter((c) => (!delGrupo || delGrupo.has(c.nombre)) && coincide(c));
   });
+
+  // --- Grupos ------------------------------------------------------------------------
+
+  /** Los grupos, con cuántos de sus clientes ya están elegidos. */
+  protected readonly grupos = computed(() => this.gruposStore.lista().map((g) => ({ ...g, puestos: g.clientes.filter((c) => this.elegido(c)).length })));
+  private readonly grupoElegido = signal<string | null>(null);
+  /** El único grupo que se muestra; null: todos los clientes (también si lo borraron o le cambiaron el nombre). */
+  protected readonly grupo = computed(() => this.gruposStore.lista().find((g) => g.nombre === this.grupoElegido()) ?? null);
+
+  /** Muestra solo ese grupo (no tilda a nadie); de nuevo sobre el mismo, vuelven todos. */
+  protected verGrupo(nombre: string | null): void {
+    this.grupoElegido.set(nombre === this.grupo()?.nombre ? null : nombre);
+    this.busqueda.setValue('');
+  }
+
+  protected readonly todosTildados = computed(() => this.visibles().length > 0 && this.visibles().every((c) => this.elegido(c.nombre)));
 
   protected readonly elegidos = computed(() => {
     const porNombre = new Map(this.clientes.lista().map((c) => [c.nombre, c]));
@@ -223,22 +254,27 @@ export class NuevoControl {
   protected readonly hoyIso = aIso(new Date());
   protected readonly mesActualIso = this.hoyIso.slice(0, 7);
 
-  /** Un clic para lo de todos los meses: el anterior (lo normal) y el que corre. */
-  protected readonly mesesRapidos = (() => {
+  /** Los dos meses que más se usan, de un clic. */
+  protected readonly mesesRapidos = [-1, 0].map((paso) => {
     const hoy = new Date();
-    const anterior = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
-    const iso = (f: Date) => `${f.getFullYear()}-${dos(f.getMonth() + 1)}`;
-    const corto = (f: Date) => nombreDelMes(iso(f)).split(' ')[0];
-    return [
-      { valor: iso(anterior), texto: `Mes anterior (${corto(anterior)})` },
-      { valor: iso(hoy), texto: `Este mes (${corto(hoy)})` },
-    ];
-  })();
+    const f = new Date(hoy.getFullYear(), hoy.getMonth() + paso, 1);
+    const valor = `${f.getFullYear()}-${dos(f.getMonth() + 1)}`;
+    return { valor, texto: paso ? 'Mes anterior' : 'Este mes', nombre: nombreDelMes(valor) };
+  });
 
   protected elegirMes(mes: string): void {
     const c = this.form.controls.periodo.controls.mes;
     c.setValue(mes);
     c.markAsDirty();
+  }
+
+  /** Las flechas del mes: el anterior o el siguiente (nunca uno que no empezó). */
+  protected correrMes(paso: -1 | 1): void {
+    const c = this.form.controls.periodo.controls.mes;
+    const [a, m] = (c.value || this.mesActualIso).split('-').map(Number);
+    const f = new Date(a, m - 1 + paso, 1);
+    const mes = `${f.getFullYear()}-${dos(f.getMonth() + 1)}`;
+    if (mes <= this.mesActualIso) this.elegirMes(mes);
   }
 
   /**
@@ -277,7 +313,7 @@ export class NuevoControl {
     }
     const meses = (hasta.getFullYear() - desde.getFullYear()) * 12 + hasta.getMonth() - desde.getMonth() + 1;
     if (meses > 1) {
-      avisos.push(`Abarca ${meses} meses y va todo en un mismo control. Para un control por mes, elegí «Mes completo».`);
+      avisos.push(`Abarca ${meses} meses y va todo en un mismo control. Para un control por mes, elegí «Mes».`);
     }
     return { texto: `Se controla del ${fechaDmy(desde)} al ${fechaDmy(hasta)} (${dias} día${dias === 1 ? '' : 's'}).`, avisos, error: null };
   });
@@ -308,7 +344,7 @@ export class NuevoControl {
   /** Los elegidos que usan Xubio y no tienen cargada la credencial de su API. */
   protected readonly sinXubio = computed(() => this.elegidos().filter((c) => !c.libro_propio && !c.xubio?.tiene_secreto).map((c) => c.nombre));
   /** Ninguno de los que usan Xubio la tiene: no hay con qué cruzar. */
-  private readonly ningunoConXubio = computed(() => {
+  protected readonly ningunoConXubio = computed(() => {
     const conXubio = this.elegidos().filter((c) => !c.libro_propio).length;
     return conXubio > 0 && this.sinXubio().length === conXubio;
   });
@@ -457,7 +493,7 @@ export class NuevoControl {
     const f = this.fotoDe(nombre);
     const e = this.efectivo(nombre);
     const periodo =
-      f.periodo.modo === 'mes' ? nombreDelMes(f.periodo.mes) : f.periodo.modo === 'anio' ? `año ${f.periodo.anio}` : `${e.desde.slice(0, 5)} – ${e.hasta.slice(0, 5)}`;
+      !e.desde || !e.hasta ? 'falta el período' : f.periodo.modo === 'mes' ? nombreDelMes(f.periodo.mes) : f.periodo.modo === 'anio' ? `año ${f.periodo.anio}` : `${e.desde.slice(0, 5)} – ${e.hasta.slice(0, 5)}`;
     const ops = e.ventas && e.compras ? 'V y C' : e.ventas ? 'Ventas' : e.compras ? 'Compras' : 'sin operación';
     return `${periodo} · ${ops}`;
   }
@@ -493,6 +529,14 @@ export class NuevoControl {
   protected readonly soloPropios = computed(() => this.elegidos().length > 0 && this.elegidos().every((c) => c.libro_propio));
   /** Lo que se tomó del nombre del Libro IVA («Período tomado del Libro IVA: …»). */
   protected readonly periodoDelLibro = signal<string | null>(null);
+  /** Después de cargar el libro se cambió el período: ya no es el del libro. */
+  protected readonly libroDeOtroPeriodo = computed(() => {
+    const p = this.periodo();
+    const del = this.periodoDelLibro();
+    if (!p || !del) return false;
+    // Un libro que llega más allá de hoy se controla hasta hoy.
+    return !del.includes(`: del ${p.desde} al `) || !(del.endsWith(` al ${p.hasta}.`) || p.hasta === isoADmy(this.hoyIso));
+  });
   /** Los dos libros cargados no cubren las mismas fechas (va en naranja). */
   protected readonly avisoFechasLibros = signal<string | null>(null);
 
@@ -538,6 +582,7 @@ export class NuevoControl {
 
   private async subirLibro(cliente: string, archivo: File): Promise<void> {
     this.subiendoLibro.set(cliente);
+    const terminar = this.actividad.empezar('/control', `Leyendo el Libro IVA de ${cliente}`);
     try {
       const subido = await this.api.subirLibroPropio(archivo.name, await base64De(archivo));
       const op = subido.operacion ?? (await this.preguntarOperacion(subido));
@@ -559,6 +604,7 @@ export class NuevoControl {
       );
     } finally {
       this.subiendoLibro.set(null);
+      terminar();
     }
   }
 
@@ -636,26 +682,17 @@ export class NuevoControl {
     return p;
   });
 
-  /** La lista de «Ejecutar»: cada cosa, si ya está y a qué sección lleva. */
-  protected readonly pasos = computed(() => {
-    const faltan = this.faltan();
-    const paso = (texto: string, seccion: string, falta: string) => ({ texto, seccion, listo: !faltan.some((f) => f.texto === falta) });
-    return [
-      paso('Clientes elegidos', 't-clientes', 'Elegir clientes'),
-      ...(this.propios().length ? [paso('Libro IVA del sistema', 't-libros', 'Libro IVA del sistema')] : []),
-      paso('Período', 't-parametros', 'Completar el período'),
-      ...(this.operacionesAutomaticas() ? [] : [paso('Operaciones', 't-parametros', 'Elegir operaciones')]),
-      ...(this.sinXubio().length ? [{ texto: 'Credencial de Xubio', seccion: 't-xubio', listo: false }] : []),
-    ];
-  });
-
-  /** Esa sección ya está completa (el número del paso pasa a ✓). */
-  protected listo(seccion: string): boolean {
-    return !this.faltan().some((f) => f.seccion === seccion);
-  }
-
   /** Elegidos a los que les falta algún dato: el bot los va a marcar con error. */
   protected readonly incompletos = computed(() => this.elegidos().filter((c) => c.faltantes.length));
+
+  /** Lo que le falta, sin repetir la credencial de Xubio si ya hay un recuadro que la pide. */
+  protected faltaDe(c: Cliente): string {
+    return c.faltantes
+      .filter((f) => !(this.ningunoConXubio() && /xubio/i.test(f)))
+      .map(conMinuscula)
+      .join(', ');
+  }
+  protected readonly conMinuscula = conMinuscula;
 
   protected sacarIncompletos(): void {
     const fuera = new Set(this.incompletos().map((c) => c.nombre));
@@ -667,8 +704,8 @@ export class NuevoControl {
     const caja = document.getElementById(seccion)?.closest('section');
     if (!caja) return;
     caja.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    caja.classList.add('nc-resaltar');
-    setTimeout(() => caja.classList.remove('nc-resaltar'), 1600);
+    caja.classList.add('ct-resaltar');
+    setTimeout(() => caja.classList.remove('ct-resaltar'), 1600);
   }
 
   // --- 1er / 2do control ---------------------------------------------------------------
@@ -714,7 +751,9 @@ export class NuevoControl {
     });
     return yaControlados(this.ejecucion.historial(), pedido);
   });
-  protected readonly verTodosHechos = signal(false);
+  protected hechoDe(nombre: string): { id: string; texto: string } | undefined {
+    return this.yaHechos().find((h) => h.cliente === nombre);
+  }
 
   private async cargarControles(clientes: string[], desde: string): Promise<void> {
     const n = ++this.pedidoControles;
@@ -758,6 +797,7 @@ export class NuevoControl {
     });
 
     void this.clientes.cargar(true);
+    void this.gruposStore.cargar();
     void this.ejecucion.cargarHistorial();
     this.reaccionarACambios();
 
@@ -861,12 +901,23 @@ export class NuevoControl {
     this.avisoFechasLibros.set(b.avisoFechasLibros);
   }
 
-  /** Carga clientes, período y operaciones del último control ejecutado desde acá. */
+  /**
+   * Lo de siempre, ya puesto: el mes anterior, Ventas y Compras y los clientes del último
+   * control. El período del último solo se repite si se corrió este mismo mes: en enero
+   * ya no se quiere noviembre, se quiere diciembre.
+   */
   private aplicarUltimo(): void {
+    const { periodo, operaciones, clientes } = this.form.controls;
+    const hoy = new Date();
+    const anterior = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
+    periodo.controls.mes.setValue(aIso(anterior).slice(0, 7));
+    operaciones.setValue({ ventas: true, compras: true });
     const u = leerUltimo();
     if (!u) return;
-    const { periodo, operaciones, clientes } = this.form.controls;
-    if (u.modo === 'mes' && u.mes && u.mes <= this.mesActualIso) {
+    const deEsteMes = aIso(new Date(u.fecha)).startsWith(this.mesActualIso);
+    if (!deEsteMes) {
+      // Queda el mes anterior.
+    } else if (u.modo === 'mes' && u.mes && u.mes <= this.mesActualIso) {
       periodo.controls.modo.setValue('mes');
       periodo.controls.mes.setValue(u.mes);
     } else if (u.modo === 'anio' && this.anios.includes(u.anio)) {
@@ -930,7 +981,9 @@ export class NuevoControl {
     const cuando = new Date(r.creada);
     const fecha = isNaN(cuando.getTime()) ? '' : ` del ${cuando.toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })}`;
     this.avisoReintento.set(
-      r.trasSubir
+      r.desdeTablero
+        ? `Desde el Tablero: ${n === 1 ? r.clientes[0] : `${n} clientes`}, ${nombreDelMes(`${aaaa}-${mm}`)}. Revisá y ejecutá.`
+        : r.trasSubir
         ? `Para confirmar lo que cargaste: ${r.clientes.join(', ')}, con el período del control${fecha}; si después no falta nada, queda «Al día».`
         : `Reintento del control${fecha}: se ${n === 1 ? 'cargó el cliente que falló' : `cargaron los ${n} clientes que fallaron`}, con el mismo período y las mismas operaciones. Revisá y ejecutá.`,
     );
@@ -971,9 +1024,16 @@ export class NuevoControl {
     this.setClientes(this.form.controls.clientes.value.filter((n) => n !== nombre));
   }
 
-  protected agregarVisibles(): void {
-    this.setClientes([...this.form.controls.clientes.value, ...this.disponibles().map((c) => c.nombre)]);
-    this.busqueda.setValue('');
+  protected alternar(nombre: string): void {
+    if (this.elegido(nombre)) this.quitar(nombre);
+    else this.agregar(nombre);
+  }
+
+  /** «Elegir todos» (o los encontrados); si ya están todos, los quita. */
+  protected alternarVisibles(): void {
+    const nombres = this.visibles().map((c) => c.nombre);
+    if (this.todosTildados()) nombres.forEach((n) => this.quitar(n));
+    else this.setClientes([...this.seleccion(), ...nombres.filter((n) => !this.elegido(n))]);
   }
 
   protected limpiar(): void {
@@ -982,14 +1042,15 @@ export class NuevoControl {
     this.porCliente.set({});
   }
 
-  /** Enter en el buscador: si queda uno solo, se suma. */
+  /** Enter en el buscador: si queda uno solo, se tilda y queda listo para buscar otro. */
   protected alEnter(evento: Event): void {
     evento.preventDefault();
-    const d = this.disponibles();
-    if (d.length === 1) {
-      this.agregar(d[0].nombre);
-      this.busqueda.setValue('');
-    }
+    // Ctrl + Enter ejecuta: lo atiende alAtajo.
+    if ((evento as KeyboardEvent).ctrlKey || (evento as KeyboardEvent).metaKey) return;
+    const v = this.visibles();
+    if (v.length !== 1) return;
+    this.agregar(v[0].nombre);
+    this.busqueda.setValue('');
   }
 
   protected mover(i: number, paso: -1 | 1): void {
