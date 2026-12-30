@@ -3602,6 +3602,8 @@
 
   .pv-estado-aviso { color: var(--color-aviso-texto); }
 
+  .pv-estado-alta { padding: 6px 9px; border: 1px solid #f3b4ae; border-left: 3px solid #b42318; border-radius: 8px; background: #fef3f2; color: #b42318; font-weight: 700; }
+
   .pv-fila.pv-fuera .pv-quien { opacity: 0.6; }
 
   .pv-ojo { width: 32px; height: 32px; }

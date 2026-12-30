@@ -29,7 +29,7 @@ import { RecorridoService } from './core/ui/recorrido.service';
     <a class="cf-marca" [routerLink]="entorno.enEstaPc() ? '/inicio' : '/'" [attr.aria-label]="nombre() + ', ir al inicio'" [title]="'Ir al inicio' + (version() ? ' · versión ' + version() : '')">
       @if (area() === 'liquidacion') { <span class="cf-marca-logo"><app-icono [nombre]="iconoLiquidacion" [tam]="22" [trazo]="2.3" /></span> }
       @else { <app-logo [tam]="44" /> }
-      <span class="cf-marca-titulo">{{ nombre() }}</span>
+      <span class="cf-marca-titulo">{{ nombre() }}@if (version()) { <small class="cf-version">Versión {{ version() }}</small> }</span>
     </a>
 
     @if (area(); as a) {

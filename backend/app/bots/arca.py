@@ -6,7 +6,8 @@ Reglas del bot:
 - Con más de unos 500 comprobantes ARCA no ofrece «Excel»: el período se parte a la
   mitad las veces que haga falta (hasta un día) y las partes se unen en un solo Excel.
 - Si se corta a mitad de camino, el reintento sigue desde el último tramo bajado.
-- Si ni un solo día se puede bajar, falla con `TimeoutDescarga` (error tipado).
+- Si un solo día pasa ese límite, se baja su CSV y se pasa a Excel.
+- Si ni así se puede bajar, falla con `TimeoutDescarga` (error tipado).
 - Nunca deja el navegador abierto: el `finally` cierra el browser.
 
 Orquestación de sesión (para no loguearse dos veces por cliente):
@@ -109,6 +110,7 @@ BOTON_EXCEL = "button.buttons-excel >> visible=true"
 BOTON_EXPORTAR = (
     'button.buttons-excel, button[title="Exportar como CSV"], button:has-text("CSV") >> visible=true'
 )
+BOTON_CSV = 'button[title="Exportar como CSV"], button:has-text("CSV") >> visible=true'
 # Con los resultados ya en pantalla, cuánto se espera «Excel» antes de achicar el tramo.
 ESPERA_EXCEL_MS = 5000
 
@@ -185,6 +187,16 @@ def _dias(desde: str, hasta: str) -> int:
 def _hasta_con_dias(desde: str, dias: int) -> str:
     """El último día de un tramo de `dias` que empieza en `desde`."""
     return (datetime.strptime(desde, "%d/%m/%Y") + timedelta(days=dias - 1)).strftime("%d/%m/%Y")
+
+
+def _total_en_pantalla(servicio: Page) -> int | None:
+    """Cuántos comprobantes dice ARCA que hay («… de un total de 523 registros»), si lo muestra."""
+    try:
+        textos = servicio.locator(".dataTables_info >> visible=true").all_inner_texts()
+        numeros = [int(n.replace(".", "")) for t in textos for n in re.findall(r"\d[\d.]*\d|\d", t)]
+        return max(numeros, default=None)
+    except Exception:
+        return None
 
 
 def contar_comprobantes(ruta) -> int:
@@ -822,6 +834,41 @@ class SesionArca:
         except Exception as exc:
             raise DemasiadosComprobantes("ARCA mostró los resultados sin el botón «Excel».") from exc
 
+    def _excel_desde_csv(self, servicio: Page, tipo_comprobante: str, dia: str, ruta: str) -> None:
+        """Un solo día sin botón «Excel»: se baja su CSV y se guarda en `ruta` como Excel.
+
+        Si algo no cierra, `DemasiadosComprobantes`: es preferible pedir que se baje a
+        mano que dejar un control con comprobantes de menos.
+        """
+        from ..auditor.csv_original import excel_de_csv
+
+        self.log(f"      [INFO]: El {dia} pasa el límite del Excel de ARCA: se baja en CSV y se pasa a Excel...")
+        try:
+            boton = servicio.wait_for_selector(BOTON_CSV, state="visible", timeout=config.PLAYWRIGHT_ESPERA_MS)
+            en_pantalla = _total_en_pantalla(servicio)
+            with servicio.expect_download(timeout=config.PLAYWRIGHT_DESCARGA_MS) as descarga:
+                boton.click()
+            nombre = descarga.value.suggested_filename
+            ruta_csv = f"{ruta}.csv"
+            descarga.value.save_as(ruta_csv)
+            with open(ruta_csv, "rb") as f:
+                contenido = f.read()
+            os.remove(ruta_csv)
+            cuit = re.search(r"(?<!\d)\d{11}(?!\d)", nombre)
+            wb = excel_de_csv(contenido, f"Mis Comprobantes {tipo_comprobante}" + (f" - CUIT {cuit.group()}" if cuit else ""))
+            wb.save(ruta)
+            cantidad = contar_comprobantes(ruta)
+            if not cantidad or (en_pantalla and cantidad != en_pantalla):
+                raise ValueError(f"el CSV trajo {cantidad} comprobante(s) y ARCA muestra {en_pantalla or 'más'}")
+        except Exception as exc:
+            self.log(f"      [AVISO]: El CSV del {dia} no sirvió: {exc}")
+            raise DemasiadosComprobantes("Un día sin «Excel» y sin un CSV completo.") from exc
+        if not en_pantalla:
+            self.log(
+                f"      [AVISO]: El {dia} vino en CSV con {cantidad} comprobante(s) y no se pudo ver el total en "
+                "ARCA: conviene compararlo."
+            )
+
     def descargar(
         self,
         servicio: Page,
@@ -941,14 +988,21 @@ class SesionArca:
                 continue
 
             try:
-                boton_excel = self._esperar_excel(servicio, _dias(av.desde, av.hasta))
-
-                with servicio.expect_download(timeout=config.PLAYWRIGHT_DESCARGA_MS) as download_info:
-                    boton_excel.click()
-                download = download_info.value
-                nombre_temp_excel = f"ParcialExcel_{len(av.excels)+1}_{download.suggested_filename}"
-                ruta_parcial_excel = os.path.join(av.partes, nombre_temp_excel)
-                download.save_as(ruta_parcial_excel)
+                dias_pedidos = _dias(av.desde, av.hasta)
+                try:
+                    boton_excel = self._esperar_excel(servicio, dias_pedidos)
+                except DemasiadosComprobantes:
+                    if dias_pedidos > 1:
+                        raise
+                    ruta_parcial_excel = os.path.join(av.partes, f"ParcialExcel_{len(av.excels)+1}_desde_csv.xlsx")
+                    self._excel_desde_csv(servicio, tipo_comprobante, av.desde, ruta_parcial_excel)
+                else:
+                    with servicio.expect_download(timeout=config.PLAYWRIGHT_DESCARGA_MS) as download_info:
+                        boton_excel.click()
+                    download = download_info.value
+                    nombre_temp_excel = f"ParcialExcel_{len(av.excels)+1}_{download.suggested_filename}"
+                    ruta_parcial_excel = os.path.join(av.partes, nombre_temp_excel)
+                    download.save_as(ruta_parcial_excel)
 
                 # ¿ARCA buscó el período pedido? Si el filtro no se aplicó, trae
                 # su rango por defecto (el mes en curso): se descarta y se busca

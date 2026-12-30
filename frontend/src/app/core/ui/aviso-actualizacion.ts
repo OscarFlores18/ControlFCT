@@ -2,13 +2,11 @@ import { Component, DestroyRef, ElementRef, inject, signal } from '@angular/core
 import { EstadoActualizacion, InfoActualizacion, mensajeDeError } from '../models';
 import { ApiService } from '../services/api.service';
 
-/** «Más tarde» se recuerda por versión: el aviso vuelve recién con la siguiente. */
-const CLAVE_POSPUESTA = 'cf-actualizacion-pospuesta';
-
 /**
  * «Hay una versión nueva»: al abrir la app se pregunta a GitHub Releases. En la app
  * de escritorio, «Actualizar ahora» baja el instalador, lo ejecuta y la app se cierra
- * y se vuelve a abrir sola con la versión nueva.
+ * y se vuelve a abrir sola con la versión nueva. «Más tarde» solo cierra el detalle:
+ * la pastilla queda en el encabezado hasta que se actualice.
  */
 @Component({
   selector: 'app-aviso-actualizacion',
@@ -86,7 +84,7 @@ const CLAVE_POSPUESTA = 'cf-actualizacion-pospuesta';
                 } @else if (i.pagina) {
                   <a class="mf-btn mf-btn-ok mf-btn-chico" [href]="i.pagina" target="_blank" rel="noopener">Ir a la descarga</a>
                 }
-                <button type="button" class="mf-btn-link text-xs" (click)="posponer(i)">Más tarde</button>
+                <button type="button" class="mf-btn-link text-xs" (click)="posponer()">Más tarde</button>
               </div>
             }
             @if (estado()?.estado === 'bajando' || estado()?.estado === 'instalando') {
@@ -124,7 +122,7 @@ export class AvisoActualizacion {
     try {
       const i = await this.api.actualizacion();
       this.info.set(i);
-      this.visible.set(i.hay_nueva && leerPospuesta() !== i.ultima);
+      this.visible.set(i.hay_nueva);
       // Si ya se estaba bajando (la pantalla se recargó), se sigue mostrando el avance.
       const e = await this.api.estadoActualizacion();
       if (e.estado === 'bajando' || e.estado === 'instalando') {
@@ -164,14 +162,11 @@ export class AvisoActualizacion {
     }, 1000);
   }
 
-  protected posponer(i: InfoActualizacion): void {
-    try {
-      localStorage.setItem(CLAVE_POSPUESTA, i.ultima ?? '');
-    } catch {
-      /* sin almacenamiento: solo se oculta ahora */
-    }
-    this.visible.set(false);
+  /** Antes se guardaba y el aviso no volvía más: quien lo tocaba se quedaba sin cómo actualizar. */
+  protected posponer(): void {
     this.abierto.set(false);
+    this.verNotas.set(false);
+    this.estado.set(null); // si había fallado, la pastilla vuelve a ofrecer la versión
   }
 
   protected alClicAfuera(ev: MouseEvent): void {
@@ -180,13 +175,5 @@ export class AvisoActualizacion {
 
   protected megas(bytes: number): string {
     return `${Math.round(bytes / 1_000_000)} MB`;
-  }
-}
-
-function leerPospuesta(): string | null {
-  try {
-    return localStorage.getItem(CLAVE_POSPUESTA);
-  } catch {
-    return null;
   }
 }

@@ -502,6 +502,9 @@ app-ejecucion .ej-todos { display: inline-flex; align-items: center; align-self:
   app-ejecucion > .ej-grilla { grid-template-columns: clamp(270px, calc(21vw / var(--zoom)), 340px) minmax(0, 1fr); }
   app-ejecucion > .ej-grilla-sola { grid-template-columns: minmax(0, 1fr); }
   app-ejecucion .ej-detalle { padding-right: 0; border-radius: 14px; }
+  /* Se desplaza la columna: sin esto, el panel (overflow: hidden) se achica al alto que
+     queda y tapa los últimos archivos en vez de dejar bajar. */
+  app-ejecucion .ej-detalle > * { flex-shrink: 0; }
 }
 @media (max-width: 640px) {
   app-ejecucion .ej-cliente-cuerpo { padding-inline: 1rem; }

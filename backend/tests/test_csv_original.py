@@ -12,6 +12,7 @@ from backend.app.auditor.csv_arca import leer_faltantes_de_control
 from backend.app.auditor.csv_original import (
     CsvArcaIlegible,
     claves_de_faltantes,
+    excel_de_csv,
     filtrar_csv_arca,
     unir_partes,
 )
@@ -73,6 +74,22 @@ def test_arca_manda_el_csv_dentro_de_un_zip():
     lineas = original.splitlines(keepends=True)
     assert salida == lineas[0] + lineas[2] + lineas[3] and faltan == []
     assert unir_partes([_zip_arca(_csv(_fila(1))), _zip_arca(_csv(_fila(2)))]) == _csv(_fila(1), _fila(2))
+
+
+def test_el_csv_queda_con_la_forma_del_excel_de_arca():
+    ws = excel_de_csv(_zip_arca(_csv(_fila(7, tipo="3", total="1210,50"), _fila(8, total="100,00"))), "Mis Comprobantes Recibidos").active
+    titulo, encabezado, nota, factura = ws.iter_rows(values_only=True)
+    assert titulo[0] == "Mis Comprobantes Recibidos"
+    assert encabezado == ("Fecha", "Tipo", "Punto de Venta", "Número Desde", "Número Hasta", "Cód. Autorización",
+                          "Tipo Doc. Emisor", "Nro. Doc. Emisor", "Denominación Emisor", "Imp. Total")
+    assert nota == ("03/03/2025", "3 - Nota de Crédito A", 1, 7, 7, 123, "CUIT", 30500000000, "PROVEEDOR S.A.", 1210.5)
+    assert factura[1] == "1 - Factura A" and factura[-1] == 100
+
+
+@pytest.mark.parametrize("mala", [_fila(1, tipo="999"), _fila(1, total="x"), "2025-03-03;1;1\r\n"])
+def test_el_csv_que_no_se_entiende_no_se_adivina(mala):
+    with pytest.raises(CsvArcaIlegible):
+        excel_de_csv(_csv(mala), "t")
 
 
 def test_sin_encabezado_de_arca_falla():

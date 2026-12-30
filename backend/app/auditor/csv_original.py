@@ -17,10 +17,13 @@ import csv
 import io
 import re
 import zipfile
+from datetime import datetime
 
+import openpyxl
 import pandas as pd
 
-from .csv_arca import _codigo_tipo, _columna, _entero, _norm, clave_fila
+from ..extraccion.modelo import TIPOS
+from .csv_arca import _IMPORTES, _codigo_tipo, _columna, _entero, _norm, clave_fila
 
 Clave = tuple[str, str, int, int]
 
@@ -186,3 +189,67 @@ def unir_partes(partes: list[bytes]) -> bytes:
             unido += b"\r\n" if b"\r\n" in unido else b"\n"
         unido += b"".join(lineas)
     return unido
+
+
+# --- El CSV como Excel ------------------------------------------------------------------
+
+# Títulos del CSV que en el Excel de ARCA se llaman distinto (el resto es igual y en el mismo orden).
+_TITULOS_EXCEL = {"Fecha de Emisión": "Fecha", "Tipo de Comprobante": "Tipo", **_IMPORTES}
+# Como los escribe ARCA en su Excel, donde difiere de `TIPOS` o no está.
+_TIPOS_ARCA = {
+    **TIPOS,
+    51: "Factura A con leyenda Operación Sujeta a Retención",
+    63: "Liquidaciónes A",
+    64: "Liquidaciónes B",
+}
+_DOCUMENTOS = {80: "CUIT", 86: "CUIL", 87: "CDI", 94: "Pasaporte", 96: "DNI", 99: "Consumidor Final"}
+
+
+def _numero_ar(v: str) -> int | float | None:
+    """«1234,50» → 1234.5; «100,00» → 100, como lo guarda el Excel de ARCA."""
+    if not v.strip():
+        return None
+    n = float(v.replace(",", "."))
+    return int(n) if n.is_integer() else n
+
+
+def excel_de_csv(contenido: bytes, titulo: str) -> openpyxl.Workbook:
+    """El CSV de Mis Comprobantes (o su .zip) con la forma del Excel que baja ARCA.
+
+    Ante algo que no se reconoce falla en vez de adivinar: un tipo de comprobante mal
+    leído puede sumar una nota de crédito.
+    """
+    filas = list(csv.reader(io.StringIO(_texto(contenido_csv(contenido))), delimiter=";"))
+    encabezado = [c.strip() for c in filas[0]] if filas else []
+    if not {"Fecha de Emisión", "Tipo de Comprobante", "Punto de Venta", "Número Desde", "Imp. Total"} <= set(encabezado):
+        raise CsvArcaIlegible("El CSV de ARCA no tiene el encabezado de Mis Comprobantes.")
+
+    def celda(columna: str, v: str):
+        if columna == "Fecha de Emisión":
+            return datetime.strptime(v, "%Y-%m-%d").strftime("%d/%m/%Y")
+        if columna == "Tipo de Comprobante":
+            if int(v) not in _TIPOS_ARCA:
+                raise CsvArcaIlegible(f"El CSV de ARCA trae un tipo de comprobante desconocido ({v}).")
+            return f"{int(v)} - {_TIPOS_ARCA[int(v)]}"
+        if columna.startswith("Tipo Doc."):
+            return _DOCUMENTOS.get(int(v), v) if v.strip() else None
+        if columna.startswith("Denominación") or columna == "Moneda":
+            return v or None
+        return _numero_ar(v)
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.append([titulo])
+    ws.append([_TITULOS_EXCEL.get(c, c) for c in encabezado])
+    for fila in filas[1:]:
+        if not any(v.strip() for v in fila):
+            continue
+        if len(fila) != len(encabezado):
+            raise CsvArcaIlegible("Una línea del CSV de ARCA no tiene todas las columnas.")
+        try:
+            ws.append([celda(c, v) for c, v in zip(encabezado, fila)])
+        except CsvArcaIlegible:
+            raise
+        except ValueError as exc:
+            raise CsvArcaIlegible("Una línea del CSV de ARCA no se pudo leer.") from exc
+    return wb

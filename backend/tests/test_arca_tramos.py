@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import zipfile
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -10,7 +11,7 @@ import pandas as pd
 import pytest
 from openpyxl import Workbook
 
-from backend.app.bots.arca import BOTON_EXCEL, DemasiadosComprobantes, SesionArca
+from backend.app.bots.arca import BOTON_CSV, BOTON_EXCEL, DemasiadosComprobantes, SesionArca
 from backend.app.core.errors import SesionVencida, TimeoutDescarga
 
 
@@ -101,6 +102,52 @@ def test_un_solo_dia_que_pasa_el_limite_corta_con_un_error_claro(monkeypatch, tm
     with pytest.raises(DemasiadosComprobantes, match="El 01/04/2026 tiene más comprobantes Emitidos"):
         sesion.descargar(_Servicio({"01/04/2026": 1}, tope=0), "Emitidos", "01/04/2026", "30/04/2026", "C", str(tmp_path))
     assert pedidos[-1] == "01/04/2026 - 01/04/2026" and len(pedidos) == 6
+
+
+class _ConCsv(_Servicio):
+    """Pasado el tope sigue estando «CSV», que baja un .zip con todo."""
+
+    def __init__(self, *a, total: str | None = None, **k) -> None:
+        super().__init__(*a, **k)
+        self.boton, self.total = "", total
+
+    def wait_for_selector(self, selector: str, **k):
+        super().wait_for_selector(selector, **k)
+        self.boton = "csv" if selector == BOTON_CSV else "excel"
+        self.suggested_filename = (
+            "comprobantes_consulta_csv_emitidos_1_20111111112_1.zip" if self.boton == "csv" else "Mis Comprobantes Emitidos.xlsx"
+        )
+        return self
+
+    def all_inner_texts(self) -> list[str]:
+        return [self.total] if self.total else []
+
+    def save_as(self, ruta: str) -> None:
+        if self.boton != "csv":
+            return super().save_as(ruta)
+        lineas = ['"Fecha de Emisión";"Tipo de Comprobante";"Número Desde";"Punto de Venta";"Imp. Total"']
+        for dia in self._dias():
+            iso = "-".join(reversed(dia.split("/")))
+            lineas += [f"{iso};1;{n};1;121,50" for n in range(self.por_dia.get(dia, 0))]
+        with zipfile.ZipFile(ruta, "w") as z:
+            z.writestr("comprobantes.csv", "\n".join(lineas) + "\n")
+
+
+@pytest.mark.parametrize("total", [None, "Mostrando 1 a 10 de un total de 1.600 registros"])
+def test_un_dia_que_pasa_el_limite_se_baja_en_csv(monkeypatch, tmp_path: Path, total):
+    sesion, _ = _sesion(monkeypatch)
+    por_dia = {"01/04/2026": 10, "02/04/2026": 1600, "03/04/2026": 20}
+    resultado = sesion.descargar(_ConCsv(por_dia, total=total), "Emitidos", "01/04/2026", "03/04/2026", "C", str(tmp_path))
+    tabla = pd.read_excel(resultado.archivos[0], skiprows=1)
+    assert tabla["Fecha"].value_counts().to_dict() == por_dia
+    assert [f.name for f in tmp_path.iterdir()] == [Path(resultado.archivos[0]).name]
+
+
+def test_un_csv_incompleto_no_pasa_por_bueno(monkeypatch, tmp_path: Path):
+    sesion, _ = _sesion(monkeypatch)
+    servicio = _ConCsv({"01/04/2026": 600}, total="Mostrando 1 a 10 de un total de 601 registros")
+    with pytest.raises(DemasiadosComprobantes, match="Bajá ese día a mano"):
+        sesion.descargar(servicio, "Emitidos", "01/04/2026", "01/04/2026", "C", str(tmp_path))
 
 
 def test_arca_lento_no_se_confunde_con_el_limite(monkeypatch, tmp_path: Path):
